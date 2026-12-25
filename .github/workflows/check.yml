@@ -1,0 +1,17 @@
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: if [ -f package-lock.json ]; then npm ci; fi
+      - run: npm run check
+# GitHub Pages projects: add the deploy job from docs/meta/github-pages.md (decision 0008).
