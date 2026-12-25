@@ -27,8 +27,27 @@ Eine Web-App (PWA) nach Art des RPG Maker: Der Auftraggeber baut damit Top-Down-
 - ★ Gegenstände anlegen
 - ★ Jederzeit von der aktuellen Karte aus testen, Rückgängig machen
 - ★ Projekt als eine Datei exportieren und importieren
-- Eigene Grafiken und Töne importieren
+- Eigene Töne importieren; Bilder importieren (offen, da Sprites im Spiel gemalt werden)
 - Übersicht: Wo wird ein Merker oder Gegenstand gesetzt, wo abgefragt?
+
+### Sprites
+Vorgabe des Auftraggebers: Alles Sichtbare besteht aus Sprites, die man im Spiel selbst definiert.
+
+- ★ Sprites in einem Raster malen
+- ★ Mit Eigenschaften versehen und danach als Objekt in der Welt verwenden
+- Bewegungsanimationen für NPCs und andere Objekte
+- Definierbare Bewegungsmuster: laufen (in verschiedene Richtungen), springen, schwimmen und weitere, selbst benannte
+
+Vorschlag zur Ausgestaltung:
+
+| Teil | Inhalt |
+|---|---|
+| Raster | 16 × 16 Punkte, größere Sprites aus mehreren Feldern; feste Farbpalette je Welt |
+| Eigenschaften | fest oder begehbar, aufhebbar, Untergrundart (Land, Wasser …), davor oder dahinter |
+| Bewegungsart | Name, Bilder je Richtung (links aus rechts spiegelbar), Tempo, erlaubter Untergrund, Sprungweite |
+| Bewegungsablauf | stehen, umherstreifen, Weg ablaufen, Spieler folgen oder meiden |
+
+Die Bewegungsart wechselt passend zum Untergrund: Wer „schwimmen“ kann, betritt Wasser und zeigt dort die Schwimmbilder. Wer es nicht kann, bleibt am Ufer stehen.
 
 ### Verhalten: das Kernstück
 Jedes Objekt und jeder NPC hat eine oder mehrere **Seiten**. Es gilt die letzte Seite, deren Bedingungen erfüllt sind. Eine Seite besteht aus:
@@ -56,7 +75,7 @@ Beispiel Tür: Seite 1 „Verschlossen.“; Seite 2 (Bedingung: Schlüssel im Be
 - Das Repository enthält nur frei lizenzierte Grafiken. Material aus Originalspielen bleibt im lokalen Projekt des Nutzers und kommt nie ins Repository.
 - Zielgeräte zum Editieren und Spielen (offen; Vorschlag: Editor für PC, Spielen auch auf dem Handy)
 - Bewegung (offen; Vorschlag: feldweise)
-- Herkunft der Grafiken (offen; Vorschlag: freies Starterset, danach eigener Import)
+- Sprites werden im Spiel gemalt. Mitgeliefertes Starterset zum Loslegen und Abwandeln (offen; Vorschlag: ja, klein)
 - Veröffentlichung auf GitHub Pages (offen)
 
 ## Ausbaustufen
