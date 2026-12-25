@@ -2,10 +2,12 @@
 
 _Entsteht im Dialog zwischen Auftraggeber und Claude (`/start-project`). Danach ändert Claude es nur auf ausdrücklichen Wunsch._
 
-**Stand: Entwurf vom 25.12.2026.** Vom Auftraggeber vorgegeben ist nur „Ziel und Nutzer“ sowie „keine Kämpfe“. Alles andere ist Vorschlag; „(offen)“ markiert Fragen, die als Nächstes zu klären sind.
+**Stand: Entwurf vom 25.12.2026.** Vom Auftraggeber vorgegeben sind nur „Ziel und Nutzer“ sowie „keine Kämpfe“. Alles andere ist Vorschlag; „(offen)“ markiert Fragen, die als Nächstes zu klären sind.
 
 ## Ziel und Nutzer
 Eine Web-App (PWA) nach Art des RPG Maker: Der Auftraggeber baut damit Top-Down-Rollenspiele und spielt sie selbst. Welt, Inhalte und Verhalten sind editierbar. Im Mittelpunkt stehen Erkundung, die Interaktion mit Gegenständen, Objekten und NPCs sowie das Erzählen und Erleben von Geschichten. Langfristig sollen sich früher gespielte RPGs vollständig nachbauen lassen.
+
+**Bauen ist Teil des Spiels:** Editieren und Spielen sind nicht getrennt. Wie in Minecraft verändert man die Welt beim Spielen und entdeckt oder erfindet dabei neue Bauelemente. Die Form ist (offen); „Editieren“ und die Ausbaustufen unten stammen noch aus dem Entwurf mit getrenntem Editor und werden nach der Wahl der Variante angepasst.
 
 ## Funktionen
 **★** = kleinste nützliche Version.
