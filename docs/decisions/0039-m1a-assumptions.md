@@ -1,6 +1,6 @@
 # 0039 – Behaviour of example game, export reminder and import
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-28
 - **Note:** the owner accepted three points on 2026-12-28: early highlight, saves copied when duplicating, last change wins between windows.
 

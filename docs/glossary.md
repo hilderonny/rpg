@@ -11,6 +11,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Feld | `Cell` | Feld | One grid position in a world |
 | Figur | `Actor` | Figur | Player character or NPC |
 | Ereignis | `GameEvent` | Ereignis | Trigger, condition, action |
-| Stempel | `Stamp` | Stempel | Group of tiles placed in one go |
 | Palette | `palette` | Farbe | 64 colours of a game |
-| Großes Motiv | `Motif` | Großes Motiv | Painting area of several tiles, becomes a stamp |
+| Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
+| Begehbarkeit | `passage` | Begehbarkeit | Per cell of a world: blocked, sides closed for leaving |
+| Startpunkt | `start` | Startpunkt, Fahne | World and cell where game and test run begin |

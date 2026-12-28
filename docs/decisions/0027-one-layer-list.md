@@ -1,6 +1,6 @@
 # 0027 – One layer list replaces height levels
 
-- **Status:** accepted
+- **Status:** superseded by 0044
 - **Date:** 2026-12-28
 
 ## Context

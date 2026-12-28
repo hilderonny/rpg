@@ -48,19 +48,24 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0024](0024-own-game-time.md) | Game time runs on its own and can pause per world | accepted |
 | [0025](0025-freely-stacked-layers.md) | Any number of layers per world decides what covers what | accepted |
 | [0026](0026-large-characters-anchor.md) | Characters may cover several cells, with one anchor cell | accepted |
-| [0027](0027-one-layer-list.md) | One layer list replaces height levels | accepted |
+| [0027](0027-one-layer-list.md) | One layer list replaces height levels | superseded by 0044 |
 | [0028](0028-properties-on-cells.md) | Properties belong to cells, tiles are only pictures | accepted |
 | [0029](0029-large-characters-blocking.md) | Blocking cells of large characters are configurable | accepted |
 | [0030](0030-progress-without-combat.md) | Equipment grants abilities, experience comes from discovery | accepted |
 | [0031](0031-animation-as-tile-count.md) | Animation is a tile count on the cell | accepted |
-| [0032](0032-stamps-and-directional-walkability.md) | Stamps, and walkability per direction | accepted |
+| [0032](0032-stamps-and-directional-walkability.md) | Stamps, and walkability per direction | superseded by 0043 |
 | [0033](0033-tileset-as-list.md) | A tileset is an ordered list of tiles | accepted |
 | [0034](0034-delightful-ui-and-game-designs.md) | The UI is a pleasure to use; each game can get its own design later | accepted |
 | [0035](0035-palette-indexed-pixels.md) | Pixels refer to a palette of 64 colours per game | superseded by 0038 |
 | [0036](0036-no-dark-mode.md) | No dark mode | accepted |
 | [0037](0037-tileset-usage-world-or-character.md) | Tilesets are for worlds or for characters | accepted |
 | [0038](0038-rgba-palette.md) | The palette has 64 RGBA slots, transparent is one of them | accepted |
-| [0039](0039-m1a-assumptions.md) | Behaviour of example game, export reminder and import | assumption |
-| [0040](0040-versioned-offline-copy.md) | The offline copy is versioned as a whole | assumption |
+| [0039](0039-m1a-assumptions.md) | Behaviour of example game, export reminder and import | accepted |
+| [0040](0040-versioned-offline-copy.md) | The offline copy is versioned as a whole | accepted |
 | [0041](0041-no-eraser.md) | No eraser tool | accepted |
-| [0042](0042-m1b-assumptions.md) | Details of painting, undo and stamps | assumption |
+| [0042](0042-m1b-assumptions.md) | Details of painting, undo and stamps | accepted |
+| [0043](0043-single-tiles-only.md) | No stamps, no large motifs | accepted |
+| [0044](0044-one-character-layer.md) | One layer per world is where characters move | accepted |
+| [0045](0045-walkability-by-leaving.md) | Direction of movement is set by leaving only | accepted |
+| [0046](0046-explicit-save.md) | Saving with a button, no undo | accepted |
+| [0047](0047-cell-size-per-world.md) | A world has one fixed cell size | accepted |

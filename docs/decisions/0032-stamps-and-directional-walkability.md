@@ -1,7 +1,8 @@
 # 0032 – Stamps, and walkability per direction
 
-- **Status:** accepted
+- **Status:** superseded by 0043
 - **Date:** 2026-12-28
+- **Note:** directions are now in 0045.
 
 ## Context
 With all meaning on cells (0028), painting large worlds would need much manual work. Cliffs need one-way movement.

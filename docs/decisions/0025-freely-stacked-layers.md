@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
-- **Note:** the open point is settled in 0027.
+- **Note:** the open point is settled in 0027, now 0044.
 
 ## Context
 Treetops and roofs must cover characters behind them. Claude proposed sorting by foot point plus an "above characters" tile property.

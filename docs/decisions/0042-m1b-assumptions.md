@@ -1,7 +1,8 @@
 # 0042 – Details of painting, undo and stamps
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** confirmed by the owner; undo is replaced by 0046, stamps and motifs by 0043.
 
 ## Context
 The plan M1b left these details open.

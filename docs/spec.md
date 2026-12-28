@@ -23,26 +23,24 @@ Editieren und Spielen sind getrennt:
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - Ein Tileset ist eine fortlaufende Liste von Tiles ohne feste Spalten und Zeilen; der Editor bricht sie nur zur Anzeige um.
 - Tile-Größe je Tileset: Standard 16 × 16 Punkte, für Figuren zum Beispiel 16 × 32.
-- Große Motive malt man am Stück auf einer Malfläche über mehrere Tiles. Der Editor zerlegt sie in Tiles und legt daraus einen Stempel an.
+- Gemalt werden nur einzelne Tiles, keine großen Motive und keine Stempel.
 - Felder merken sich ihr Tile über eine feste Kennung, Umsortieren verändert fertige Welten also nicht. Nur die Bilder einer Animation müssen beieinander bleiben.
 - (V) Neue Tiles kommen ans Ende; der Editor warnt, wenn Umsortieren oder Löschen eine benutzte Animation verändert.
 - Ein kleines mitgeliefertes Beispielspiel mit Starterset zum Abwandeln.
 
 ### Welten
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
-- Eigenschaften gehören zum Feld einer Ebene und sind voneinander unabhängig: gezeichnetes Tile, Animation, Interaktion, Begehbarkeit mit Richtung (so springt man Klippen hinunter), später weitere.
-- Für die Bewegung zählt nur das Feld auf der Ebene der Figur. Wo ein Baumstamm liegt, ist es als unbegehbar festgelegt.
+- Tile und Animation gehören zum Feld einer Ebene. Begehbarkeit und später Interaktionen gibt es einmal je Feld der Welt, sie gelten auf der Ebene der Figuren. Alle Eigenschaften sind voneinander unabhängig.
+- Genau eine Ebene je Welt ist als die festgelegt, auf der sich die Figuren bewegen. Einen Wechsel der Ebene gibt es nicht, also keine Treppen und keine Brücken, unter denen man hindurchgeht.
 - Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.
 - (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Laufanimationen von Figuren folgen demselben Prinzip.
-- Begehbarkeit je Richtung, getrennt für Betreten und Verlassen.
-- (V) Begehbar oder nicht an der Ebene ist die Vorgabe für ihre Felder, damit man nur Abweichungen einträgt.
-- (V) Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann.
-- Stempel: ein Tile oder eine Gruppe samt Feldeigenschaften speichern, auch über mehrere Ebenen, etwa ein Baum mit gesperrtem Stamm und Wipfel darüber. Beim Platzieren wird alles auf einmal gesetzt und bleibt pro Feld änderbar.
+- Jedes Feld ist anfangs begehbar und lässt sich sperren. Zusätzlich lässt sich festlegen, in welche Richtungen man es verlassen kann. Das Betreten ergibt sich aus dem Verlassen des angrenzenden Feldes. So springt man Klippen hinunter, aber nicht hinauf.
+- Beim Anlegen einer Welt gibt man Breite und Höhe direkt ein, vorbelegt mit 40 × 30 Feldern. Die Feldgröße steht danach fest; zur Auswahl stehen Tilesets mit derselben Tile-Größe.
+- Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit den Figuren (Stufe 3).
 - Portale zwischen Welten.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
-- Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Brücke, Baumwipfel, Wolken. Je Ebene: Name, begehbar oder nicht, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
-- Eine Position besteht aus x, y und Ebene. Figuren werden direkt nach ihrer Ebene gezeichnet, alles darüber verdeckt sie. Auf derselben Ebene steht vorne, wer weiter unten steht; das sortiert das Spiel selbst.
-- Felder wie Treppen wechseln die Ebene. So geht man über eine Brücke und auch darunter durch.
+- Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Objekte, Baumwipfel, Wolken. Je Ebene: Name, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
+- Eine Position besteht aus Welt, x und y. Figuren werden direkt nach ihrer Ebene gezeichnet, alles darüber verdeckt sie. Untereinander steht vorne, wer weiter unten steht; das sortiert das Spiel selbst.
 
 ### Tageszeiten (später)
 - Eigene Spielzeit, die von selbst abläuft und sich pro Welt anhalten lässt, zum Beispiel in Dungeons.
@@ -82,6 +80,7 @@ Editieren und Spielen sind getrennt:
 
 ### Daten
 - Alle Daten werden lokal gespeichert.
+- Der Editor speichert nicht von selbst: Der Knopf „Speichern“ wird bei Änderungen hervorgehoben. Vor dem Verlassen mit ungespeicherten Änderungen fragt die App. Rückgängig und Wiederholen gibt es nicht.
 - Von Anfang an lässt sich alles exportieren und importieren: Spielstand samt gesamtem Spiel und Tilesets.
 - Spiel und Spielstand sind intern getrennt, werden aber gemeinsam exportiert, damit ein geändertes Spiel den Spielstand nicht zerstört.
 - (V) Mehrere Spiele nebeneinander, je Spiel eine Datei und mehrere Spielstände.

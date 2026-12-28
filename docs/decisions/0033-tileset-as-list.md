@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** no large motifs and stamps since 0043.
 
 ## Context
 Rows and columns are a habit from drawn tileset images. The owner asked whether one row of any width would do.

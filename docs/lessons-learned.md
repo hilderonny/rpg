@@ -7,3 +7,4 @@ Agenda for the last milestone `LL` (decision 0006). Add a point as soon as a pro
 - Reloading right after a change and clicking two buttons quickly found data loss that unit tests missed; plans should list such "hurried user" checks (Claude, 2026-12-28).
 - The milestone-end review with subagents found six real bugs that unit tests and scripted browser checks missed, mostly from combining two features, for example narrow window plus unsaved motif (Claude, 2026-12-28).
 - A red commit reached `main`: `npm run check | tail && git commit` hides the exit code, and the pre-commit hook was off because the session started outside the repository. `/implement-plan` could check `core.hooksPath` first (Claude, 2026-12-28).
+- Undo, stamps and autosave were built in M1b and removed one milestone later: mockups should show the simplest version first and name every extra as a question (Claude, 2026-12-28).

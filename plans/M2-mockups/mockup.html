@@ -34,12 +34,11 @@ body{width:1440px;height:900px;overflow:hidden}
 <script type="module">
 import * as Z from './scene.js';
 import { createApp } from '../../app/vendor/vue.esm-browser.prod.js';
-import { DEFAULT_PALETTE } from '../../app/domain/palette.js';
 import { PixelIcon } from '../../app/ui/icons.js';
 import { makeCanvas, hero } from '../../app/ui/pictures.js';
 const { T, W, H, S } = Z, scr = location.hash.slice(1) || 'welt';
-const walk = scr === 'begehbarkeit', pick = scr === 'auswahl';
-const layer = walk ? 'Objekte' : pick ? 'Wipfel' : 'Boden';
+const walk = scr === 'begehbarkeit';
+const layer = walk ? 'Objekte' : 'Boden';
 const button = (text, gold, extra = '') => `<span class="button ${gold ? 'gold' : ''}" ${extra}>${text}</span>`;
 const mine = (name, small, ink = '') => `<canvas width="12" height="12" class="i ${small ? 's' : ''}" data-i="${name}" data-ink="${ink}"></canvas>`;
 const app = (name, on) => `<PixelIcon name="${name}" ${on ? 'active' : ''}/>`;
@@ -56,29 +55,22 @@ const side = {
   welt: `<div><h3>Tile</h3><div class="row" style="margin:12px 3px 0;gap:16px"><span style="box-shadow:0 0 0 3px var(--ink)">${pic('water0', 5)}</span><span>Dorf und Wald<br><span class="muted">Tile 10 von 34</span></span></div></div>
    <div><div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">4</b>${button('+')}</div><div class="steps">${[0, 1, 2, 3].map((n) => pic('water' + n, 3.4, 'tile')).join('')}</div>
    <div class="fact"><span>Ein Bild dauert</span><span class="row" style="gap:6px"><span class="field" style="width:64px;margin:3px;text-align:right">250</span>ms</span></div></div><div><h3>Startpunkt</h3><p class="muted" style="margin:6px 0 10px">Hier beginnen Spiel und Testlauf.</p>${button(mine('flag', 1) + 'Fahne setzen')}</div>`,
-  begehbarkeit: `<div><h3>Begehbarkeit malen</h3><div style="margin-top:10px">${[['Begehbar', 'free', 'gilt für jedes neue Feld'], ['Gesperrt', 'block', ''], ['Nur bestimmte Richtungen', 'down', '', 1]].map(([n, m, i, on]) => `<div class="brush ${on ? 'on' : ''}"><span class="mark"><canvas width="32" height="32" data-m="${m}"></canvas></span><span>${n}${i ? `<br><span class="muted">${i}</span>` : ''}</span></div>`).join('')}</div></div>
-   <div><h3>Richtungen</h3><div class="row" style="gap:18px;justify-content:center;margin-top:12px;text-align:center"><div><div class="cross"><i class="none"></i><i class="on">↓</i><i class="none"></i><i>→</i><i class="none"></i><i>←</i><i class="none"></i><i>↑</i><i class="none"></i></div><p style="margin-top:9px">Betreten</p></div><div><div class="cross"><i class="none"></i><i>↑</i><i class="none"></i><i>←</i><i class="none"></i><i>→</i><i class="none"></i><i class="on">↓</i><i class="none"></i></div><p style="margin-top:9px">Verlassen</p></div></div></div>
-   <p class="muted">Klippe: von oben betreten, nur nach unten verlassen. Zurück hinauf geht es nicht.</p><p class="muted">Gemalt wird immer auf der Ebene mit den Fußspuren.</p>`,
-  auswahl: `<div><h3>Auswahl</h3><p style="margin:8px 0 14px">3 × 3 Felder auf „Wipfel“</p><div class="row" style="flex-wrap:wrap;gap:6px">${button('Kopieren')}${button('Einfügen')}${button('Ausschneiden')}${button('Leeren')}</div><p class="muted" style="margin-top:14px">Ziehen verschiebt die Auswahl. Kopiert werden Tiles und Animation der gewählten Ebene, mit Strg+C und Strg+V auch in andere Welten.</p></div>`,
-  motiv: `<div><h3>Großes Motiv</h3><div class="row" style="margin:12px 0 18px"><span class="field" style="width:62px;margin:3px">3</span>×<span class="field" style="width:62px;margin:3px">4</span>Tiles</div>${button('In Tiles zerlegen', 1)}<p class="muted" style="margin-top:12px">Hängt 12 Tiles an das Tileset an. Danach bearbeitest du sie einzeln.</p></div>`,
+  begehbarkeit: `<div><h3>Begehbarkeit malen</h3><div style="margin-top:10px">${[['Begehbar', 'free', 'gilt für jedes neue Feld'], ['Gesperrt', 'block', ''], ['Nur in Richtungen verlassen', 'down', '', 1]].map(([n, m, i, on]) => `<div class="brush ${on ? 'on' : ''}"><span class="mark"><canvas width="32" height="32" data-m="${m}"></canvas></span><span>${n}${i ? `<br><span class="muted">${i}</span>` : ''}</span></div>`).join('')}</div></div>
+   <div><h3>Verlassen nach</h3><div class="cross" style="margin-top:14px"><i class="none"></i><i>↑</i><i class="none"></i><i>←</i><i class="none"></i><i>→</i><i class="none"></i><i class="on">↓</i><i class="none"></i></div></div>
+   <p class="muted">Rote Kanten zeigen, wohin es nicht weitergeht. Für eine Klippe: Das Klippenfeld lässt sich nur nach unten verlassen, die Felder darunter nicht nach oben.</p><p class="muted">Gemalt wird immer auf der Ebene mit den Fußspuren.</p>`,
 };
-const motif = () => `<main class="desk fixed"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten')}${button('Tilesets', 1)}</span><span class="space"></span><span class="muted">Gespeichert</span>${button('Exportieren')}${button(mine('play', 1, '#3a2408') + 'Testen', 1)}</header>
- <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Welten</h3>${world('Dorf und Wald', '', 'grass0', 1)}${world('Küste', '14', 'water0')}${world('Alte Mine', '31', 'stone')}<span class="button">${app('plus')}Neues Tileset</span></nav>
- <div class="panel tools">${tool('Stift', 'pen', 1)}${tool('Füllen', 'fill')}${tool('Linie', 'line')}${tool('Rechteck', 'rectangle')}${tool('Pipette', 'picker')}${tool('Auswahl', 'select')}</div>
- <section class="bench"><div class="row bench-bar">${button('1 Tile')}${button('Großes Motiv', 1)}<span class="space"></span>${button(app('mirror'))}${button(app('rotate'))}${button(app('undo'))}${button(app('redo'))}</div><div class="paint-space"><div class="panel paint-sheet" style="--dot:7px;width:336px;height:448px"><canvas id="sheet" width="336" height="448"></canvas></div></div></section>
- <section class="panel strip"><div class="row strip-head"><h3>Dorf und Wald</h3><span class="muted">22 Tiles, 16 × 16</span><span class="space"></span>${button(app('plus') + 'Tile')}${button('Duplizieren')}${button('Löschen')}</div><div class="tiles">${strip.map((n) => `<span class="tile-button">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>
- <aside class="panel side"><div><h3>Farbe</h3><div class="row color-row"><span class="swatch" style="background:#6fae52"></span><span class="field color-code">#6FAE52</span>${button('Ändern')}</div><div class="palette">${DEFAULT_PALETTE.map((c) => `<button class="checked ${c.startsWith('#6fae52') ? 'on' : ''}" style="--color:${c}"></button>`).join('')}</div></div>${side.motiv}</aside></div></div></main>`;
-const editor = () => `<main class="desk fixed ${walk ? 'wide' : ''}"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten', 1)}${button('Tilesets')}</span><span class="space"></span><span class="muted">Gespeichert</span>${button('Exportieren')}${button(mine('play', 1, '#3a2408') + 'Testen', 1)}</header>
+const editor = () => `<main class="desk fixed ${walk ? 'wide' : ''}"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten', 1)}${button('Tilesets')}</span><span class="space"></span>${button('Speichern', !walk)}${button('Exportieren')}${button(mine('play', 1) + 'Testen')}</header>
  <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Welten</h3>${world('Quellental', '', 'grass0', 1)}${world('Alte Mine', '30 × 20', 'stone')}${world('Dorfhaus', '10 × 8', 'planks')}<span class="button">${app('plus')}Neue Welt</span>
  <h3 style="margin-top:30px">Ebenen</h3>${row('Wolken', 0, '<span class="muted">50 %</span>')}${row('Wipfel', 1, '')}${row('Objekte', 1, mine('walk', 1))}${row('Boden', 1, '')}<span class="button">${app('plus')}Ebene</span><p class="muted" style="margin:18px 4px 0">Oben in der Liste liegt auch im Spiel oben. Auf der Ebene mit den Fußspuren laufen die Figuren.</p></nav>
- <div class="panel tools">${tool('Stift', 'pen', !pick)}${tool('Füllen', 'fill')}${tool('Rechteck', 'rectangle')}${tool('Pipette', 'picker')}${tool('Auswahl', 'select', pick)}</div>
- <section class="bench"><div class="row bench-bar">${button('Tiles', !walk)}${button('Begehbarkeit', walk)}<span class="space"></span>${button('−')}<b class="count" style="font-size:25px;min-width:52px">200 %</b>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'), walk)}${button(app('undo'))}${button(app('redo'))}</div><div class="panel map" id="map"></div></section>
+ <div class="panel tools">${tool('Stift', 'pen', 1)}${tool('Füllen', 'fill')}${tool('Rechteck', 'rectangle')}${tool('Pipette', 'picker')}</div>
+ <section class="bench"><div class="row bench-bar">${button('Tiles', !walk)}${button('Begehbarkeit', walk)}<span class="space"></span>${button('−')}<b class="count" style="font-size:25px;min-width:52px">200 %</b>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'), walk)}</div><div class="panel map" id="map"></div></section>
  ${walk ? '' : `<section class="panel strip"><div class="row strip-head">${button('Dorf und Wald', 1)}${button('Küste')}${button('Alte Mine')}<span class="space"></span><span class="muted">34 Tiles, 16 × 16</span></div><div class="tiles"><span class="tile-button tile" style="width:48px;height:48px;display:grid;place-items:center;outline:3px dashed var(--line);outline-offset:-3px;font-size:13px">Leer</span>${strip.map((n) => `<span class="tile-button ${n === 'water0' ? 'step chosen' : n.startsWith('water') ? 'step' : ''}">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>`}
  <aside class="panel side">${side[scr] ?? side.welt}</aside></div></div></main>`;
 
 const choice = (text, on, note = '') => `<span class="choice ${on ? 'on' : ''}" style="text-align:center">${text}${note ? `<br><span class="muted">${note}</span>` : ''}</span>`;
 const size = (name, value) => `<label><span class="muted">${name}</span><span class="field" style="width:92px;margin:5px 3px">${value}</span></label>`;
 const dialogs = {
+  verlassen: `<h1>Änderungen speichern?</h1><p>In „Das Tal der Quellen“ gibt es Änderungen, die noch nicht gespeichert sind.</p><div class="dialog-buttons">${button('Weiter bearbeiten')}${button('Verwerfen')}${button('Speichern', 1)}</div>`,
   neu: `<h1>Neue Welt</h1><h3>Name</h3><span class="field">Nebelwald</span><div class="row" style="gap:60px;align-items:flex-start"><div><h3 class="question">Größe in Feldern</h3><div class="row" style="margin-top:10px">${size('Breite', 40)}<span style="padding-top:22px">×</span>${size('Höhe', 30)}</div></div><div><h3 class="question">Ein Feld in Punkten</h3><div class="row" style="margin-top:10px">${size('Breite', 16)}<span style="padding-top:22px">×</span>${size('Höhe', 16)}</div></div></div><p class="muted size-note">Die Welt lässt sich später an jeder Seite vergrößern und verkleinern, höchstens 200 × 200. Die Feldgröße steht danach fest: Zur Auswahl stehen Tilesets mit derselben Größe.</p><div class="dialog-buttons">${button('Abbrechen')}${button('Anlegen', 1)}</div>`,
   ebene: `<h1>Ebene bearbeiten</h1><h3>Name</h3><span class="field">Wolken</span><div class="row" style="gap:14px;margin:22px 3px 0"><span style="flex:none;width:28px;height:28px;box-shadow:0 0 0 3px var(--ink);background:#fff"></span><span>${mine('walk')}</span><span><b>Figuren bewegen sich auf dieser Ebene</b><br><span class="muted">Genau eine je Welt, zurzeit „Objekte“. Einschalten wechselt hierher.</span></span></div><h3 class="question">Deckkraft</h3><div class="row" style="gap:18px;margin:14px 4px 0"><span style="flex:1;height:22px;position:relative;box-shadow:0 0 0 3px var(--ink);background:linear-gradient(90deg,#fff0,#fff),var(--checks)"><span style="position:absolute;left:50%;top:-6px;width:22px;height:34px;background:var(--gold);box-shadow:inset 0 0 0 3px var(--ink),inset 0 -7px 0 var(--gold-deep)"></span></span><span class="field" style="width:84px;margin:3px">50 %</span></div><h3 class="question">Zieht von selbst</h3><div class="row" style="margin:12px 0 0"><span class="field" style="width:70px;margin:3px">6</span>Punkte pro Sekunde nach<span class="space"></span>${['↑', '↓', '←', '→'].map((x) => button(x, x === '→')).join('')}</div><p class="muted size-note">0 heißt: Die Ebene steht still. Ziehende Ebenen wiederholen sich ohne Rand.</p><div class="dialog-buttons">${button('Löschen')}<span class="space"></span>${button('Abbrechen')}${button('Übernehmen', 1)}</div>`,
 };
@@ -88,8 +80,7 @@ else if (scr === 'handy') html = `<main class="desk" style="height:900px;positio
  <div class="phone" style="left:572px;top:46px"><div class="screen" id="p2" style="width:780px;height:364px"><div class="pad" style="left:26px;bottom:24px"><span></span><b>↑</b><span></span><b>←</b><b style="font-size:0">.</b><b>→</b><span></span><b>↓</b><span></span></div><span class="button" style="position:absolute;left:18px;top:18px">‹ Spiele</span><span class="act" style="right:34px;bottom:64px;opacity:.55">A</span></div></div>
  <div class="panel card" style="position:absolute;left:586px;top:500px;width:372px"><canvas id="cover" width="88" height="48" class="cover"></canvas><h2>Das Tal der Quellen</h2><p class="muted">Heute, 20:40 · Export vor 3 Tagen</p><div class="row">${button(mine('play', 1, '#3a2408') + 'Spielen', 1)}${button('Bearbeiten')}<span class="space"></span>${button('Mehr')}</div></div>
  <div class="panel" style="position:absolute;left:1000px;top:512px;width:352px;padding:20px 22px"><h3>Spielen auf dem Smartphone</h3><p style="margin-top:10px">Die Spielkarte bekommt „Spielen“ und zeigt den Startpunkt. Exportieren steckt dann unter „Mehr“.</p><p style="margin-top:10px">„A“ ist für das Ansprechen vorgesehen und kommt erst mit den Objekten in M4.</p></div></main>`;
-else if (scr === 'motiv') html = motif();
-else html = editor() + (dialogs[scr] ? `<div class="shade"></div><div class="panel window" style="top:${scr === 'neu' ? 118 : 110}px">${dialogs[scr]}</div>` : '');
+else html = editor() + (dialogs[scr] ? `<div class="shade"></div><div class="panel window" style="top:${{ neu: 118, verlassen: 250 }[scr] ?? 110}px">${dialogs[scr]}</div>` : '');
 createApp({ template: html }).component('PixelIcon', PixelIcon).mount('#a');
 
 const all = (q, f) => document.querySelectorAll(q).forEach(f);
@@ -101,7 +92,11 @@ function mark(g, kind, x, y) {
   g.save(); g.translate(x, y);
   if (kind === 'free') { g.fillStyle = '#5fb4e870'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (const [a, b] of [[8, 16], [11, 19], [14, 16], [17, 13], [20, 10]]) g.fillRect(a, b, 4, 4); }
   if (kind === 'block') { g.fillStyle = '#d6432b78'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (let n = 0; n < 5; n++) { g.fillRect(8 + n * 3, 8 + n * 3, 4, 4); g.fillRect(20 - n * 3, 8 + n * 3, 4, 4); } }
-  if (kind === 'down') { g.fillStyle = '#ffc64a90'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#262a52'; g.fillRect(12, 4, 8, 14); for (let n = 0; n < 5; n++) g.fillRect(6 + n * 2, 16 + n * 2, 20 - n * 4, 3); g.fillStyle = '#fff'; g.fillRect(14, 6, 4, 13); for (let n = 0; n < 3; n++) g.fillRect(11 + n * 2, 18 + n * 2, 10 - n * 4, 2); }
+  const sides = { down: 'lrt', under: 't' }[kind];
+  if (sides) {
+    g.fillStyle = '#ffc64a60'; g.fillRect(0, 0, 32, 32);
+    for (const [side, x, y, w, h] of [['t', 0, 0, 32, 6], ['l', 0, 0, 6, 32], ['r', 26, 0, 6, 32]]) if (sides.includes(side)) { g.fillStyle = '#d6432b'; g.fillRect(x, y, w, h); g.fillStyle = '#ffffffb0'; if (w > h) g.fillRect(x, y + 6, w, 1); }
+  }
   g.restore();
 }
 all('[data-m]', (e) => mark(e.getContext('2d'), e.dataset.m, 0, 0));
@@ -119,18 +114,14 @@ else if (scr === 'handy') {
   map(document.getElementById('p1'), 3, 128, -4, play(12, 8.5));
   map(document.getElementById('p2'), 3, 60, 84, play(12, 9));
   const g = document.getElementById('cover').getContext('2d'); g.translate(-150, -112); play(12, 9)(g);
-} else if (scr !== 'motiv') map(document.getElementById('map'), 2, 3, 0, (g) => {
+} else map(document.getElementById('map'), 2, 3, 0, (g) => {
   g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
   g.globalAlpha = walk ? .3 : 1; g.drawImage(Z.tops, 0, 0); g.globalAlpha = 1;
   g.fillStyle = '#10122a24'; for (let x = 0; x <= W; x++) g.fillRect(x * S, 0, .5, H * S); for (let y = 0; y <= H; y++) g.fillRect(0, y * S, W * S, .5);
-  if (walk) { g.save(); g.scale(.5, .5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const m = Z.blocked(x, y) ? 'block' : Z.isCliff(x, y) ? 'down' : ''; if (m) mark(g, m, x * 32, y * 32); } g.restore(); }
+  if (walk) { g.save(); g.scale(.5, .5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const m = Z.blocked(x, y) ? 'block' : Z.isCliff(x, y) ? 'down' : Z.isCliff(x, y - 1) ? 'under' : ''; if (m) mark(g, m, x * 32, y * 32); } g.restore(); }
   g.drawImage(Z.icon('flag'), 6 * S + 2, 8 * S + 1);
   const frame = (x, y, w, h) => { g.lineWidth = 3; g.strokeStyle = '#262a52'; g.strokeRect(x * S, y * S, w * S, h * S); g.lineWidth = 1.5; g.strokeStyle = '#ffc64a'; g.strokeRect(x * S, y * S, w * S, h * S); };
-  if (pick) frame(10, 2, 3, 3); else if (walk) frame(13, 12, 1, 1); else frame(17, 5, 1, 1);
+  if (walk) frame(13, 12, 1, 1); else frame(17, 5, 1, 1);
 });
-if (scr === 'motiv') {
-  const g = document.getElementById('sheet').getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(T.tree, 0, 0, 336, 448);
-  g.fillStyle = '#ffc64a'; for (const x of [112, 224]) for (let y = 0; y < 448; y += 12) g.fillRect(x - 1, y, 3, 7); for (const y of [112, 224, 336]) for (let x = 0; x < 336; x += 12) g.fillRect(x, y - 1, 7, 3);
-}
 document.fonts.ready.then(() => (document.title = 'ready'));
 </script></html>
