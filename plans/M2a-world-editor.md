@@ -1,7 +1,7 @@
 # M2a: Saving by button, simpler tileset editor, world editor
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0025, 0028, 0031, 0033, 0034, 0039, 0043, 0044, 0046, 0047.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0025, 0028, 0031, 0033, 0034, 0039, 0043, 0044, 0046, 0047, 0048.
 2. `docs/architecture/overview.md`, `data-model.md`, `editor.md`.
 3. `plans/M2-mockups/`: `welt.png`, `neu.png`, `ebene.png`, `verlassen.png`. Icons and example world are drawn in `scene.js` there.
 4. Baseline: `git config core.hooksPath` gives `.githooks`, working tree clean, `npm run check` green.
@@ -24,13 +24,13 @@
 ```js
 /** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
-/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, passage: Uint8Array }} World  layers bottom first */
+/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array }} World  layers bottom first */
 /** @typedef {{ worldId: string, x: number, y: number }} Start */
 // Game: { id, name, palette, tilesets, worlds: World[], start: Start|null }; stamps are gone
 ```
-- `passage` has one byte per cell: 1 blocked, 2 closed upwards, 4 right, 8 down, 16 left; 0 = free. `passage` and `start` are part of the format now and only used from M2b on, so that M2b needs no migration.
+- `blocked` has one byte per cell: 1 blocked, 0 walkable (0048). `blocked` and `start` are part of the format now and only used from M2b on, so that M2b needs no migration.
 - Cells are never modified, equal neighbours may share one object. A cell is valid if its tileset is for worlds and has the cell size of the world.
-- The file stores per layer the list of different cells and an index per position (0 = empty) as base64 of 16 bits little endian; `passage` as base64. `toBase64` must work for 40,000 cells (no spread of long arrays).
+- The file stores per layer the list of different cells and an index per position (0 = empty) as base64 of 16 bits little endian; `blocked` as base64. `toBase64` must work for 40,000 cells (no spread of long arrays).
 - File version 2: migration drops `stamps`, adds `worlds: []` and `start: null`. IndexedDB version 2 does the same with stored games in `onupgradeneeded`; an untouched example game (`modifiedAt` 0) is replaced by the new one.
 
 ### Saving
@@ -44,7 +44,7 @@
 
 ### World editor
 - "Welten" and "Tilesets" in the head line switch the editor. "Welten" is first; without a tileset for worlds it leads to "Tilesets" with a friendly hint. Without a world: a panel like the first start of the tileset editor, with "Neue Welt".
-- Worlds: create, and in the menu rename, change size, duplicate, delete (asks). Changing size: four number fields, fields to add or remove at each side (negative removes); layers, `passage` and `start` move along, a start outside is dropped. The dialog says when painted cells are lost.
+- Worlds: create, and in the menu rename, change size, duplicate, delete (asks). Changing size: four number fields, fields to add or remove at each side (negative removes); layers, `blocked` and `start` move along, a start outside is dropped. The dialog says when painted cells are lost.
 - A new world has the layers "Boden", "Objekte" (characters) and "Wipfel".
 - Layers: listed top first. Eye hides in the editor only, not stored. Dragging sorts. "+ Ebene" adds above the chosen one. Dialog `ebene.png` through the menu: name, characters move here, opacity, own movement. The character layer has no own movement and cannot be deleted; choosing another moves the mark, and that layer stands still from then on.
 - Painting acts on the chosen layer. Painting on a hidden layer shows it.
@@ -58,7 +58,7 @@
 - Deleting a tile or tileset used in worlds asks and says in which; the cells become empty. Sorting or deleting that changes a used animation asks too.
 
 ### Example game
-A world like `scene.js` (house, trees, pond, cliff, campfire, path, clouds that drift) with the tiles door and cliff added, `passage` and `start` filled in, so that M2b has something to walk on. Cliff per 0045.
+A world like `scene.js` (house, trees, pond, cliff, campfire, path, clouds that drift) with the tiles door and cliff added, `blocked` and `start` filled in, so that M2b has something to walk on. The cliff is blocked until M4.
 
 ## 3. Steps
 1. Remove stamps, motifs, undo (`domain/history.js`, `ui/motif-panel.js`, parts of `domain/tileset.js`, `ui/editor.js`, `ui/leaving.js` use, tests). Data types, file version 2, database version 2. Tests first.
@@ -71,7 +71,7 @@ A world like `scene.js` (house, trees, pond, cliff, campfire, path, clouds that 
 
 ## 4. Tests
 - `file`: version 1 with stamps opens without them; everything new survives export and import; `breakages` for cells with unknown tile, wrong size, bad index, missing character layer, start outside.
-- `world`: pen without gaps, fill stops at other cells and at the border, resize on each side keeps the content in place and moves start and passage, exactly one character layer after every operation, order of layers.
+- `world`: pen without gaps, fill stops at other cells and at the border, resize on each side keeps the content in place and moves start and blocked cells, exactly one character layer after every operation, order of layers.
 - `world`: deleting a tile or tileset empties its cells in all worlds; affected animations are found.
 - `animation`: common beat, count 1, count beyond the end of the tileset.
 - `workspace` logic without Vue where possible: changed, saved, discarded, conflict.

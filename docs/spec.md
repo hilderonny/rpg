@@ -34,7 +34,7 @@ Editieren und Spielen sind getrennt:
 - Genau eine Ebene je Welt ist als die festgelegt, auf der sich die Figuren bewegen. Einen Wechsel der Ebene gibt es nicht, also keine Treppen und keine Brücken, unter denen man hindurchgeht.
 - Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.
 - (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Laufanimationen von Figuren folgen demselben Prinzip.
-- Jedes Feld ist anfangs begehbar und lässt sich sperren. Zusätzlich lässt sich festlegen, in welche Richtungen man es verlassen kann. Das Betreten ergibt sich aus dem Verlassen des angrenzenden Feldes. So springt man Klippen hinunter, aber nicht hinauf.
+- Jedes Feld ist anfangs begehbar und lässt sich sperren. Klippen sind keine Begehbarkeit, sondern ein Ereignis: Wer ein Klippenfeld betritt, wird um eine festgelegte Anzahl Felder in eine festgelegte Richtung bewegt.
 - Beim Anlegen einer Welt gibt man Breite und Höhe direkt ein, vorbelegt mit 40 × 30 Feldern. Die Feldgröße steht danach fest; zur Auswahl stehen Tilesets mit derselben Tile-Größe.
 - Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit den Figuren (Stufe 3).
 - Portale zwischen Welten.
@@ -66,7 +66,7 @@ Editieren und Spielen sind getrennt:
 |---|---|
 | Auslöser | ansprechen, betreten, verlassen, Zeit abgelaufen |
 | Bedingung | Merker gesetzt, Gegenstand im Besitz, Level erreicht |
-| Aktion | Text zeigen, Auswahl, Merker setzen, Tile wechseln, Welt wechseln, Gegenstand geben |
+| Aktion | Text zeigen, Figur um Felder in eine Richtung bewegen (Klippen), Auswahl, Merker setzen, Tile wechseln, Welt wechseln, Gegenstand geben |
 
 ### Inventar, Ausrüstung, Fortschritt
 - Inventar und Ausrüstung; Spielerlevels und Erfolge.

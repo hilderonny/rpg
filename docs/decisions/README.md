@@ -66,6 +66,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0042](0042-m1b-assumptions.md) | Details of painting, undo and stamps | accepted |
 | [0043](0043-single-tiles-only.md) | No stamps, no large motifs | accepted |
 | [0044](0044-one-character-layer.md) | One layer per world is where characters move | accepted |
-| [0045](0045-walkability-by-leaving.md) | Direction of movement is set by leaving only | accepted |
+| [0045](0045-walkability-by-leaving.md) | Direction of movement is set by leaving only | superseded by 0048 |
 | [0046](0046-explicit-save.md) | Saving with a button, no undo | accepted |
 | [0047](0047-cell-size-per-world.md) | A world has one fixed cell size | accepted |
+| [0048](0048-cells-free-or-blocked.md) | Cells are walkable or blocked, cliffs are events | accepted |

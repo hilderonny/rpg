@@ -13,5 +13,5 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Ereignis | `GameEvent` | Ereignis | Trigger, condition, action |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
-| Begehbarkeit | `passage` | Begehbarkeit | Per cell of a world: blocked, sides closed for leaving |
+| Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
 | Startpunkt | `start` | Startpunkt, Fahne | World and cell where game and test run begin |

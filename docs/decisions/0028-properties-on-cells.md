@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
-- **Note:** walkability exists once per world since 0044, directions see 0045.
+- **Note:** walkability exists once per world since 0044, without directions (0048).
 
 ## Context
 Claude proposed solid tiles that block across several layers. The owner wants tiles without meaning.

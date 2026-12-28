@@ -2,7 +2,7 @@
 
 - **Status:** superseded by 0043
 - **Date:** 2026-12-28
-- **Note:** directions are now in 0045.
+- **Note:** no directions since 0048.
 
 ## Context
 With all meaning on cells (0028), painting large worlds would need much manual work. Cliffs need one-way movement.

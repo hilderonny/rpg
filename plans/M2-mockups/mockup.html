@@ -16,9 +16,6 @@ body{width:1440px;height:900px;overflow:hidden}
 .brush.on{background:var(--gold);color:var(--gold-ink)}
 .mark{position:relative;flex:none;width:34px;height:34px;box-shadow:0 0 0 2px var(--ink);background:#fff}
 .mark canvas{position:absolute;inset:0;width:34px;height:34px}
-.cross{display:grid;grid-template-columns:repeat(3,34px);gap:5px;justify-content:center}
-.cross i{height:34px;display:grid;place-items:center;font:400 26px/1 Text;font-style:normal;background:#fff;box-shadow:0 0 0 3px var(--ink);color:#c0c7dd}
-.cross i.on{background:var(--gold);color:var(--gold-ink)}.cross i.none{background:none;box-shadow:none}
 .shade{position:absolute;z-index:4;inset:0;background:#0d0f2bb0}
 .window{position:absolute;z-index:5;left:50%;transform:translateX(-50%);width:600px;padding:26px 28px}
 .window h1{margin-bottom:18px}
@@ -55,9 +52,8 @@ const side = {
   welt: `<div><h3>Tile</h3><div class="row" style="margin:12px 3px 0;gap:16px"><span style="box-shadow:0 0 0 3px var(--ink)">${pic('water0', 5)}</span><span>Dorf und Wald<br><span class="muted">Tile 10 von 34</span></span></div></div>
    <div><div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">4</b>${button('+')}</div><div class="steps">${[0, 1, 2, 3].map((n) => pic('water' + n, 3.4, 'tile')).join('')}</div>
    <div class="fact"><span>Ein Bild dauert</span><span class="row" style="gap:6px"><span class="field" style="width:64px;margin:3px;text-align:right">250</span>ms</span></div></div><div><h3>Startpunkt</h3><p class="muted" style="margin:6px 0 10px">Hier beginnen Spiel und Testlauf.</p>${button(mine('flag', 1) + 'Fahne setzen')}</div>`,
-  begehbarkeit: `<div><h3>Begehbarkeit malen</h3><div style="margin-top:10px">${[['Begehbar', 'free', 'gilt für jedes neue Feld'], ['Gesperrt', 'block', ''], ['Nur in Richtungen verlassen', 'down', '', 1]].map(([n, m, i, on]) => `<div class="brush ${on ? 'on' : ''}"><span class="mark"><canvas width="32" height="32" data-m="${m}"></canvas></span><span>${n}${i ? `<br><span class="muted">${i}</span>` : ''}</span></div>`).join('')}</div></div>
-   <div><h3>Verlassen nach</h3><div class="cross" style="margin-top:14px"><i class="none"></i><i>↑</i><i class="none"></i><i>←</i><i class="none"></i><i>→</i><i class="none"></i><i class="on">↓</i><i class="none"></i></div></div>
-   <p class="muted">Rote Kanten zeigen, wohin es nicht weitergeht. Für eine Klippe: Das Klippenfeld lässt sich nur nach unten verlassen, die Felder darunter nicht nach oben.</p><p class="muted">Gemalt wird immer auf der Ebene mit den Fußspuren.</p>`,
+  begehbarkeit: `<div><h3>Begehbarkeit malen</h3><div style="margin-top:10px">${[['Begehbar', 'free', 'gilt für jedes neue Feld'], ['Gesperrt', 'block', 'Figuren kommen nicht hinein', 1]].map(([n, m, i, on]) => `<div class="brush ${on ? 'on' : ''}"><span class="mark"><canvas width="32" height="32" data-m="${m}"></canvas></span><span>${n}${i ? `<br><span class="muted">${i}</span>` : ''}</span></div>`).join('')}</div></div>
+   <p class="muted">Gemalt wird immer auf der Ebene mit den Fußspuren.</p>`,
 };
 const editor = () => `<main class="desk fixed ${walk ? 'wide' : ''}"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten', 1)}${button('Tilesets')}</span><span class="space"></span>${button('Speichern', !walk)}${button('Exportieren')}${button(mine('play', 1) + 'Testen')}</header>
  <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Welten</h3>${world('Quellental', '', 'grass0', 1)}${world('Alte Mine', '30 × 20', 'stone')}${world('Dorfhaus', '10 × 8', 'planks')}<span class="button">${app('plus')}Neue Welt</span>
@@ -92,11 +88,6 @@ function mark(g, kind, x, y) {
   g.save(); g.translate(x, y);
   if (kind === 'free') { g.fillStyle = '#5fb4e870'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (const [a, b] of [[8, 16], [11, 19], [14, 16], [17, 13], [20, 10]]) g.fillRect(a, b, 4, 4); }
   if (kind === 'block') { g.fillStyle = '#d6432b78'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (let n = 0; n < 5; n++) { g.fillRect(8 + n * 3, 8 + n * 3, 4, 4); g.fillRect(20 - n * 3, 8 + n * 3, 4, 4); } }
-  const sides = { down: 'lrt', under: 't' }[kind];
-  if (sides) {
-    g.fillStyle = '#ffc64a60'; g.fillRect(0, 0, 32, 32);
-    for (const [side, x, y, w, h] of [['t', 0, 0, 32, 6], ['l', 0, 0, 6, 32], ['r', 26, 0, 6, 32]]) if (sides.includes(side)) { g.fillStyle = '#d6432b'; g.fillRect(x, y, w, h); g.fillStyle = '#ffffffb0'; if (w > h) g.fillRect(x, y + 6, w, 1); }
-  }
   g.restore();
 }
 all('[data-m]', (e) => mark(e.getContext('2d'), e.dataset.m, 0, 0));
@@ -118,7 +109,7 @@ else if (scr === 'handy') {
   g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
   g.globalAlpha = walk ? .3 : 1; g.drawImage(Z.tops, 0, 0); g.globalAlpha = 1;
   g.fillStyle = '#10122a24'; for (let x = 0; x <= W; x++) g.fillRect(x * S, 0, .5, H * S); for (let y = 0; y <= H; y++) g.fillRect(0, y * S, W * S, .5);
-  if (walk) { g.save(); g.scale(.5, .5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const m = Z.blocked(x, y) ? 'block' : Z.isCliff(x, y) ? 'down' : Z.isCliff(x, y - 1) ? 'under' : ''; if (m) mark(g, m, x * 32, y * 32); } g.restore(); }
+  if (walk) { g.save(); g.scale(.5, .5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const m = Z.blocked(x, y) ? 'block' : ''; if (m) mark(g, m, x * 32, y * 32); } g.restore(); }
   g.drawImage(Z.icon('flag'), 6 * S + 2, 8 * S + 1);
   const frame = (x, y, w, h) => { g.lineWidth = 3; g.strokeStyle = '#262a52'; g.strokeRect(x * S, y * S, w * S, h * S); g.lineWidth = 1.5; g.strokeStyle = '#ffc64a'; g.strokeRect(x * S, y * S, w * S, h * S); };
   if (walk) frame(13, 12, 1, 1); else frame(17, 5, 1, 1);

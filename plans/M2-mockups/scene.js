@@ -61,7 +61,7 @@ export const clouds = makeCanvas(W * S, H * S, (g) => {
       if ([[0, 0, 20, 11], [-18, 4, 16, 8], [18, 3, 18, 9], [4, -6, 13, 9]].some(([a, b, r, q]) => ((x / k - a) / r) ** 2 + ((y / k - b) / q) ** 2 < 1)) g.fillRect(cx + x, cy + y, 2, 2);
 });
 /** blocked cells of the layer "Objekte" */
-export const blocked = (x, y) => isWater(x, y) || (y === 5 && x >= 3 && x < 9 && x !== 5) || (y >= 3 && y < 5 && x >= 3 && x < 9) || (x === 11 && y === 7) || TREES.some(([a, b]) => x === a + 1 && y === b + 3);
+export const blocked = (x, y) => isWater(x, y) || isCliff(x, y) || (y === 5 && x >= 3 && x < 9 && x !== 5) || (y >= 3 && y < 5 && x >= 3 && x < 9) || (x === 11 && y === 7) || TREES.some(([a, b]) => x === a + 1 && y === b + 3);
 
 // New pixel icons, 12 x 12
 const EYE = ['............', '............', '...######...', '..#xxxxxx#..', '.#xx####xx#.', '#xxx####xxx#', '#xxx####xxx#', '.#xx####xx#.', '..#xxxxxx#..', '...######...', '............', '............'];

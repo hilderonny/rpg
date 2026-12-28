@@ -1,6 +1,6 @@
 # 0045 – Direction of movement is set by leaving only
 
-- **Status:** accepted
+- **Status:** superseded by 0048
 - **Date:** 2026-12-28
 
 ## Context

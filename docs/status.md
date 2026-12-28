@@ -10,7 +10,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | M2a | Save button, simpler tileset editor, world editor | plans/M2a-world-editor.md | planned |
 | M2b | Walkability, start point, test run, playing on the phone | plans/M2b-walkability-test-run.md | planned |
 | M3 | Characters: facing and movement animations | – | idea |
-| M4 | Object interactions (buttons, doors), event system, first save | – | idea |
+| M4 | Object interactions (buttons, doors, cliffs), event system, first save | – | idea |
 | M5 | Portals between worlds | – | idea |
 | M6 | NPC behaviour, event-based dialogues | – | idea |
 | M7 | Inventory, equipment | – | idea |
