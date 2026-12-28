@@ -39,4 +39,8 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0015](0015-one-event-system.md) | One event system: trigger, condition, action | accepted |
 | [0016](0016-github-pages.md) | Published on GitHub Pages | accepted |
 | [0017](0017-push-to-main.md) | Development on main | accepted |
-| [0018](0018-typescript-vite-canvas.md) | TypeScript, Vite, Canvas 2D, no game engine | assumption |
+| [0018](0018-typescript-vite-canvas.md) | TypeScript, Vite, Canvas 2D, no game engine | superseded by 0019 |
+| [0019](0019-vue-modules-no-build.md) | Vue as ES modules, no build step, no TypeScript | accepted |
+| [0020](0020-templates-and-instances.md) | Objects and NPCs are templates with placed instances | accepted |
+| [0021](0021-no-automatic-tile-borders.md) | No automatic tile borders | accepted |
+| [0022](0022-party-in-save.md) | The save holds a party | accepted |

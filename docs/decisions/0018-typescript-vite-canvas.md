@@ -1,6 +1,6 @@
 # 0018 – TypeScript, Vite, Canvas 2D, no game engine
 
-- **Status:** assumption
+- **Status:** superseded by 0019
 - **Date:** 2026-12-28
 
 ## Context

@@ -13,11 +13,13 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | M6 | NPC behaviour, event-based dialogues | – | idea |
 | M7 | Inventory, equipment | – | idea |
 | M8 | Player levels, achievements | – | idea |
-| M9 | Simple AI steers an NPC or character | – | idea |
-| M10 | Link the project from hilderonny.github.io (separate session) | – | idea |
+| M9 | Quests | – | idea |
+| M10 | Time of day | – | idea |
+| M11 | Simple AI steers an NPC or character | – | idea |
+| M12 | Link the project from hilderonny.github.io (separate session) | – | idea |
 | LL | Lessons learned: compare with the template, carry improvements back (agenda: `docs/lessons-learned.md`) | – | idea |
 
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Concept written, no code yet. Under discussion with the owner: the section "Zu klären" in `docs/spec.md`; settle it before planning M1, because it shapes the data model.
+Concept written, no code yet. The owner wants to finish the discussion first: **do not plan M1** until they say so. Open points: section "Zu klären" in `docs/spec.md`.

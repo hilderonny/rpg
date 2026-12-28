@@ -19,11 +19,13 @@ Editieren und Spielen sind getrennt:
 ### Tilesets
 - Tiles in einem Raster selbst malen.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
+- Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - (V) Raster 16 × 16 Punkte, größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
 
 ### Welten
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
 - Portale zwischen Welten.
+- Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - (V) Eigenschaften gelten am Tile und lassen sich pro Feld überschreiben: begehbar, fest, Untergrundart (Land, Wasser …), vor oder hinter der Figur.
 - (V) Mehrere Ebenen: Boden, Objekte, Überdachung.
 
@@ -49,6 +51,8 @@ Editieren und Spielen sind getrennt:
 
 ### Inventar, Ausrüstung, Fortschritt
 - Inventar und Ausrüstung; Spielerlevels und Erfolge.
+- Quests (Aufgaben), später.
+- Der Spielstand ist für eine Gruppe von Charakteren ausgelegt, zunächst mit genau einer Figur.
 - (V) Solange es keine Kämpfe gibt, verleiht Ausrüstung Fähigkeiten (Schwimmflossen: schwimmen), und Erfahrung entsteht durch Entdecken, Gespräche und gelöste Aufgaben.
 
 ### Daten
@@ -68,7 +72,9 @@ Editieren und Spielen sind getrennt:
 
 ## Technische Vorgaben
 - PWA: läuft im Browser, installierbar; (V) vollständig offline nutzbar.
-- (V) TypeScript mit Vite, Darstellung auf Canvas 2D ohne Spiele-Engine; Editor und Spiel nutzen denselben Zeichencode.
+- Nur Vue.js als JavaScript-Module: kein Build-Schritt, kein TypeScript. Typsicherheit durch Kommentare im Quellcode.
+- (V) Vue liegt als Datei im Repository, damit die App offline läuft.
+- (V) Darstellung der Spielwelt auf Canvas 2D ohne Spiele-Engine; Editor und Spiel nutzen denselben Zeichencode. Vue übernimmt die Bedienoberfläche.
 - (V) Spiellogik rechnet in festen Zeitschritten, ohne Oberfläche und ohne eigene Uhr, daher ohne Browser testbar.
 - (V) Spieldaten tragen eine Versionsnummer; ältere Dateien werden beim Öffnen umgewandelt.
 - (V) Speicherung in IndexedDB. Browser können lokale Daten löschen, deshalb erinnert die App an den Export.
@@ -91,19 +97,19 @@ Stufe 0 und 1 bilden zusammen den Meilenstein M1.
 | 7 | Inventar, Ausrüstung | |
 | 8 | Spielerlevels, Erfolge | |
 
+Danach, Reihenfolge offen: Quests, Tageszeiten, einfache KI für Figuren.
+
 ## Zu klären: Erweiterungen mit Folgen für das Datenmodell
 Alles hier ist Vorschlag (V) und noch nicht entschieden. Jetzt festlegen heißt nur: im Datenmodell vorsehen. Gebaut wird es später.
 
 | Thema | Worum es geht | Empfehlung |
 |---|---|---|
-| Vorlagen | Tür oder NPC einmal definieren und oft platzieren; eine Änderung wirkt überall, einzelne Exemplare dürfen abweichen | von Anfang an |
-| Automatische Übergänge | Ränder von Wegen, Wasser und Klippen setzen sich beim Malen der Welt selbst zusammen | im Tileset vorsehen, bauen in Stufe 2 |
-| Höhenebenen | Über eine Brücke gehen und auch darunter durch | Höhe je Feld und Figur vorsehen, bauen später |
-| Gruppe | Begleiter, Figurenwechsel, mehrere spielbare Charaktere | Spielstand kennt eine Gruppe, zunächst mit einer Figur |
+| Höhenebenen | Über eine Brücke gehen und auch darunter durch | Ebenennummer je Position (x, y, Ebene), Wechsel über Übergangsfelder wie Treppen; bauen später |
+| Tageszeiten | Welt sieht je nach Uhrzeit anders aus und reagiert darauf | Farbschicht über dem Spielbild mit ausgesparten Lichtquellen, wahlweise Nachtvarianten einzelner Tiles; Uhrzeit als Bedingung im Ereignissystem |
 
 ### Folgen der Vorgaben
-- **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege.
-- **Rein lokale Daten** heißen: kein automatischer Abgleich. PC und Smartphone tauschen Dateien aus; wird auf beiden weitergespielt, gewinnt die zuletzt importierte.
+- **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege. Risiko vom Auftraggeber akzeptiert.
+- **Rein lokale Daten** heißen: kein automatischer Abgleich. PC und Smartphone tauschen Dateien aus; wird auf beiden weitergespielt, gewinnt die zuletzt importierte. Vom Auftraggeber akzeptiert.
 
 ### Später ohne Umbau ergänzbar
-Tageszeit und Wetter, Musik und Geräusche, Bildimport, Zwischensequenzen, Aufgabentagebuch, Minikarte, Gamepad, rundenbasierte Kämpfe.
+Wetter, Musik und Geräusche, Bildimport, Zwischensequenzen, Minikarte, Gamepad, rundenbasierte Kämpfe.

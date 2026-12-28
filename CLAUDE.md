@@ -2,13 +2,13 @@
 
 ## Goal
 RPG-Maker-like PWA: the owner builds top-down story RPGs in an editor (PC) and plays them on phone, tablet, PC. Local data only.
-Product spec (German, worked out with the owner, authoritative): `docs/spec.md`.
+Product spec (authoritative): `docs/spec.md`.
 
 **Start every session by reading `docs/status.md`.** Read other docs only when needed (doc map).
 
 ## Commands
 ```
-npm run check    # everything that must be green before a commit (pre-commit hook and CI run it)
+npm run check    # must be green before a commit (hook and CI run it)
 ```
 
 ## Roles
@@ -30,7 +30,7 @@ Commit and push directly to `main`, no pull requests (0017).
 - Domain logic is pure (no UI, no clock, no randomness unless injected) and tested without a browser.
 - A rule that can be checked by a test or hook is enforced there, not only written here.
 - Language: everything Claude reads (this file, `docs/`, `plans/`, skills, code, commits) is English; UI, `README.md` and `docs/spec.md` are German. Terms: `docs/glossary.md`.
-- Relative URLs only (0016).
+- Vue ES modules, no build, no TypeScript; JSDoc types (0019). Relative URLs (0016).
 - Do not build: combat, accounts, server, multiplayer, free scripting, ROM import.
 - Public repository: only own or freely licensed graphics.
 
