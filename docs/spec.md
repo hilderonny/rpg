@@ -18,7 +18,6 @@ Editieren und Spielen sind getrennt:
 
 ### Tilesets
 - Tiles in einem Raster selbst malen. Ein Tile ist nur ein Bild und trägt selbst keine Bedeutung.
-- (V) Animationen als Bildfolge einmal im Tileset definieren und am Feld auswählen.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - Standard-Tile 16 × 16 Punkte. (V) Größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
@@ -27,10 +26,12 @@ Editieren und Spielen sind getrennt:
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
 - Eigenschaften gehören zum Feld einer Ebene und sind voneinander unabhängig: gezeichnetes Tile, Animation, Interaktion, Begehbarkeit mit Richtung (so springt man Klippen hinunter), später weitere.
 - Für die Bewegung zählt nur das Feld auf der Ebene der Figur. Wo ein Baumstamm liegt, ist es als unbegehbar festgelegt.
-- (V) Begehbarkeit je Richtung getrennt für Betreten und Verlassen.
+- Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.
+- (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Die Bilder liegen nebeneinander in derselben Tileset-Zeile. Laufanimationen von Figuren folgen demselben Prinzip.
+- Begehbarkeit je Richtung, getrennt für Betreten und Verlassen.
 - (V) Begehbar oder nicht an der Ebene ist die Vorgabe für ihre Felder, damit man nur Abweichungen einträgt.
 - (V) Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann.
-- (V) Stempel: setzen Tile und Feldeigenschaften in einem Zug.
+- Stempel: ein Tile oder eine Gruppe samt Feldeigenschaften speichern, auch über mehrere Ebenen, etwa ein Baum mit gesperrtem Stamm und Wipfel darüber. Beim Platzieren wird alles auf einmal gesetzt und bleibt pro Feld änderbar.
 - Portale zwischen Welten.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Brücke, Baumwipfel, Wolken. Je Ebene: Name, begehbar oder nicht, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
