@@ -23,17 +23,20 @@ T.door = c(paint(S, S, (pen) => {
 export { T };
 
 const inPath = (x, y) => y === 9 || y === 10 || ((x === 5 || x === 6) && y >= 6 && y < 9);
-export const isWater = (x, y) => (x === 17 || x === 18) && !(y === 9 || y === 10) ;
+export const isWater = (x, y) => x >= 16 && x < 20 && y >= 3 && y < 8;
 export const TREES = [[10, 2], [20, 3], [13, 4], [20, 11], [0, 4], [2, 15], [8, 17], [13, 14], [20, 19]];
 export const isCliff = (x, y) => y === 12 && x <= 13;
 
 export const ground = makeCanvas(W * S, H * S, (g) => {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const at = (tile) => g.drawImage(tile, x * S, y * S);
-    if (x === 17 || x === 18) {
+    if (isWater(x, y)) {
       at(T.water[(y + x) % 4]);
       g.fillStyle = '#2f6ba6';
-      g.fillRect(x === 17 ? x * S : x * S + 14, y * S, 2, S);
+      if (x === 16) g.fillRect(x * S, y * S, 2, S);
+      if (x === 19) g.fillRect(x * S + 14, y * S, 2, S);
+      if (y === 3) g.fillRect(x * S, y * S, S, 2);
+      if (y === 7) g.fillRect(x * S, y * S + 14, S, 2);
     } else if (inPath(x, y)) {
       at(y === 9 && x !== 5 && x !== 6 ? T.edges[0] : y === 10 ? T.edges[1] : y < 9 ? T.edges[x === 5 ? 2 : 3] : T.path);
     } else at((x * 7 + y * 5) % 11 === 3 ? T.flowers : T.grass[(x * 3 + y * 7) % 3]);
@@ -41,8 +44,6 @@ export const ground = makeCanvas(W * S, H * S, (g) => {
 });
 export const objects = makeCanvas(W * S, H * S, (g) => {
   const at = (tile, x, y) => g.drawImage(tile, x * S, y * S);
-  for (let x = 17; x < 19; x++) for (const y of [9, 10]) at(T.planks, x, y);
-  g.fillStyle = '#3a2418'; g.fillRect(17 * S, 9 * S, 32, 2); g.fillRect(17 * S, 11 * S - 2, 32, 2);
   for (let x = 3; x < 9; x++) at(x === 5 ? T.door : T.stone, x, 5);
   at(T.fire[0], 11, 7);
   for (let x = 0; x <= 13; x++) at(T.cliff, x, 12);
@@ -72,7 +73,6 @@ export const ICONS = {
   flag: ['..#.........', '..#ooo......', '..#oooooo...', '..#oooooooo.', '..#oooooo...', '..#ooo......', '..#.........', '..#.........', '..#.........', '..#.........', '.###........', '............'],
   grid: ['###########.', '#..#...#..#.', '#..#...#..#.', '###########.', '#..#...#..#.', '#..#...#..#.', '#..#...#..#.', '###########.', '#..#...#..#.', '#..#...#..#.', '###########.', '............'],
   layers: ['.....##.....', '...##++##...', '.##++++++##.', '#++++++++++#', '.##++++++##.', '#..##++##..#', '.##..##..##.', '#..##..##..#', '.##..##..##.', '...##..##...', '.....##.....', '............'],
-  stamp: ['....###.....', '...#+++#....', '...#+++#....', '....#+#.....', '....#+#.....', '..##+++##...', '.#+++++++#..', '.#########..', '............', '.ooooooooo..', '............', '............'],
 };
 const INK = { '#': '#262a52', '+': '#ffc64a', o: '#ef7a5a', x: '#e9edf7' };
 export const icon = (name, ink) => makeCanvas(12, 12, (g) => ICONS[name].forEach((row, y) => [...row].forEach((char, x) => {

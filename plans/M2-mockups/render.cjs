@@ -4,7 +4,7 @@ const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
 const { extname, join } = require('node:path');
 
-const SCREENS = ['welt', 'begehbarkeit', 'auswahl', 'neu', 'ebene', 'testlauf', 'handy'];
+const SCREENS = ['welt', 'begehbarkeit', 'auswahl', 'neu', 'ebene', 'motiv', 'testlauf', 'handy'];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
 const root = join(__dirname, '../..');
 
