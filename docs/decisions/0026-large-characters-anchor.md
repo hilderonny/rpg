@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** the open points are settled in 0029.
 
 ## Context
 Characters may be larger than one tile, for example a 3x3 dragon.

@@ -44,7 +44,11 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0020](0020-templates-and-instances.md) | Objects and NPCs are templates with placed instances | accepted |
 | [0021](0021-no-automatic-tile-borders.md) | No automatic tile borders | accepted |
 | [0022](0022-party-in-save.md) | The save holds a party | accepted |
-| [0023](0023-levels-in-positions.md) | Every position has a level | accepted |
+| [0023](0023-levels-in-positions.md) | Every position has a level | superseded by 0027 |
 | [0024](0024-own-game-time.md) | Game time runs on its own and can pause per world | accepted |
 | [0025](0025-freely-stacked-layers.md) | Any number of layers per world decides what covers what | accepted |
 | [0026](0026-large-characters-anchor.md) | Characters may cover several cells, with one anchor cell | accepted |
+| [0027](0027-one-layer-list.md) | One layer list replaces height levels | accepted |
+| [0028](0028-properties-on-cells.md) | Properties belong to cells, tiles are only pictures | accepted |
+| [0029](0029-large-characters-blocking.md) | Blocking cells of large characters are configurable | accepted |
+| [0030](0030-progress-without-combat.md) | Equipment grants abilities, experience comes from discovery | accepted |

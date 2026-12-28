@@ -17,18 +17,25 @@ Editieren und Spielen sind getrennt:
 ## Funktionen
 
 ### Tilesets
-- Tiles in einem Raster selbst malen.
+- Tiles in einem Raster selbst malen. Ein Tile ist nur ein Bild und trägt selbst keine Bedeutung.
+- (V) Animationen als Bildfolge einmal im Tileset definieren und am Feld auswählen.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - Standard-Tile 16 × 16 Punkte. (V) Größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
 
 ### Welten
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
+- Eigenschaften gehören zum Feld einer Ebene und sind voneinander unabhängig: gezeichnetes Tile, Animation, Interaktion, Begehbarkeit mit Richtung (so springt man Klippen hinunter), später weitere.
+- Für die Bewegung zählt nur das Feld auf der Ebene der Figur. Wo ein Baumstamm liegt, ist es als unbegehbar festgelegt.
+- (V) Begehbarkeit je Richtung getrennt für Betreten und Verlassen.
+- (V) Begehbar oder nicht an der Ebene ist die Vorgabe für ihre Felder, damit man nur Abweichungen einträgt.
+- (V) Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann.
+- (V) Stempel: setzen Tile und Feldeigenschaften in einem Zug.
 - Portale zwischen Welten.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
-- (V) Eigenschaften gelten am Tile und lassen sich pro Feld überschreiben: begehbar, fest, Untergrundart (Land, Wasser …).
-- Höhenebenen: Jede Position besteht aus x, y und Ebene (normalerweise 0). So geht man über eine Brücke und auch darunter durch. Figuren laufen und interagieren nur auf ihrer Ebene; Felder wie Treppen wechseln sie. Von Anfang an im Datenformat, im Editor später.
-- Beliebig viele Ebenen je Welt, von unten nach oben gezeichnet. Baumwipfel und Dächer liegen auf einer höheren Ebene und verdecken so die Figuren darunter. Auch Nebel, Wolken und die Wasseroberfläche beim Tauchen sind Ebenen.
+- Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Brücke, Baumwipfel, Wolken. Je Ebene: Name, begehbar oder nicht, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
+- Eine Position besteht aus x, y und Ebene. Figuren werden direkt nach ihrer Ebene gezeichnet, alles darüber verdeckt sie. Auf derselben Ebene steht vorne, wer weiter unten steht; das sortiert das Spiel selbst.
+- Felder wie Treppen wechseln die Ebene. So geht man über eine Brücke und auch darunter durch.
 
 ### Tageszeiten (später)
 - Eigene Spielzeit, die von selbst abläuft und sich pro Welt anhalten lässt, zum Beispiel in Dungeons.
@@ -37,7 +44,7 @@ Editieren und Spielen sind getrennt:
 
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
-- Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte.
+- Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte (bei gerader Breite links der Mitte). Welche übrigen Felder andere Figuren blockieren, ist je Figur einstellbar. Hindernisse prüfen sie nicht, eine große Figur kann also in Wände ragen.
 - Definierbare Bewegungsarten wie laufen, springen und schwimmen.
 - Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
 - Man kann mit NPCs interagieren.
@@ -60,7 +67,7 @@ Editieren und Spielen sind getrennt:
 - Inventar und Ausrüstung; Spielerlevels und Erfolge.
 - Quests (Aufgaben), später.
 - Der Spielstand ist für eine Gruppe von Charakteren ausgelegt, zunächst mit genau einer Figur.
-- (V) Solange es keine Kämpfe gibt, verleiht Ausrüstung Fähigkeiten (Schwimmflossen: schwimmen), und Erfahrung entsteht durch Entdecken, Gespräche und gelöste Aufgaben.
+- Ausrüstung verleiht Fähigkeiten: Flossen zum Schwimmen, eine Laterne für dunkle Höhlen. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
 
 ### Daten
 - Alle Daten werden lokal gespeichert.
@@ -106,16 +113,7 @@ Stufe 0 und 1 bilden zusammen den Meilenstein M1.
 
 Danach, Reihenfolge offen: Quests, Tageszeiten, einfache KI für Figuren.
 
-## Zu klären: Erweiterungen mit Folgen für das Datenmodell
-Alles hier ist Vorschlag (V) und noch nicht entschieden. Jetzt festlegen heißt nur: im Datenmodell vorsehen. Gebaut wird es später.
-
-| Thema | Worum es geht | Empfehlung |
-|---|---|---|
-| Eine Ebenenliste | Höhenebenen und Zeichenebenen zusammenlegen | eine geordnete Liste je Welt; je Ebene Name, begehbar ja/nein, Deckkraft, Eigenbewegung (Nebel, Wolken). Figuren werden direkt nach der Ebene gezeichnet, auf der sie stehen; Figuren derselben Ebene sortiert das Spiel selbst |
-| Hindernisse | Ein Baumstamm oder Zaun liegt auf einer anderen Ebene als der Boden, auf dem man läuft | es blockieren feste Tiles der eigenen Ebene und der Ebenen darunter bis zur nächsten begehbaren |
-| Ebenen einfügen | Neue Ebene zwischen vorhandenen | Positionen verweisen auf die Kennung der Ebene, nicht auf ihre Nummer |
-| Große Figuren | Ankerfeld bei gerader Breite; Wirkung der übrigen Felder | links der Mitte; ob die übrigen Felder andere Figuren blockieren, ist offen |
-| Stufen 7 und 8 | Zweck von Ausrüstung und Levels ohne Kämpfe | siehe „Inventar, Ausrüstung, Fortschritt“ |
+## Folgen und Erweiterbarkeit
 
 ### Folgen der Vorgaben
 - **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege. Risiko vom Auftraggeber akzeptiert.

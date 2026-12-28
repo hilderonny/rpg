@@ -1,8 +1,7 @@
 # 0023 – Every position has a level
 
-- **Status:** accepted
+- **Status:** superseded by 0027
 - **Date:** 2026-12-28
-- **Note:** may merge with the layers of 0025; under discussion.
 
 ## Context
 Walking over a bridge and also under it needs two walkable heights at the same x and y.
