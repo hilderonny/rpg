@@ -8,7 +8,8 @@ body{width:1440px;height:900px;overflow:hidden}
 .map{position:relative;flex:1;min-height:0;margin:14px 4px 4px;overflow:hidden;background:#262a52}
 .map canvas{position:absolute}
 .i{width:24px;height:24px}.i.s{width:20px;height:20px}
-.wide .editor{grid-template:"tilesets tools bench side" minmax(0,1fr) / 226px 84px minmax(0,1fr) 290px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" minmax(202px,24vh) / 226px minmax(0,1fr) 290px}
+.wide .editor{grid-template:"tilesets bench side" minmax(0,1fr) / 226px minmax(0,1fr) 290px}
 .layer .sign{width:24px}
 .layer .muted{font-size:13px}
 .entry.on .muted{color:#7a5518}
@@ -39,7 +40,6 @@ const layer = walk ? 'Objekte' : 'Boden';
 const button = (text, gold, extra = '') => `<span class="button ${gold ? 'gold' : ''}" ${extra}>${text}</span>`;
 const mine = (name, small, ink = '') => `<canvas width="12" height="12" class="i ${small ? 's' : ''}" data-i="${name}" data-ink="${ink}"></canvas>`;
 const app = (name, on) => `<PixelIcon name="${name}" ${on ? 'active' : ''}/>`;
-const tool = (name, sign, on, own) => `<span class="tool ${on ? 'on' : ''}">${own ? mine(sign, 0, on ? '#3a2408' : '') : app(sign, on)}<span>${name}</span></span>`;
 const world = (name, size, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign"><canvas data-p="${sign}" data-k="2"></canvas></span><span class="entry-name">${name}</span>${on ? '' : `<span class="muted">${size}</span>`}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
 const row = (name, eye, info) => { const on = name === layer; return `<div class="entry layer ${on ? 'on' : ''}"><span class="entry-button" style="gap:8px"><span class="sign">${mine(eye ? 'eye' : 'closed', 1)}</span><span class="entry-name">${name}</span>${info}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`; };
 const strip = ['grass0', 'grass1', 'grass2', 'flowers', 'path', 'edge0', 'edge1', 'edge2', 'edge3', 'water0', 'water1', 'water2', 'water3', 'stone', 'planks', 'roof', 'cliff', 'door', 'fire0', 'fire1', 'fire2', 'fire3'];
@@ -58,7 +58,6 @@ const side = {
 const editor = () => `<main class="desk fixed ${walk ? 'wide' : ''}"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten', 1)}${button('Tilesets')}</span><span class="space"></span>${button('Speichern', !walk)}${button('Exportieren')}${button(mine('play', 1) + 'Testen')}</header>
  <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Welten</h3>${world('Quellental', '', 'grass0', 1)}${world('Alte Mine', '30 × 20', 'stone')}${world('Dorfhaus', '10 × 8', 'planks')}<span class="button">${app('plus')}Neue Welt</span>
  <h3 style="margin-top:30px">Ebenen</h3>${row('Wolken', 0, '<span class="muted">50 %</span>')}${row('Wipfel', 1, '')}${row('Objekte', 1, mine('walk', 1))}${row('Boden', 1, '')}<span class="button">${app('plus')}Ebene</span><p class="muted" style="margin:18px 4px 0">Oben in der Liste liegt auch im Spiel oben. Auf der Ebene mit den Fußspuren laufen die Figuren.</p></nav>
- <div class="panel tools">${tool('Stift', 'pen', 1)}${tool('Füllen', 'fill')}${tool('Rechteck', 'rectangle')}${tool('Pipette', 'picker')}</div>
  <section class="bench"><div class="row bench-bar">${button('Tiles', !walk)}${button('Begehbarkeit', walk)}<span class="space"></span>${button('−')}<b class="count" style="font-size:25px;min-width:52px">200 %</b>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'), walk)}</div><div class="panel map" id="map"></div></section>
  ${walk ? '' : `<section class="panel strip"><div class="row strip-head">${button('Dorf und Wald', 1)}${button('Küste')}${button('Alte Mine')}<span class="space"></span><span class="muted">34 Tiles, 16 × 16</span></div><div class="tiles"><span class="tile-button tile" style="width:48px;height:48px;display:grid;place-items:center;outline:3px dashed var(--line);outline-offset:-3px;font-size:13px">Leer</span>${strip.map((n) => `<span class="tile-button ${n === 'water0' ? 'step chosen' : n.startsWith('water') ? 'step' : ''}">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>`}
  <aside class="panel side">${side[scr] ?? side.welt}</aside></div></div></main>`;

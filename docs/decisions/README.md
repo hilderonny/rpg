@@ -70,3 +70,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0046](0046-explicit-save.md) | Saving with a button, no undo | accepted |
 | [0047](0047-cell-size-per-world.md) | A world has one fixed cell size | accepted |
 | [0048](0048-cells-free-or-blocked.md) | Cells are walkable or blocked, cliffs are events | accepted |
+| [0049](0049-world-editor-pen-only.md) | The world editor has only the pen | accepted |

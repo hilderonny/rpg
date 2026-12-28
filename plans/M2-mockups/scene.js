@@ -3,7 +3,7 @@ import { fromRows, paint } from '../../app/art/picture.js';
 import { fire, flowers, grass, path, pathEdges, planks, roof, stone, tree, water } from '../../app/art/world.js';
 import { makeCanvas, toCanvas } from '../../app/ui/pictures.js';
 
-export const W = 24, H = 26, S = 16;
+export const W = 28, H = 26, S = 16;
 const c = (picture) => toCanvas(picture);
 const T = { grass: grass.map(c), flowers: c(flowers), path: c(path), edges: pathEdges.map(c), water: water.map(c), stone: c(stone), planks: c(planks), roof: c(roof), fire: fire.map(c), tree: c(tree) };
 T.cliff = c(paint(S, S, (pen) => {

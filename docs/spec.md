@@ -29,7 +29,7 @@ Editieren und Spielen sind getrennt:
 - Ein kleines mitgeliefertes Beispielspiel mit Starterset zum Abwandeln.
 
 ### Welten
-- Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
+- Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles. Gemalt wird immer mit dem Stift, weitere Werkzeuge gibt es im Welt-Editor nicht.
 - Tile und Animation gehören zum Feld einer Ebene. Begehbarkeit und später Interaktionen gibt es einmal je Feld der Welt, sie gelten auf der Ebene der Figuren. Alle Eigenschaften sind voneinander unabhängig.
 - Genau eine Ebene je Welt ist als die festgelegt, auf der sich die Figuren bewegen. Einen Wechsel der Ebene gibt es nicht, also keine Treppen und keine Brücken, unter denen man hindurchgeht.
 - Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.

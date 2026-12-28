@@ -1,7 +1,7 @@
 # M2b: Walkability, start point, test run
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0012, 0013, 0026, 0044, 0046, 0048.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0012, 0013, 0026, 0044, 0046, 0048, 0049.
 2. `docs/architecture/overview.md`, `data-model.md`, `world-editor.md` (written in M2a).
 3. `plans/M2-mockups/`: `begehbarkeit.png`, `welt.png`, `testlauf.png`, `handy.png`.
 4. Baseline: M2a done, working tree clean, `npm run check` green.
@@ -20,9 +20,9 @@
 ## 2. Target state
 
 ### Walkability view
-- "Tiles" and "Begehbarkeit" switch what the tools paint. The view chooses the character layer, turns fading of the other layers on and hides the tile list; going back restores layer and fading. Choosing another layer leaves the view.
+- "Tiles" and "Begehbarkeit" switch what the pen paints. The view chooses the character layer, turns fading of the other layers on and hides the tile list; going back restores layer and fading. Choosing another layer leaves the view.
 - Brushes: "Begehbar" and "Gesperrt"; "Gesperrt" is chosen first.
-- Pen, fill, rectangle and picker work as for tiles, on `blocked`.
+- The pen works as for tiles, on `blocked` (0049).
 - Overlay: blocked cells red with a cross, free cells without a mark.
 
 ### Start point
