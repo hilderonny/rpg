@@ -44,3 +44,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0020](0020-templates-and-instances.md) | Objects and NPCs are templates with placed instances | accepted |
 | [0021](0021-no-automatic-tile-borders.md) | No automatic tile borders | accepted |
 | [0022](0022-party-in-save.md) | The save holds a party | accepted |
+| [0023](0023-levels-in-positions.md) | Every position has a level | accepted |
+| [0024](0024-own-game-time.md) | Game time runs on its own and can pause per world | accepted |

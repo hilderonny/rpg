@@ -20,17 +20,24 @@ Editieren und Spielen sind getrennt:
 - Tiles in einem Raster selbst malen.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
-- (V) Raster 16 × 16 Punkte, größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
+- Standard-Tile 16 × 16 Punkte. (V) Größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
 
 ### Welten
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
 - Portale zwischen Welten.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
-- (V) Eigenschaften gelten am Tile und lassen sich pro Feld überschreiben: begehbar, fest, Untergrundart (Land, Wasser …), vor oder hinter der Figur.
-- (V) Mehrere Ebenen: Boden, Objekte, Überdachung.
+- (V) Eigenschaften gelten am Tile und lassen sich pro Feld überschreiben: begehbar, fest, Untergrundart (Land, Wasser …).
+- Höhenebenen: Jede Position besteht aus x, y und Ebene (normalerweise 0). So geht man über eine Brücke und auch darunter durch. Figuren laufen und interagieren nur auf ihrer Ebene; Felder wie Treppen wechseln sie. Von Anfang an im Datenformat, im Editor später.
+- (V) Je Höhenebene mehrere Malschichten, zum Beispiel Boden und Objekte.
+
+### Tageszeiten (später)
+- Eigene Spielzeit, die von selbst abläuft und sich pro Welt anhalten lässt, zum Beispiel in Dungeons.
+- Halbtransparente Farbschicht über dem Spielbild mit Aussparungen für Lichtquellen; einzelne Tiles können eine Nachtvariante haben.
+- Die Uhrzeit ist eine Bedingung im Ereignissystem: Läden schließen, NPCs gehen schlafen.
 
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
+- Figuren dürfen größer sein als ein Tile, in der Regel höher.
 - Definierbare Bewegungsarten wie laufen, springen und schwimmen.
 - Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
 - Man kann mit NPCs interagieren.
@@ -104,8 +111,9 @@ Alles hier ist Vorschlag (V) und noch nicht entschieden. Jetzt festlegen heißt 
 
 | Thema | Worum es geht | Empfehlung |
 |---|---|---|
-| Höhenebenen | Über eine Brücke gehen und auch darunter durch | Ebenennummer je Position (x, y, Ebene), Wechsel über Übergangsfelder wie Treppen; bauen später |
-| Tageszeiten | Welt sieht je nach Uhrzeit anders aus und reagiert darauf | Farbschicht über dem Spielbild mit ausgesparten Lichtquellen, wahlweise Nachtvarianten einzelner Tiles; Uhrzeit als Bedingung im Ereignissystem |
+| Verdeckung | Bäume und Gebäudeteile verdecken Figuren, die dahinter laufen | innerhalb einer Ebene nach dem Fußpunkt sortiert zeichnen, dazu die Tile-Eigenschaft „über Figuren“, vor allem für Dächer; Höhenebenen dienen nur begehbaren Höhen |
+| Grundfläche | Welche Felder eine große Figur belegt | Bild unten mittig verankert, Grundfläche getrennt festlegbar, normalerweise ein Feld |
+| Stufen 7 und 8 | Zweck von Ausrüstung und Levels ohne Kämpfe | siehe „Inventar, Ausrüstung, Fortschritt“ |
 
 ### Folgen der Vorgaben
 - **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege. Risiko vom Auftraggeber akzeptiert.
