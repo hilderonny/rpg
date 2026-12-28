@@ -24,4 +24,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-M1a and M1b are done and run at https://hilderonny.github.io/rpg/. Next: plan M2 with mockups; it extends the stamps of M1b by cell properties and layers (0032). Assumptions to confirm: 0039, 0040, 0042. After changes in `app/` run `npm run precache`. Proposals marked (V) in `docs/spec.md` are unconfirmed.
+M1a and M1b run at https://hilderonny.github.io/rpg/. Next: plan M2 with mockups; it extends stamps by cell properties and layers (0032). To confirm: 0039, 0040, 0042, and (V) in `docs/spec.md`. After changes in `app/` run `npm run precache`.
