@@ -2,7 +2,7 @@
 
 _Entsteht im Dialog zwischen Auftraggeber und Claude (`/start-project`). Danach ändert Claude es nur auf ausdrücklichen Wunsch._
 
-**Stand: Entwurf vom 28.12.2026, noch nicht freigegeben.** Mit **(V)** markierte Punkte sind Vorschläge von Claude, alles andere ist Vorgabe des Auftraggebers.
+**Stand: 28.12.2026.** Mit **(V)** markierte Punkte sind unbestätigte Vorschläge von Claude, alles andere ist vom Auftraggeber vorgegeben oder bestätigt.
 
 ## Ziel und Nutzer
 Eine Web-App (PWA) nach Art des RPG Maker: Der Auftraggeber baut damit Top-Down-Rollenspiele und spielt sie selbst. Im Mittelpunkt stehen Erkundung, die Interaktion mit Gegenständen, Objekten und NPCs sowie das Erzählen und Erleben von Geschichten. Langfristig sollen sich früher gespielte RPGs vollständig nachbauen lassen.
@@ -30,14 +30,16 @@ Editieren und Spielen sind getrennt:
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
 - Definierbare Bewegungsarten wie laufen, springen und schwimmen.
-- NPCs bewegen sich frei und in Echtzeit; man kann mit ihnen interagieren.
+- Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
+- Man kann mit NPCs interagieren.
 - Interaktionsmöglichkeiten und Dialoge werden im Editor bearbeitet.
-- (V) Auch die Spielfigur bewegt sich stufenlos statt feldweise; Kollision über ein Rechteck an den Füßen.
+- (V) Ein Feld fasst höchstens eine Figur; das Zielfeld wird beim Losgehen belegt. Springen überquert Felder.
+- Später soll eine einfache KI einen NPC oder Charakter steuern können. (V) Eingabe, Bewegungsablauf und KI steuern Figuren deshalb über dieselben wenigen Aktionen: gehen, drehen, interagieren, warten.
 - (V) Bewegungsabläufe: stehen, umherstreifen, Weg ablaufen, folgen.
 
 ### Interaktionen und Ereignisse
 - Objekte wie Knöpfe und Türen reagieren auf den Spieler; Dialoge sind ereignisbasiert.
-- (V) Ein gemeinsames Ereignissystem für Objekte, Portale, NPCs und Gegenstände, zusammengeklickt statt programmiert:
+- Ein gemeinsames Ereignissystem für Objekte, Portale, NPCs und Gegenstände, zusammengeklickt statt programmiert:
 
 | Teil | Beispiele |
 |---|---|
@@ -52,8 +54,10 @@ Editieren und Spielen sind getrennt:
 ### Daten
 - Alle Daten werden lokal gespeichert.
 - Von Anfang an lässt sich alles exportieren und importieren: Spielstand samt gesamtem Spiel und Tilesets.
-- (V) Eine einzige Datei. Spiel und Spielstand sind intern getrennt, damit ein geändertes Spiel den Spielstand nicht zerstört.
-- (V) Die Datei ist zugleich der Weg vom PC auf Smartphone und Tablet.
+- Spiel und Spielstand sind intern getrennt, werden aber gemeinsam exportiert, damit ein geändertes Spiel den Spielstand nicht zerstört.
+- (V) Mehrere Spiele nebeneinander, je Spiel eine Datei und mehrere Spielstände.
+- (V) Alles hat feste Kennungen statt Listenpositionen, damit Umsortieren im Editor keine Spielstände beschädigt.
+- Die Datei ist zugleich der Weg vom PC auf Smartphone und Tablet.
 
 ## Abgrenzung (nicht bauen)
 - Kämpfe (vorerst)
@@ -69,12 +73,13 @@ Editieren und Spielen sind getrennt:
 - (V) Spieldaten tragen eine Versionsnummer; ältere Dateien werden beim Öffnen umgewandelt.
 - (V) Speicherung in IndexedDB. Browser können lokale Daten löschen, deshalb erinnert die App an den Export.
 - (V) Das öffentliche Repository enthält nur eigene oder frei lizenzierte Grafiken.
-- Veröffentlichung, zum Beispiel auf GitHub Pages: offen.
+- Veröffentlichung auf GitHub Pages, Entwicklung auf `main`.
+- (V) Alle Pages-Projekte des Auftraggebers teilen sich denselben Browserspeicher, daher eigene, eindeutige Namen für Datenbank und Cache.
 
 ## Ausbaustufen
-Reihenfolge 1 bis 8 vom Auftraggeber. Stufe 0 und die rechte Spalte sind Vorschläge (V).
+Stufe 0 und 1 bilden zusammen den Meilenstein M1.
 
-| Stufe | Inhalt | Ergänzung (V) |
+| Stufe | Inhalt | Ergänzung |
 |---|---|---|
 | 0 | – | Grundgerüst: Datenmodell, lokale Speicherung, Export und Import |
 | 1 | Tilesets malen, mehrere je nach Verwendung | |
@@ -85,3 +90,20 @@ Reihenfolge 1 bis 8 vom Auftraggeber. Stufe 0 und die rechte Spalte sind Vorschl
 | 6 | NPC-Verhalten und ereignisbasierte Dialoge | |
 | 7 | Inventar, Ausrüstung | |
 | 8 | Spielerlevels, Erfolge | |
+
+## Zu klären: Erweiterungen mit Folgen für das Datenmodell
+Alles hier ist Vorschlag (V) und noch nicht entschieden. Jetzt festlegen heißt nur: im Datenmodell vorsehen. Gebaut wird es später.
+
+| Thema | Worum es geht | Empfehlung |
+|---|---|---|
+| Vorlagen | Tür oder NPC einmal definieren und oft platzieren; eine Änderung wirkt überall, einzelne Exemplare dürfen abweichen | von Anfang an |
+| Automatische Übergänge | Ränder von Wegen, Wasser und Klippen setzen sich beim Malen der Welt selbst zusammen | im Tileset vorsehen, bauen in Stufe 2 |
+| Höhenebenen | Über eine Brücke gehen und auch darunter durch | Höhe je Feld und Figur vorsehen, bauen später |
+| Gruppe | Begleiter, Figurenwechsel, mehrere spielbare Charaktere | Spielstand kennt eine Gruppe, zunächst mit einer Figur |
+
+### Folgen der Vorgaben
+- **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege.
+- **Rein lokale Daten** heißen: kein automatischer Abgleich. PC und Smartphone tauschen Dateien aus; wird auf beiden weitergespielt, gewinnt die zuletzt importierte.
+
+### Später ohne Umbau ergänzbar
+Tageszeit und Wetter, Musik und Geräusche, Bildimport, Zwischensequenzen, Aufgabentagebuch, Minikarte, Gamepad, rundenbasierte Kämpfe.

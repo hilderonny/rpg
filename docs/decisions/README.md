@@ -33,3 +33,10 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0009](0009-branching-asked-at-start.md) | Branching is asked at the start | accepted |
 | [0010](0010-mockups-for-ui-milestones.md) | UI milestones are planned with mockups stored in the repository | accepted |
 | [0011](0011-claude-projects.md) | Claude projects: the repository is the source | accepted |
+| [0012](0012-editor-and-game-separate.md) | Editor and game are separate modes | accepted |
+| [0013](0013-grid-movement.md) | All characters move field by field | accepted |
+| [0014](0014-one-file-export.md) | Local data, one export file, game and save separated | accepted |
+| [0015](0015-one-event-system.md) | One event system: trigger, condition, action | accepted |
+| [0016](0016-github-pages.md) | Published on GitHub Pages | accepted |
+| [0017](0017-push-to-main.md) | Development on main | accepted |
+| [0018](0018-typescript-vite-canvas.md) | TypeScript, Vite, Canvas 2D, no game engine | assumption |

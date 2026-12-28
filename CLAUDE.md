@@ -1,7 +1,7 @@
-# CLAUDE.md – <PROJECT>
+# CLAUDE.md – RPG
 
 ## Goal
-<One paragraph: what the product is, for whom, and its hard boundaries.>
+RPG-Maker-like PWA: the owner builds top-down story RPGs in an editor (PC) and plays them on phone, tablet, PC. Local data only.
 Product spec (German, worked out with the owner, authoritative): `docs/spec.md`.
 
 **Start every session by reading `docs/status.md`.** Read other docs only when needed (doc map).
@@ -10,7 +10,6 @@ Product spec (German, worked out with the owner, authoritative): `docs/spec.md`.
 ```
 npm run check    # everything that must be green before a commit (pre-commit hook and CI run it)
 ```
-<Add project commands here: dev server, build, tests.>
 
 ## Roles
 - The owner decides goals, scope and everything users see; Claude proposes and implements.
@@ -18,21 +17,22 @@ npm run check    # everything that must be green before a commit (pre-commit hoo
 - Missing detail: make the smallest sensible assumption, record it as `assumption` (`docs/decisions/README.md`), continue. Ask only if a wrong guess is costly to undo.
 
 ## Workflow
-0. **Start** (once, while this file has `<placeholders>`): `/start-project` develops the idea with the owner and writes `docs/spec.md` and this file.
 1. **Plan** with the owner: `/plan-milestone` writes `plans/Mx-<name>.md`.
 2. **Implement**: `/implement-plan` (owner: "Setze `plans/Mx-….md` um"), no follow-up questions.
 3. **Close** every session: `/close-session` updates status and docs in the code's commit.
 4. **Lessons learned** (`LL`, always last): process insights go to `docs/lessons-learned.md` as they come up.
 
 One session per milestone; subagents only for the milestone-end review and broad research (0007).
-<Branching line from `/start-project` (0009).>
+Commit and push directly to `main`, no pull requests (0017).
 
 ## Rules
 - Every fact lives in exactly one place (schema, data layer, config); everything else references it.
 - Domain logic is pure (no UI, no clock, no randomness unless injected) and tested without a browser.
 - A rule that can be checked by a test or hook is enforced there, not only written here.
 - Language: everything Claude reads (this file, `docs/`, `plans/`, skills, code, commits) is English; UI, `README.md` and `docs/spec.md` are German. Terms: `docs/glossary.md`.
-- Do not build: <explicit list of what is out of scope>.
+- Relative URLs only (0016).
+- Do not build: combat, accounts, server, multiplayer, free scripting, ROM import.
+- Public repository: only own or freely licensed graphics.
 
 ## Changing instructions or the process
 Before editing this file, `docs/meta/`, `plans/README.md` or `.claude/`: read `docs/meta/authoring.md` and use `/change-process`.
