@@ -8,7 +8,8 @@ Product spec (authoritative): `docs/spec.md`.
 
 ## Commands
 ```
-npm run check    # must be green before a commit (hook and CI run it)
+npm start        # localhost:8080
+npm run check    # green before commits (hook, CI)
 ```
 
 ## Roles

@@ -4,3 +4,4 @@ Agenda for the last milestone `LL` (decision 0006). Add a point as soon as a pro
 
 ## Agenda
 - Ask for the desired look (style, dark mode or not) before drawing the first mockups; `/plan-milestone` drew three rounds for M1 (Claude, 2026-12-28).
+- Reloading right after a change and clicking two buttons quickly found data loss that unit tests missed; plans should list such "hurried user" checks (Claude, 2026-12-28).

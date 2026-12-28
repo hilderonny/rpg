@@ -4,6 +4,6 @@ Read this index, then only the topic file the task needs. One topic per file; ru
 
 | File | Read when |
 |---|---|
-| <`overview.md`> | <folder layout, layers, how to add a module> |
-| <`data-model.md`> | <entities, fields, save format, migrations> |
-| <`testing.md`> | <running and extending tests> |
+| [overview.md](overview.md) | Always before changing the app: folders, state, interface, offline copy |
+| [data-model.md](data-model.md) | Adding or changing game data, storage or the game file |
+| [testing.md](testing.md) | Writing tests, checking in the browser |

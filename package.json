@@ -5,7 +5,10 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
+    "start": "node tools/serve.mjs",
+    "precache": "node tools/precache.mjs",
     "test:meta": "node --test --test-reporter=dot tests/meta.test.mjs",
-    "check": "npm run test:meta"
+    "test:unit": "node --test --test-reporter=dot \"tests/unit/*.test.mjs\"",
+    "check": "npm run test:meta && npm run test:unit"
   }
 }

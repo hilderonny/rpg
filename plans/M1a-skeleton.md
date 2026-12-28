@@ -80,9 +80,9 @@ tools/serve.mjs static server for development
 - `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at all three sizes, matches the mockup
-- [ ] A game exported in one browser profile opens unchanged in another
-- [ ] Works offline after the first visit
-- [ ] The page is live on GitHub Pages, or the owner knows which setting is missing
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at all three sizes, matches the mockup
+- [x] A game exported in one browser profile opens unchanged in another
+- [x] Works offline after the first visit
+- [x] The page is live on GitHub Pages, or the owner knows which setting is missing
+- [x] Docs and `docs/status.md` updated in the same commit
