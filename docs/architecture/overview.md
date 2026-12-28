@@ -4,7 +4,7 @@
 
 | Folder | Content | May import |
 |---|---|---|
-| `app/domain/` | pure logic: game, palette, game file, example game | `domain/`, `art/` |
+| `app/domain/` | pure logic: game, painting, tilesets, undo, palette, game file, example game | `domain/`, `art/` |
 | `app/art/` | pictures drawn by code as palette slots | `domain/`, `art/` |
 | `app/storage/` | IndexedDB, autosave, download and file picker | `domain/` |
 | `app/ui/` | Vue components, styles, landscape | everything |
@@ -21,7 +21,7 @@ The first two rows are tested (`tests/unit/structure.test.mjs`).
 
 ## Interface
 - Components are template strings. Basic ones (button, dialog, name dialog, menu, tile picture) are in `ui/base.js`, colours and frames are variables in `ui/styles.css`.
-- Addresses: `#/` start screen, `#/spiel/<id>` page of a game (`ui/app.js`).
+- Addresses: `#/` start screen, `#/spiel/<id>` tileset editor of a game (`ui/app.js`).
 - `ui/pictures.js` turns pixel arrays into canvases; `ui/landscape.js` draws background and covers.
 - Messages for the user: set `problem` in the store.
 

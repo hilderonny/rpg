@@ -30,6 +30,22 @@ export function toRgba(color) {
   return [part(1), part(3), part(5), color.length > 7 ? part(7) : 255];
 }
 
+/** @param {readonly number[]} rgba 0 to 255 each @returns {string} '#rrggbbaa' */
+export const fromRgba = (rgba) => `#${rgba.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+
+/**
+ * A colour typed by the user.
+ * @param {string} text 'rrggbb' or 'rrggbbaa', with or without '#'
+ * @returns {string|null} '#rrggbbaa'
+ */
+export function parseColor(text) {
+  const match = text.trim().toLowerCase().match(/^#?([0-9a-f]{6})([0-9a-f]{2})?$/);
+  return match && `#${match[1]}${match[2] ?? 'ff'}`;
+}
+
+/** Colour as shown to the user: opaque ones without alpha. @param {string} color '#rrggbbaa' */
+export const colorText = (color) => color.replace(/ff$/, (alpha, at) => (at === 7 ? '' : alpha)).toUpperCase();
+
 /**
  * The slot of the default palette closest to an opaque colour; never the empty slot.
  * @param {string} color '#rrggbb'

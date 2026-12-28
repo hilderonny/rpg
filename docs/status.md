@@ -6,7 +6,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 | # | Milestone | Plan | State |
 |---|---|---|---|
 | M1a | Skeleton: start screen, data model, storage, export/import, PWA, Pages | plans/M1a-skeleton.md | done |
-| M1b | Tileset editor | plans/M1b-tileset-editor.md | planned |
+| M1b | Tileset editor | plans/M1b-tileset-editor.md | done |
 | M2 | World editor: tiles, properties, animated tiles, test run | – | idea |
 | M3 | Characters: facing and movement animations | – | idea |
 | M4 | Object interactions (buttons, doors), event system, first save | – | idea |
@@ -24,4 +24,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-M1a is done and runs at https://hilderonny.github.io/rpg/. Next: M1b, which replaces the read-only `app/ui/game-page.js`; `farbe.png` (M1b) is unconfirmed. Assumptions to confirm: 0039, 0040. After changes in `app/` run `npm run precache`. Unconfirmed proposals are marked (V) in `docs/spec.md`.
+M1a and M1b are done and run at https://hilderonny.github.io/rpg/. Next: plan M2 with mockups; it extends the stamps of M1b by cell properties and layers (0032). Assumptions to confirm: 0039, 0040, 0042. After changes in `app/` run `npm run precache`. Proposals marked (V) in `docs/spec.md` are unconfirmed.

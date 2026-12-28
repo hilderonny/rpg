@@ -9,7 +9,7 @@ export const RpgButton = {
 
 /** Modal window. Escape and a click beside it close it. Emits: close */
 export const RpgDialog = {
-  props: { title: { type: String, required: true } },
+  props: { title: { type: String, required: true }, wide: Boolean },
   emits: ['close'],
   setup(props, { emit }) {
     const element = ref(null);
@@ -22,7 +22,7 @@ export const RpgDialog = {
     };
   },
   template: `
-    <dialog ref="element" class="dialog" aria-labelledby="dialog-title"
+    <dialog ref="element" class="dialog" :class="{ wide }" aria-labelledby="dialog-title"
       @cancel.prevent="$emit('close')" @pointerdown="onPress" @click="onClick">
       <div class="panel dialog-panel">
         <h1 id="dialog-title">{{ title }}</h1>
@@ -56,18 +56,36 @@ export const NameDialog = {
     </RpgDialog>`,
 };
 
-/** Button "Mehr" that opens a list. entries: [label, action][] */
+/** Button "Mehr", or three dots, that opens a list. entries: [label, action][] */
 export const MoreMenu = {
   components: { RpgButton },
-  props: { entries: { type: Array, required: true }, label: { type: String, required: true }, up: Boolean },
-  setup() {
+  props: {
+    entries: { type: Array, required: true }, label: { type: String, required: true }, up: Boolean, dots: Boolean,
+  },
+  setup(props) {
     const open = ref(false);
     const element = ref(null);
+    /** Fixed place of the list below or above the three dots, so that a scrolling panel does not cut it off. */
+    const place = ref({});
     const closeOutside = (event) => {
       if (!element.value?.contains(event.target)) open.value = false;
     };
-    onMounted(() => document.addEventListener('pointerdown', closeOutside));
-    onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside));
+    const closeOnScroll = () => (open.value = false);
+    onMounted(() => {
+      document.addEventListener('pointerdown', closeOutside);
+      document.addEventListener('scroll', closeOnScroll, true);
+    });
+    onBeforeUnmount(() => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('scroll', closeOnScroll, true);
+    });
+    const toggle = () => {
+      const { right, top, bottom } = element.value.getBoundingClientRect();
+      const height = props.entries.length * 44 + 24;
+      const vertical = bottom + height > innerHeight ? { top: 'auto', bottom: `${innerHeight - top + 8}px` } : { top: `${bottom + 8}px` };
+      place.value = { ...vertical, right: `${Math.min(innerWidth - right, innerWidth - 180)}px` };
+      open.value = !open.value;
+    };
     const close = () => {
       open.value = false;
       element.value.querySelector('button').focus();
@@ -76,12 +94,13 @@ export const MoreMenu = {
       close();
       action();
     };
-    return { open, element, close, choose };
+    return { open, element, place, toggle, close, choose };
   },
   template: `
-    <div ref="element" class="menu" @keydown.esc="close">
-      <RpgButton :aria-expanded="open" :aria-label="label" @click="open = !open">Mehr</RpgButton>
-      <ul v-if="open" class="panel menu-list" :class="{ up }">
+    <div ref="element" class="menu" :class="{ dots }" @keydown.esc="close">
+      <button v-if="dots" type="button" class="dots-button" :aria-expanded="open" :aria-label="label" @click="toggle"><i></i></button>
+      <RpgButton v-else :aria-expanded="open" :aria-label="label" @click="open = !open">Mehr</RpgButton>
+      <ul v-if="open" class="panel menu-list" :class="{ up }" :style="dots ? place : {}">
         <li v-for="[text, action] in entries" :key="text"><button type="button" @click="choose(action)">{{ text }}</button></li>
       </ul>
     </div>`,
@@ -104,3 +123,9 @@ export const TilePicture = {
   template: `<canvas ref="canvas" class="tile" :width="width" :height="height"
     :style="{ width: width * scale + 'px', height: height * scale + 'px' }"></canvas>`,
 };
+
+/** Largest scale at which a picture fits into a box; whole numbers from 1 on. */
+export function scaleToFit(width, height, boxWidth, boxHeight) {
+  const scale = Math.min(boxWidth / width, boxHeight / height);
+  return scale < 1 ? scale : Math.floor(scale);
+}

@@ -21,6 +21,8 @@ let revision = 0;
 export const ready = ref(false);
 /** The database cannot be opened. */
 export const blocked = ref(false);
+/** Every change is in the database. */
+export const saved = ref(true);
 /** Message for the user, shown as a dialog. */
 export const problem = ref('');
 export const now = ref(Date.now());
@@ -36,10 +38,11 @@ const channel = new BroadcastChannel('hilderonny-rpg');
 
 const autosave = createAutosave(async (/** @type {GameRecord} */ record) => {
   await db.putGame(record);
+  saved.value = !autosave.hasUnsaved();
   channel.postMessage('changed');
 }, reportSaving);
 
-const newId = () => crypto.randomUUID();
+export const newId = () => crypto.randomUUID();
 /** @param {string} id */
 export const findGame = (id) => records.value.find((record) => record.id === id);
 
@@ -86,11 +89,23 @@ async function reload() {
   const before = revision;
   try {
     const loaded = await db.loadGames();
-    if (revision === before) records.value = loaded;
+    if (revision === before) records.value = loaded.map(keepKnown);
     else await reload();
   } catch (error) {
     reportReading(error);
   }
+}
+
+/** Unchanged records stay the same objects, so that nothing is drawn again and undo goes on. @param {GameRecord} loaded */
+function keepKnown(loaded) {
+  const known = findGame(loaded.id);
+  return known?.modifiedAt === loaded.modifiedAt && known.exportedAt === loaded.exportedAt ? known : loaded;
+}
+
+/** The waiting change of a game that is deleted or replaced. @param {string} id */
+function forgetWaiting(id) {
+  autosave.cancel(id);
+  saved.value = !autosave.hasUnsaved();
 }
 
 /** @param {string} id */
@@ -99,10 +114,10 @@ function hide(id) {
   records.value = records.value.filter((record) => record.id !== id);
 }
 
-/** @param {GameRecord} record */
+/** In one go, so that nobody sees the game missing. @param {GameRecord} record */
 function show(record) {
-  hide(record.id);
-  records.value = [...records.value, record];
+  revision++;
+  records.value = [...records.value.filter((entry) => entry.id !== record.id), record];
 }
 
 function askForPersistence() {
@@ -118,7 +133,7 @@ function askForPersistence() {
  */
 async function add({ game, saves }, fields) {
   const record = { id: game.id, game, modifiedAt: Date.now(), exportedAt: null, ...fields };
-  autosave.cancel(game.id);
+  forgetWaiting(game.id);
   try {
     await db.putGameWithSaves(record, saves);
     show(record);
@@ -130,11 +145,12 @@ async function add({ game, saves }, fields) {
 }
 
 /** Changes a game; saved after a short pause. @param {string} id @param {(game: Game) => Game} change */
-function changeGame(id, change) {
+export function changeGame(id, change) {
   const record = findGame(id);
   if (!record) return;
   const changed = { ...record, game: change(record.game), modifiedAt: Date.now() };
   show(changed);
+  saved.value = false;
   autosave.schedule(changed);
   askForPersistence();
 }
@@ -165,7 +181,7 @@ export async function duplicate(record) {
 export async function remove(id) {
   const record = findGame(id);
   if (!record) return;
-  autosave.cancel(id);
+  forgetWaiting(id);
   hide(id); // first, so that nothing saves it again meanwhile
   try {
     await db.deleteGame(id);

@@ -1,5 +1,5 @@
 // Game file: one JSON file with the game and its saves (decision 0014).
-import { MAX_TILE_SIZE, MIN_TILE_SIZE, USAGES } from './game.js';
+import { MAX_MOTIF_SIZE, MAX_TILE_SIZE, MIN_TILE_SIZE, USAGES } from './game.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
 
 /** @typedef {import('./game.js').GameWithSaves} GameWithSaves */
@@ -151,8 +151,8 @@ function readStamp(stamp, tilesets) {
   const tileset = tilesets.find((entry) => entry.id === stamp.tilesetId);
   check(tileset);
   const tileIds = new Set(tileset.tiles.map((tile) => tile.id));
-  const width = readInt(stamp.width, 1, Infinity);
-  const height = readInt(stamp.height, 1, Infinity);
+  const width = readInt(stamp.width, 1, MAX_MOTIF_SIZE);
+  const height = readInt(stamp.height, 1, MAX_MOTIF_SIZE);
   const readCell = (cell) => {
     check(tileIds.has(cell.tileId));
     return { x: readInt(cell.x, 0, width - 1), y: readInt(cell.y, 0, height - 1), tileId: cell.tileId };

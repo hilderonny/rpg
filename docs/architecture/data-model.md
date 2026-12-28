@@ -6,7 +6,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `Stamp`, `Save` in `app/
 - `Tile.pixels` has width × height bytes, each a palette slot 0 to 63. Slot 0 is the empty colour (0038).
 - `Game.palette` has 64 entries `#rrggbbaa`, lower case.
 - Tile sizes are 8 to 64 per side. Ids are unique within their list and unchangeable; references use ids, never positions (0033).
-- Stamp cells refer to tiles of the stamp's tileset and lie inside the stamp.
+- Stamp cells refer to tiles of the stamp's tileset and lie inside the stamp. A stamp has at most 8 × 8 tiles.
 - Domain functions return new objects and get ids through `newId`.
 
 `readContent` in `file.js` enforces these rules on import.

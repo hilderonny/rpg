@@ -1,44 +1,46 @@
-// Read-only page of a game; the tileset editor (M1b) replaces it.
-import { computed } from '../vendor/vue.esm-browser.prod.js';
-import { RpgButton, TilePicture } from './base.js';
-import { exportGame, findGame } from './store.js';
-import { countText } from './texts.js';
+// Page of a game: head line and tileset editor. The editor needs the width of a PC.
+import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
+import { RpgButton } from './base.js';
+import { exportGame, findGame, saved } from './store.js';
+import { TilesetEditor } from './tileset-editor.js';
 
-const USAGE_NAMES = { world: 'Welten', character: 'Figuren' };
+const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { RpgButton, TilePicture },
+  components: { RpgButton, TilesetEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const game = computed(() => findGame(props.id)?.game);
-    const groups = computed(() =>
-      Object.entries(USAGE_NAMES)
-        .map(([usage, name]) => ({ name, tilesets: game.value.tilesets.filter((tileset) => tileset.usage === usage) }))
-        .filter((group) => group.tilesets.length),
-    );
-    return { game, groups, countText, exportGame };
+    const isWide = ref(WIDE.matches);
+    /** Stays open in a narrow window, so that nothing is lost. */
+    const opened = ref(WIDE.matches);
+    const onChange = () => {
+      isWide.value = WIDE.matches;
+      opened.value ||= WIDE.matches;
+    };
+    WIDE.addEventListener('change', onChange);
+    onBeforeUnmount(() => WIDE.removeEventListener('change', onChange));
+    return { game, isWide, opened, exportGame, saved };
   },
   template: `
-    <main class="desk">
+    <main class="desk" :class="{ fixed: game && isWide }">
       <header class="panel row bar">
         <a class="button" href="#/">‹ Spiele</a>
         <h2>{{ game ? game.name : 'Spiel nicht gefunden' }}</h2>
         <span class="space"></span>
+        <span v-if="game && isWide" class="muted" role="status">{{ saved ? 'Gespeichert' : 'Speichert …' }}</span>
         <RpgButton v-if="game" @click="exportGame(id)">Exportieren</RpgButton>
       </header>
       <template v-if="game">
-        <section v-for="group in groups" :key="group.name" class="panel sheet">
-          <h2>{{ group.name }}</h2>
-          <div v-for="tileset in group.tilesets" :key="tileset.id" class="tileset">
-            <h3>{{ tileset.name }}</h3>
-            <p class="muted">{{ countText(tileset.tiles.length, 'Tile', 'Tiles') }}, {{ tileset.tileWidth }} × {{ tileset.tileHeight }}</p>
-            <div class="tiles">
-              <TilePicture v-for="tile in tileset.tiles" :key="tile.id" :pixels="tile.pixels"
-                :width="tileset.tileWidth" :height="tileset.tileHeight" :palette="game.palette"/>
-            </div>
+        <div v-if="opened" v-show="isWide" class="editor-room"><TilesetEditor :id="id" :active="isWide"/></div>
+        <section v-if="!isWide" class="panel first">
+          <h2>Zum Malen braucht es mehr Platz</h2>
+          <p>Der Editor ist für den PC gemacht, mit Maus und Tastatur. Exportiere das Spiel und importiere die Datei dort, dann geht es weiter.</p>
+          <div class="row">
+            <a class="button" href="#/">‹ Spiele</a>
+            <RpgButton gold @click="exportGame(id)">Exportieren</RpgButton>
           </div>
         </section>
-        <p class="panel hint">{{ groups.length ? '' : 'Dieses Spiel hat noch keine Tilesets. ' }}Das Malen von Tilesets kommt im nächsten Schritt.</p>
       </template>
       <p v-else class="panel hint">Dieses Spiel liegt nicht auf diesem Gerät.</p>
     </main>`,

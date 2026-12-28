@@ -63,3 +63,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0039](0039-m1a-assumptions.md) | Behaviour of example game, export reminder and import | assumption |
 | [0040](0040-versioned-offline-copy.md) | The offline copy is versioned as a whole | assumption |
 | [0041](0041-no-eraser.md) | No eraser tool | accepted |
+| [0042](0042-m1b-assumptions.md) | Details of painting, undo and stamps | assumption |

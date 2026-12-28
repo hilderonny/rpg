@@ -38,3 +38,25 @@ export const needsExport = ({ modifiedAt, exportedAt }, now) =>
 
 /** @param {number} count @param {string} one @param {string} many */
 export const countText = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+const NUMBERS = ['Kein', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht', 'Neun', 'Zehn', 'Elf', 'Zwölf'];
+
+/** Number at the start of a sentence. @param {number} count */
+const numberText = (count) => NUMBERS[count] ?? String(count);
+
+/** @param {number} count tiles that use a colour */
+export function colorUseText(count) {
+  if (count === 0) return 'Noch kein Tile benutzt diese Farbe.';
+  if (count === 1) return 'Ein Tile benutzt diese Farbe und ändert sich mit.';
+  return `${numberText(count)} Tiles benutzen diese Farbe und ändern sich mit.`;
+}
+
+/** @param {number} count tiles of an animation */
+export const animationText = (count) =>
+  count === 1 ? 'Ein Tile, ohne Animation' : `${numberText(count)} Tiles im Wechsel, alle 250 ms`;
+
+/** @param {string[]} names „A“, „B“ und „C“ */
+export function listText(names) {
+  const quoted = names.map((name) => `„${name}“`);
+  return quoted.length < 2 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} und ${quoted.at(-1)}`;
+}

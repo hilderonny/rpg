@@ -72,8 +72,8 @@ The owner creates tilesets, paints tiles and large motifs, tries out animations 
 - `README.md`: picture of the editor. `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 1920x1080, matches the mockups
-- [ ] Painting stays fluid on an 8 × 8 motif of 16 × 16 tiles
-- [ ] Nothing is lost when the page is closed right after a stroke
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 1920x1080, matches the mockups
+- [x] Painting stays fluid on an 8 × 8 motif of 16 × 16 tiles
+- [x] Nothing is lost when the page is closed right after a stroke
+- [x] Docs and `docs/status.md` updated in the same commit

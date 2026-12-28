@@ -59,6 +59,7 @@ const breakages = {
   'pixels not base64': (file) => (file.game.tilesets[0].tiles[0].pixels = '***'),
   'stamp of unknown tileset': (file) => (file.game.stamps[0].tilesetId = 'other'),
   'stamp of unknown tile': (file) => (file.game.stamps[0].cells[0].tileId = 'other'),
+  'stamp too large': (file) => (file.game.stamps[0].width = 9),
   'stamp cell outside': (file) => (file.game.stamps[0].cells[0].x = 3),
   'two stamp cells in one place': (file) => file.game.stamps[0].cells.push(file.game.stamps[0].cells[0]),
 };

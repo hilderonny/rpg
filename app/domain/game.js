@@ -15,6 +15,8 @@ import { DEFAULT_PALETTE } from './palette.js';
 export const USAGES = Object.freeze(['world', 'character']);
 export const MIN_TILE_SIZE = 8;
 export const MAX_TILE_SIZE = 64;
+/** Tiles per side of a large motif and its stamp. */
+export const MAX_MOTIF_SIZE = 8;
 export const MAX_NAME_LENGTH = 60;
 
 /**

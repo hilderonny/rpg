@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { changeText, countText, exportText, needsExport } from '../../app/ui/texts.js';
+import {
+  animationText, changeText, colorUseText, countText, exportText, listText, needsExport,
+} from '../../app/ui/texts.js';
 
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
 const NOW = at(28, 17);
@@ -28,4 +30,11 @@ test('reminder: changed and not exported for 7 days', () => {
 
 test('singular and plural', () => {
   assert.deepEqual([1, 2].map((count) => countText(count, 'Tile', 'Tiles')), ['1 Tile', '2 Tiles']);
+});
+
+test('tileset editor', () => {
+  assert.equal(colorUseText(4), 'Vier Tiles benutzen diese Farbe und ändern sich mit.');
+  assert.equal(colorUseText(13), '13 Tiles benutzen diese Farbe und ändern sich mit.');
+  assert.equal(animationText(4), 'Vier Tiles im Wechsel, alle 250 ms');
+  assert.deepEqual([['A'], ['A', 'B'], ['A', 'B', 'C']].map(listText), ['„A“', '„A“ und „B“', '„A“, „B“ und „C“']);
 });
