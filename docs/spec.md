@@ -18,14 +18,15 @@ Editieren und Spielen sind getrennt:
 
 ### Tilesets
 - Tiles in einem Raster selbst malen. Ein Tile ist nur ein Bild und trägt selbst keine Bedeutung.
-- Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
+- Mehrere Tilesets, getrennt nach Verwendung: Welten (auch Dungeons) und Figuren (Charaktere und NPCs).
+- Je Spiel eine feste Palette mit 64 Farben, dazu „durchsichtig“. Jede Farbe lässt sich bearbeiten. Pixel verweisen auf den Palettenplatz, eine geänderte Farbe wirkt also auf alle Tiles, die sie benutzen.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - Ein Tileset ist eine fortlaufende Liste von Tiles ohne feste Spalten und Zeilen; der Editor bricht sie nur zur Anzeige um.
 - Tile-Größe je Tileset: Standard 16 × 16 Punkte, für Figuren zum Beispiel 16 × 32.
 - Große Motive malt man am Stück auf einer Malfläche über mehrere Tiles. Der Editor zerlegt sie in Tiles und legt daraus einen Stempel an.
 - Felder merken sich ihr Tile über eine feste Kennung, Umsortieren verändert fertige Welten also nicht. Nur die Bilder einer Animation müssen beieinander bleiben.
 - (V) Neue Tiles kommen ans Ende; der Editor warnt, wenn Umsortieren oder Löschen eine benutzte Animation verändert.
-- (V) Ein kleines mitgeliefertes Starterset zum Abwandeln.
+- Ein kleines mitgeliefertes Beispielspiel mit Starterset zum Abwandeln.
 
 ### Welten
 - Tiles platzieren und Eigenschaften festlegen, auch animierte Tiles.
@@ -76,7 +77,7 @@ Editieren und Spielen sind getrennt:
 - Ausrüstung verleiht Fähigkeiten: Flossen zum Schwimmen, eine Laterne für dunkle Höhlen. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
 
 ### Gestaltung
-- Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen.
+- Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
 - Später lässt sich die Oberfläche des Spiels bearbeiten, sodass jedes Spiel ein eigenes Design haben kann. (V) Farben, Rahmen und Schrift der Spieloberfläche gehören deshalb von Anfang an zu den Daten des Spiels, mit einem Standarddesign.
 
 ### Daten
@@ -107,7 +108,7 @@ Editieren und Spielen sind getrennt:
 - (V) Alle Pages-Projekte des Auftraggebers teilen sich denselben Browserspeicher, daher eigene, eindeutige Namen für Datenbank und Cache.
 
 ## Ausbaustufen
-Stufe 0 und 1 bilden zusammen den Meilenstein M1.
+Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 
 | Stufe | Inhalt | Ergänzung |
 |---|---|---|

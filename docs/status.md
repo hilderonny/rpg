@@ -5,7 +5,8 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 ## Milestones
 | # | Milestone | Plan | State |
 |---|---|---|---|
-| M1 | Skeleton (data model, storage, export/import, Pages deploy) and tileset painter | – | idea |
+| M1a | Skeleton: start screen, data model, storage, export/import, PWA, Pages | plans/M1a-skeleton.md | planned |
+| M1b | Tileset editor | plans/M1b-tileset-editor.md | planned |
 | M2 | World editor: tiles, properties, animated tiles, test run | – | idea |
 | M3 | Characters: facing and movement animations | – | idea |
 | M4 | Object interactions (buttons, doors), event system, first save | – | idea |
@@ -23,4 +24,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Concept written, no code yet. M1 is being planned; its mockups wait for the owner's approval (0010). Unconfirmed proposals are marked (V) in `docs/spec.md`.
+Concept, mockups and plans for M1a and M1b written, no code yet. Next: M1a. The owner has to set Pages → Source to "GitHub Actions" in the repository settings (0016). Unconfirmed proposals are marked (V) in `docs/spec.md`.

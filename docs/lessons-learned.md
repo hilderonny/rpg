@@ -3,3 +3,4 @@
 Agenda for the last milestone `LL` (decision 0006). Add a point as soon as a process insight comes up: something that slowed down, had to be repeated, was missing or worked well and may help the template `hilderonny/kiprojektvorlage`. One line each, with who raised it and when.
 
 ## Agenda
+- Ask for the desired look (style, dark mode or not) before drawing the first mockups; `/plan-milestone` drew three rounds for M1 (Claude, 2026-12-28).
