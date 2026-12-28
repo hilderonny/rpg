@@ -75,6 +75,10 @@ Editieren und Spielen sind getrennt:
 - Der Spielstand ist für eine Gruppe von Charakteren ausgelegt, zunächst mit genau einer Figur.
 - Ausrüstung verleiht Fähigkeiten: Flossen zum Schwimmen, eine Laterne für dunkle Höhlen. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
 
+### Gestaltung
+- Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen.
+- Später lässt sich die Oberfläche des Spiels bearbeiten, sodass jedes Spiel ein eigenes Design haben kann. (V) Farben, Rahmen und Schrift der Spieloberfläche gehören deshalb von Anfang an zu den Daten des Spiels, mit einem Standarddesign.
+
 ### Daten
 - Alle Daten werden lokal gespeichert.
 - Von Anfang an lässt sich alles exportieren und importieren: Spielstand samt gesamtem Spiel und Tilesets.
@@ -117,7 +121,7 @@ Stufe 0 und 1 bilden zusammen den Meilenstein M1.
 | 7 | Inventar, Ausrüstung | |
 | 8 | Spielerlevels, Erfolge | |
 
-Danach, Reihenfolge offen: Quests, Tageszeiten, einfache KI für Figuren.
+Danach, Reihenfolge offen: Quests, Tageszeiten, eigenes Oberflächen-Design je Spiel, einfache KI für Figuren.
 
 ## Folgen und Erweiterbarkeit
 

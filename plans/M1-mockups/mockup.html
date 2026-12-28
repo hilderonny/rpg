@@ -1,74 +1,67 @@
 <!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M1 Mockups</title>
-<!-- Static mockup, no app code. Open with #<screen>-<theme>, e.g. #editor-dunkel. Screens: spiele, editor, motiv, neu. -->
+<!-- Static mockup, no app code. Open with #<screen>-<theme>. Screens: spiele, editor, motiv, neu. Themes: tag (light), nacht (dark). -->
 <style>
-:root{--bg:#eef0ec;--panel:#fbfcfa;--line:#cfd5cb;--ink:#1f2a24;--mute:#5d6a62;--acc:#1f6f54;--accInk:#fff;--sel:#d8ebe1;--well:#dde1da;--c1:#fff;--c2:#e6e9e4}
-.dunkel{--bg:#181d1b;--panel:#222926;--line:#38423d;--ink:#e6ece8;--mute:#9aa8a0;--acc:#5cc39b;--accInk:#0e1d17;--sel:#2c4238;--well:#131715;--c1:#3a423e;--c2:#303733}
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 "DejaVu Sans",system-ui,sans-serif}
-#a{width:1440px;height:900px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden}
-canvas{image-rendering:pixelated;display:block}
-.top{height:56px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 18px;flex:none}
-.top b{font-size:17px}.sp{flex:1}.m{color:var(--mute);font-size:13px}
-.b{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 13px;font:inherit;white-space:nowrap;display:inline-block}
-.p{background:var(--acc);color:var(--accInk);border-color:var(--acc);font-weight:600}.on{background:var(--sel);border-color:var(--acc)}
-.b kbd{font:12px "DejaVu Sans Mono",monospace;color:var(--mute);margin-left:7px}
-.main{flex:1;display:flex;min-height:0}.side{width:236px;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;flex:none}
-.right{width:290px;background:var(--panel);border-left:1px solid var(--line);padding:16px;flex:none}
-h3{font-size:13px;margin:0 0 8px;color:var(--mute);font-weight:600}
-.it{padding:8px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.it.on{box-shadow:inset 0 0 0 1px var(--acc)}
-.mid{flex:1;display:flex;flex-direction:column;min-width:0}.tools{display:flex;gap:6px;padding:10px 14px;align-items:center;border-bottom:1px solid var(--line)}
-.well{flex:1;background:var(--well);display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
-.strip{height:218px;background:var(--panel);border-top:1px solid var(--line);padding:12px 14px;flex:none}
-.tiles{display:flex;flex-wrap:wrap;gap:5px}.t{width:52px;height:52px;padding:1px;border:1px solid var(--line);border-radius:3px;position:relative;background:var(--c2)}.t.s{outline:3px solid var(--acc);outline-offset:0}.t.f{box-shadow:0 4px 0 var(--acc)}
-.pal{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}.pal i{height:27px;border-radius:3px;border:1px solid var(--line)}.pal i.s{outline:3px solid var(--acc)}
-.in{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;display:block;width:100%}
-.dlg{position:absolute;left:470px;top:190px;width:500px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;box-shadow:0 18px 50px #0006}
-.shade{position:absolute;inset:0;background:#0007}.opts{display:flex;gap:8px;margin:6px 0 18px}.row{display:flex;align-items:center;gap:8px}
-.games{width:900px;margin:48px auto}.g{display:flex;gap:18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
-</style><div id="a"></div><script>
-const C={o:'#3a2418',w:'#8a5630',W:'#5f3a20',e:'#8b8f96',E:'#5d626b',r:'#d6432b',a:'#f08a24',y:'#ffd84d',l:'#fff3b0',g:'#6fae52',G:'#4c8a3c',d:'#3b6f33',s:'#d8b67a',S:'#c19c60',b:'#3f86c6',B:'#2f6ba6',c:'#9fd0ee',R:'#a23b2c',p:'#e79ab0'};
-const base=['................','................','................','................','................','................','................','................','................','................','................','..ww........ww..','..WwwwwwwwwwwW..','.eeWwwWWWWwwWee.','.eEEeeEEEEeeEEe.','..EE..EEEE..EE..'];
-const fl=[['.......r........','......rr..r.....','......rar.r.....','.....raar.......','....rraaarr.....','....raayaar.....','...rraayyaarr...','...raayyyyaar...','...raaylyyaar...','....raylllar....','....rraylyarr...'],
-['................','........r.......','....r..rr.......','.......raar.....','.....rraaar.....','....rraayarr....','....raayyaar....','...rraayyyaar...','...raayylyaar...','...rraylllar....','....rraylyar....'],
-['.....r..........','.....r..r.......','.......rr.......','......raar......','....r.raaarr....','....rraayaar....','...rraayyyar....','...raayyyaarr...','...raaylyyaar...','....raylllarr...','.....raylyar....'],
-['................','......r.........','......rr..r.....','.....raar.......','.....raaarr.....','....raayaar.....','...rraayyaar....','...raayyyyarr...','....raaylyaar...','....rrylllaar...','....rraylyar....']];
-const rnd=s=>()=>(s=s*16807%2147483647)/2147483647;
-function mk(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return c}
-const dots=(x,bg,cs,n,s)=>{const r=rnd(s);x.fillStyle=bg;x.fillRect(0,0,16,16);for(let i=0;i<n;i++){x.fillStyle=cs[r()*cs.length|0];x.fillRect(r()*16|0,r()*16|0,1,r()>.5?2:1)}};
-const str=(x,rows)=>rows.forEach((l,j)=>[...l].forEach((k,i)=>{if(C[k]){x.fillStyle=C[k];x.fillRect(i,j,1,1)}}));
-const fire=fl.map(f=>mk(16,16,x=>str(x,base.map((b,j)=>[...b].map((k,i)=>f[j]&&f[j][i]!='.'?f[j][i]:k).join('')))));
-const grass=s=>mk(16,16,x=>dots(x,C.g,[C.G,'#83bf63'],16,s));
-const path=mk(16,16,x=>dots(x,C.s,[C.S,'#e5c78f'],14,5));
-const edge=d=>mk(16,16,x=>{x.drawImage(path,0,0);const g=grass(9);for(let i=0;i<16;i++){const n=4+(i*7%3);d=='n'?x.drawImage(g,i,0,1,n,i,0,1,n):d=='s'?x.drawImage(g,i,0,1,n,i,16-n,1,n):d=='w'?x.drawImage(g,0,i,n,1,0,i,n,1):x.drawImage(g,0,i,n,1,16-n,i,n,1)}});
-const water=k=>mk(16,16,x=>{x.fillStyle=C.b;x.fillRect(0,0,16,16);[[1,2,5],[9,5,4],[3,9,4],[11,12,4],[6,14,3]].forEach(([a,b,n],i)=>{x.fillStyle=i%2?C.B:C.c;for(let q=0;q<n;q++)x.fillRect((a+q+k*(i%2?-1:1)+16)%16,b,1,1)})});
-const stone=mk(16,16,x=>{x.fillStyle=C.E;x.fillRect(0,0,16,16);[[0,0,7,4],[8,0,8,4],[0,5,4,4],[5,5,7,4],[13,5,3,4],[0,10,8,5],[9,10,7,5]].forEach(q=>{x.fillStyle=C.e;x.fillRect(...q);x.fillStyle='#a4a8ae';x.fillRect(q[0],q[1],q[2],1)})});
-const planks=mk(16,16,x=>{x.fillStyle=C.w;x.fillRect(0,0,16,16);x.fillStyle=C.W;[3,7,11,15].forEach(j=>x.fillRect(0,j,16,1));[[4,0],[11,4],[6,8],[13,12]].forEach(q=>x.fillRect(q[0],q[1],1,3))});
-const roof=mk(16,16,x=>{x.fillStyle=C.R;x.fillRect(0,0,16,16);x.fillStyle='#7c2a1f';for(let j=0;j<4;j++){x.fillRect(0,j*4+3,16,1);for(let i=0;i<4;i++)x.fillRect((i*4+j%2*2)%16,j*4,1,3)}});
-const flow=mk(16,16,x=>{x.drawImage(grass(4),0,0);[[3,4,C.p],[10,3,C.y],[6,10,'#fff'],[12,11,C.p]].forEach(([a,b,c])=>{x.fillStyle=c;x.fillRect(a-1,b,3,1);x.fillRect(a,b-1,1,3);x.fillStyle=C.a;x.fillRect(a,b,1,1)})});
-const tree=mk(48,64,x=>{const r=rnd(11);for(let j=36;j<62;j++)for(let i=0;i<48;i++){const w=j>56?6+(j-56):5;if(Math.abs(i-23.5)<w){x.fillStyle=i<21?C.w:i>26||i%4==0?C.W:'#744526';x.fillRect(i,j,1,1)}}
-const cs=[[24,15,14],[12,24,11],[36,24,11],[24,30,14],[15,34,9],[33,34,9]];for(let j=0;j<46;j++)for(let i=0;i<48;i++){let b=9;cs.forEach(([a,c,q])=>{const d=Math.hypot(i-a,j-c)/q;if(d<=1)b=Math.min(b,(i-a)*.035+(j-c)*.05+d*.35)});if(b<9){const v=b+(r()-.5)*.45;x.fillStyle=v<-.12?'#83bf63':v<.35?C.g:v<.75?C.G:C.d;x.fillRect(i,j,1,1)}}});
-const cut=(i,j)=>mk(16,16,x=>x.drawImage(tree,-i*16,-j*16));
-const T=[grass(1),grass(2),grass(3),flow,path,edge('n'),edge('s'),edge('w'),edge('e'),water(0),water(2),water(4),water(6),stone,planks,roof,...fire];
-const big=(c,k)=>{const o=mk(c.width*k,c.height*k,x=>{x.imageSmoothingEnabled=false;x.drawImage(c,0,0,c.width*k,c.height*k)});return o};
-const put=(id,c)=>document.getElementById(id).append(c);
-function sheet(c,k,tw,th){const st=getComputedStyle(a),v=n=>st.getPropertyValue(n);return mk(c.width*k,c.height*k,x=>{for(let j=0;j<c.height*2;j++)for(let i=0;i<c.width*2;i++){x.fillStyle=v((i+j)%2?'--c1':'--c2');x.fillRect(i*k/2,j*k/2,k/2,k/2)}
-x.imageSmoothingEnabled=false;x.drawImage(c,0,0,c.width*k,c.height*k);x.fillStyle='#0002';for(let i=1;i<c.width;i++)x.fillRect(i*k,0,1,c.height*k);for(let j=1;j<c.height;j++)x.fillRect(0,j*k,c.width*k,1);
-x.fillStyle=v('--acc');for(let i=tw;i<c.width;i+=tw)x.fillRect(i*k-1,0,2,c.height*k);for(let j=th;j<c.height;j+=th)x.fillRect(0,j*k-1,c.width*k,2)})}
-const [scr,theme]=(location.hash.slice(1)||'editor-hell').split('-');const a=document.getElementById('a');a.className=theme;
+@font-face{font-family:Pixel;src:url(fonts/jersey-15.woff2)}
+@font-face{font-family:Text;src:url(fonts/nunito.woff2);font-weight:200 1000}
+#a{--ink:#262a52;--mute:#5f6690;--panel:#f4f8ff;--panel2:#dfe8f8;--edge:#262a52;--line:#bccaea;--desk:#a9cfe4;--desk2:#9fc7de;--gold:#ffc64a;--goldD:#d9912a;--key:#fff;--keyD:#b9c6e4;--sel:#ffe7a8;--c1:#fff;--c2:#e3e8f3}
+#a.nacht{--ink:#eef0ff;--mute:#a7aeda;--panel:#2a2e5c;--panel2:#1f2248;--edge:#0e1029;--line:#41468a;--desk:#191c3d;--desk2:#1e2147;--key:#3b4080;--keyD:#23264f;--sel:#5a4a7e;--c1:#484d88;--c2:#3e437b}
+*{box-sizing:border-box}body{margin:0}#a{width:1440px;height:900px;position:relative;overflow:hidden;color:var(--ink);font:600 16px/1.35 Text;background:var(--desk)}
+canvas{image-rendering:pixelated;display:block}h1,h2,h3{font-family:Pixel;font-weight:400;line-height:1.05;margin:0;letter-spacing:.4px}h2{font-size:32px}h3{font-size:25px}
+.m{color:var(--mute);font-size:14px}.r{display:flex;align-items:center;gap:10px}.sp{flex:1}
+.x{background:var(--panel);box-shadow:0 -4px 0 var(--edge),0 4px 0 var(--edge),-4px 0 0 var(--edge),4px 0 0 var(--edge)}
+.b{display:inline-flex;align-items:center;gap:9px;background:var(--key);padding:8px 15px 11px;white-space:nowrap;font-weight:700;box-shadow:inset 0 -4px 0 var(--keyD),0 -3px 0 var(--edge),0 3px 0 var(--edge),-3px 0 0 var(--edge),3px 0 0 var(--edge);margin:3px}
+.g{background:var(--gold);color:#3a2408;box-shadow:inset 0 -4px 0 var(--goldD),0 -3px 0 var(--edge),0 3px 0 var(--edge),-3px 0 0 var(--edge),3px 0 0 var(--edge)}
+.in{background:var(--panel2);padding:8px 12px;box-shadow:inset 0 3px 0 var(--line),0 -3px 0 var(--edge),0 3px 0 var(--edge),-3px 0 0 var(--edge),3px 0 0 var(--edge);margin:3px;display:block}
+.top{position:absolute;left:20px;top:18px;right:20px;height:58px;padding:0 14px}
+.left{position:absolute;left:20px;top:98px;width:226px;bottom:20px;padding:16px 12px}
+.tools{position:absolute;left:266px;top:98px;width:84px;height:560px;padding:8px 6px;display:grid;gap:4px;align-content:start}
+.tl{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px}.tl.on{background:var(--gold);color:#3a2408;box-shadow:inset 0 4px 0 var(--goldD)}
+.bench{position:absolute;left:370px;top:98px;width:740px;height:560px}.bar{position:absolute;left:0;top:0;right:0}
+.right{position:absolute;right:20px;top:98px;width:290px;bottom:20px;padding:16px}
+.strip{position:absolute;left:266px;width:844px;bottom:20px;height:202px;padding:12px 16px}
+.it{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:2px 0}.it.on{background:var(--gold);color:#3a2408}.it.on .m{color:#7a5518}
+.ts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.t{position:relative;background:var(--c2)}.t.f{box-shadow:0 0 0 3px var(--goldD)}.t.s{box-shadow:0 0 0 3px var(--edge),0 0 0 7px var(--gold);z-index:1}
+.pal{display:grid;grid-template-columns:repeat(8,1fr);margin:12px 3px 0;box-shadow:0 0 0 3px var(--edge)}.pal i{height:30px}.pal i.s{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--edge);z-index:1}
+.abs{position:absolute}.shade{z-index:5;position:absolute;inset:0;background:#0d0f2bb0}
+.card{position:absolute;top:240px;width:372px;padding:10px 10px 16px}.card h2{margin:14px 6px 2px}.card .m{margin:0 6px 12px}
+.pick{flex:1;text-align:center;padding:12px 8px;background:var(--panel2);box-shadow:0 0 0 3px var(--line)}.pick.on{background:var(--sel);box-shadow:0 0 0 3px var(--edge),0 0 0 7px var(--gold)}.pick canvas{margin:0 auto 8px}
+</style><div id="a"></div><script src="art.js"></script><script>
+const [scr,theme]=(location.hash.slice(1)||'editor-tag').split('-'),a=document.getElementById('a'),night=theme=='nacht';a.className=theme;
+const v=n=>getComputedStyle(a).getPropertyValue(n).trim(),put=(id,c)=>document.getElementById(id).append(c);
 const PAL=['#1f1a24','#4a4553','#8b8f96','#c9ccd1','#ffffff','#3a2418','#5f3a20','#8a5630','#c19c60','#d8b67a','#f0dcae','#7c2a1f','#a23b2c','#d6432b','#f08a24','#ffd84d','#fff3b0','#2d5230','#3b6f33','#4c8a3c','#6fae52','#83bf63','#1f4470','#2f6ba6','#3f86c6','#9fd0ee','#55387a','#8a5cb0','#e79ab0','#f0c090','#c88a5c','#7a4a30'];
-const top_=(n)=>`<div class="top"><span class="b">‹ Spiele</span><b>${n}</b><span class="sp"></span><span class="m">Gespeichert · zuletzt exportiert vor 3 Tagen</span><span class="b">Exportieren</span></div>`;
-const side=`<div class="side"><h3>Welten</h3><div class="it on"><span>Dorf und Wald</span><span class="m">20</span></div><div class="it"><span>Küste</span><span class="m">14</span></div><h3 style="margin-top:18px">Dungeons</h3><div class="it"><span>Alte Mine</span><span class="m">31</span></div><h3 style="margin-top:18px">Figuren</h3><div class="it"><span>Dorfbewohner</span><span class="m">24</span></div><div class="it"><span>Tiere</span><span class="m">12</span></div><div style="margin-top:18px"><span class="b">+ Neues Tileset</span></div></div>`;
-const tool=(n,k,o)=>`<span class="b ${o?'on':''}">${n}<kbd>${k}</kbd></span>`;
-const tools=(f)=>`<div class="tools">${tool('Stift','B',1)}${tool('Radierer','E')}${tool('Füllen','F')}${tool('Linie','L')}${tool('Rechteck','R')}${tool('Pipette','I')}${tool('Auswahl','M')}<span class="sp"></span></div><div class="tools"><span class="m">Malfläche</span><span class="b ${f?'':'on'}">1 Tile</span><span class="b ${f?'on':''}">Großes Motiv${f?': 3 × 4':''}</span><span class="sp"></span><span class="b">Spiegeln</span><span class="b">Drehen</span><span class="b">Rückgängig</span><span class="b">Wiederholen</span></div>`;
-const color=`<h3>Farbe</h3><div class="row" style="margin-bottom:10px"><span style="width:44px;height:44px;border-radius:6px;background:#f08a24;border:1px solid var(--line)"></span><span class="in" style="width:110px">#F08A24</span><span class="b">Ändern</span></div><div class="pal">${PAL.map(c=>`<i class="${c=='#f08a24'?'s':''}" style="background:${c}"></i>`).join('')}</div>`;
-const strip=(sel)=>`<div class="strip"><div class="row" style="margin-bottom:10px"><b>Dorf und Wald</b><span class="m">20 Tiles, 16 × 16</span><span class="sp"></span><span class="b">+ Tile</span><span class="b">Duplizieren</span><span class="b">Löschen</span></div><div class="tiles" id="tl"></div></div>`;
-const fill=(s,n)=>{T.forEach((t,i)=>{const d=document.createElement('div');d.className='t'+(i==s?' s':'')+(i>s&&i<s+n?' f':'');d.append(big(t,3));tl.append(d)})};
-if(scr=='spiele'){a.innerHTML=`<div class="top"><b>RPG</b></div><div class="games"><div class="row" style="margin-bottom:22px"><span style="font-size:28px;font-weight:700">Meine Spiele</span><span class="sp"></span><span class="b">Importieren</span><span class="b p">Neues Spiel</span></div>
-${[['Das Tal der Quellen','Geändert heute, 16:20','Zuletzt exportiert vor 3 Tagen','g0'],['Beispielspiel','Mitgeliefert, zum Abwandeln','Noch nicht exportiert','g1']].map(g=>`<div class="g"><span id="${g[3]}"></span><div><div style="font-size:18px;font-weight:600">${g[0]}</div><div class="m">${g[1]}<br>${g[2]}</div></div><span class="sp"></span><span class="b p">Bearbeiten</span><span class="b">Exportieren</span><span class="b">Mehr</span></div>`).join('')}
-<p class="m" style="font-size:14px;margin-top:22px">Alles liegt nur in diesem Browser. Eine exportierte Datei enthält das ganze Spiel mit Tilesets und Spielständen und lässt sich auf jedem Gerät importieren.</p></div>`;
-const th=(w)=>mk(96,64,x=>{for(let j=0;j<4;j++)for(let i=0;i<6;i++)x.drawImage(w?(j==2?T[4]:T[(i+j)%3]):(i>3?T[9]:T[(i*j)%4]),i*16,j*16);x.drawImage(tree,w?0:24,0);w&&x.drawImage(fire[0],66,14)});put('g0',th(0));put('g1',th(1))}
-else{const mo=scr=='motiv';a.innerHTML=top_('Das Tal der Quellen')+`<div class="main">${side}<div class="mid">${tools(mo)}<div class="well"><div id="cv"></div></div>${strip()}</div><div class="right">${color}
-${mo?`<h3 style="margin-top:22px">Großes Motiv</h3><div class="row" style="margin-bottom:12px"><span class="in" style="width:62px">3</span><span>×</span><span class="in" style="width:62px">4</span><span>Tiles</span></div><h3>Name des Stempels</h3><span class="in" style="margin-bottom:12px">Großer Baum</span><div class="m" style="margin-bottom:14px">Wird in 12 Tiles zerlegt. Der Stempel setzt sie später in der Welt auf einmal.</div><span class="b p">Ins Tileset übernehmen</span>`:`<h3 style="margin-top:22px">Vorschau als Animation</h3><div class="row" style="align-items:flex-end;gap:14px"><span id="pv"></span><div><div class="m">Tile-Anzahl</div><span class="in" style="width:80px;margin-bottom:8px">4</span></div></div><div class="m" style="margin:8px 0 18px">Dieses Tile und die 3 folgenden, alle 250 ms</div><h3>Vorschau als Fläche</h3><div id="pf"></div>`}</div></div>`;
-put('cv',mo?sheet(tree,7,16,16):sheet(fire[0],27,16,16));fill(mo?-1:16,mo?0:4);
-if(!mo){put('pv',big(mk(16,16,x=>{x.drawImage(T[0],0,0);x.drawImage(fire[1],0,0)}),6));put('pf',big(mk(48,48,x=>{for(let j=0;j<3;j++)for(let i=0;i<3;i++){x.drawImage(T[0],i*16,j*16);x.drawImage(fire[0],i*16,j*16)}}),3))}
-if(scr=='neu'){a.insertAdjacentHTML('beforeend',`<div class="shade"></div><div class="dlg"><div style="font-size:20px;font-weight:700;margin-bottom:18px">Neues Tileset</div><h3>Name</h3><span class="in" style="margin-bottom:18px">Waldgeister</span><h3>Verwendung</h3><div class="opts"><span class="b">Welten</span><span class="b">Dungeons</span><span class="b on">Figuren</span></div><h3>Tile-Größe in Punkten</h3><div class="opts"><span class="b">16 × 16</span><span class="b on">16 × 32</span><span class="b">Eigene Größe</span></div><div class="m" style="margin-bottom:22px">Die Größe lässt sich später nicht mehr ändern.</div><div class="row"><span class="sp"></span><span class="b">Abbrechen</span><span class="b p">Anlegen</span></div></div>`)}}
+const sheet=(c,k,tw,th)=>mk(c.width*k,c.height*k,x=>{for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){x.fillStyle=v((i+j)%2?'--c1':'--c2');x.fillRect(i*k,j*k,k,k)}x.imageSmoothingEnabled=false;x.drawImage(c,0,0,c.width*k,c.height*k);
+if(k>12){x.fillStyle='#10122a20';for(let i=1;i<c.width;i++)x.fillRect(i*k,0,1,c.height*k);for(let j=1;j<c.height;j++)x.fillRect(0,j*k,c.width*k,1)}
+x.fillStyle=v('--gold');for(let i=tw;i<c.width;i+=tw)for(let j=0;j<c.height*k;j+=12)x.fillRect(i*k-1,j,3,7);for(let j=th;j<c.height;j+=th)for(let i=0;i<c.width*k;i+=12)x.fillRect(i,j*k-1,7,3)});
+const ico=(n,on)=>`<span data-i="${n}" data-o="${on?1:''}"></span>`;const icons=()=>a.querySelectorAll('[data-i]').forEach(e=>e.append(icon(e.dataset.i,e.dataset.o?'#3a2408':v('--ink'))));
+const bg=()=>{const c=big(mk(16,16,x=>{x.fillStyle=v('--desk');x.fillRect(0,0,16,16);x.fillStyle=v('--desk2');x.fillRect(0,0,8,8);x.fillRect(8,8,8,8)}),3);a.style.backgroundImage=`url(${c.toDataURL()})`};
+// Little scene that shows the tile in use
+const scene=mk(86,58,x=>{for(let j=0;j<4;j++)for(let i=0;i<6;i++)x.drawImage(T[(i*3+j)%7==5?3:(i+j)%3],i*16-5,j*16-2);for(let i=0;i<6;i++){x.drawImage(T[5],i*16-5,34);x.drawImage(T[6],i*16-5,48)}
+if(night){x.fillStyle='#12153fa0';x.fillRect(0,0,86,58)}glow(x,44,30,30);x.drawImage(tree,-14,-24);x.drawImage(fire[0],36,19);x.drawImage(hero,57,21);x.drawImage(elder,20,24)});
+if(scr=='spiele'){
+ const L=land(480,300,theme,17,.5),b=mk(480,300,x=>{x.drawImage(L,0,0);const N=c=>night?tint(c,'#161a48',.5):c;x.drawImage(N(tree),14,196);x.drawImage(N(tree),428,190);if(night)glow(x,240,256,34);x.drawImage(fire[0],232,244);x.drawImage(hero,208,246);x.drawImage(elder,258,246)});
+ b.className='abs';a.append(big(b,3));a.firstChild.style.position='absolute';
+ a.insertAdjacentHTML('beforeend',`<div class="abs r" style="left:130px;right:130px;top:84px"><h1 style="font-size:84px;color:#fff;text-shadow:0 4px 0 #262a52,4px 0 0 #262a52,-4px 0 0 #262a52,0 -4px 0 #262a52,0 9px 0 #262a52">Meine Spiele</h1><span class="sp"></span><span class="b">Spiel importieren</span></div>
+ ${[['Das Tal der Quellen','Heute, 16:20 · Export vor 3 Tagen','g0',130],['Beispielspiel','Mitgeliefert, zum Abwandeln','g1',534]].map(g=>`<div class="card x" style="left:${g[3]}px"><div id="${g[2]}"></div><h2>${g[0]}</h2><div class="m">${g[1]}</div><div class="r"><span class="b g">Bearbeiten</span><span class="b">Exportieren</span><span class="sp"></span><span class="b">Mehr</span></div></div>`).join('')}
+ <div class="card" style="left:938px;height:var(--ch);background:${night?'#171a3cb8':'#ffffff8c'};outline:4px dashed ${night?'#a7aeda':'#262a52'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><span id="pl"></span><h2 style="margin:0">Neues Spiel</h2><div class="m" style="color:var(--ink)">Deine nächste Geschichte</div></div>
+ <div class="abs x" style="left:50%;transform:translateX(-50%);bottom:22px;padding:7px 16px;font-size:14px;white-space:nowrap">Alles liegt nur auf diesem Gerät. Der Export nimmt das ganze Spiel samt Spielständen mit.</div>`);
+ const cov=(m,s,f)=>big(mk(88,48,x=>{x.drawImage(land(88,48,m,s),0,0);f(x)}),4);
+ put('g0',cov('tag',5,x=>{for(let k=0;k<4;k++)x.drawImage(T[9+k],24+k*16,38);x.drawImage(hero,8,30);x.drawImage(big(tree,1),58,-10)}));put('g1',cov('abend',9,x=>{glow(x,46,38,18);x.drawImage(fire[1],38,28);x.drawImage(elder,20,30);x.drawImage(hero,60,30)}));put('pl',icon('plus',v('--ink'),6));
+}else{bg();const mo=scr=='motiv';
+ const it=(n,k,t,on)=>`<div class="it ${on?'on':''}"><span data-t="${t}"></span><span style="flex:1">${n}</span><span class="m">${k}</span></div>`;
+ const tl=(n,i,k,on)=>`<div class="tl ${on?'on':''}">${ico(i,on)}<span>${n}</span></div>`;
+ a.innerHTML=`<div class="top x r"><span class="b">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="sp"></span><span class="m">Gespeichert</span><span class="b">Exportieren</span></div>
+ <div class="left x"><h3>Welten</h3>${it('Dorf und Wald',20,'tree',1)}${it('Küste',14,'9')}<h3 style="margin-top:16px">Dungeons</h3>${it('Alte Mine',31,'13')}<h3 style="margin-top:16px">Figuren</h3>${it('Dorfbewohner',24,'elder')}${it('Helden',12,'hero')}<div style="margin-top:18px"><span class="b">${ico('plus')}Neues Tileset</span></div></div>
+ <div class="tools x">${tl('Stift','stift','B',1)}${tl('Radierer','radierer')}${tl('Füllen','fuellen')}${tl('Linie','linie')}${tl('Rechteck','rechteck')}${tl('Pipette','pipette')}${tl('Auswahl','auswahl')}</div>
+ <div class="bench"><div class="bar r" style="gap:4px"><span class="b ${mo?'':'g'}">1 Tile</span><span class="b ${mo?'g':''}">Großes Motiv</span><span class="sp"></span><span class="b">${ico('spiegeln')}</span><span class="b">${ico('drehen')}</span><span class="b">${ico('zurueck')}</span><span class="b">${ico('vor')}</span></div><div id="cv" class="abs x" style="left:50%;top:74px;transform:translateX(-50%)"></div></div>
+ <div class="strip x"><div class="r"><h3>Dorf und Wald</h3><span class="m">20 Tiles, 16 × 16</span><span class="sp"></span><span class="b">${ico('plus')}Tile</span><span class="b">Duplizieren</span><span class="b">Löschen</span></div><div class="ts" id="ts"></div></div>
+ <div class="right x"><h3>Farbe</h3><div class="r" style="margin-top:10px"><span style="width:46px;height:46px;margin:3px;background:${mo?'#6fae52':'#f08a24'};box-shadow:0 0 0 3px var(--edge)"></span><span class="in" style="width:108px">${mo?'#6FAE52':'#F08A24'}</span><span class="b">Mischen</span></div><div class="pal">${PAL.map(c=>`<i class="${c==(mo?'#6fae52':'#f08a24')?'s':''}" style="background:${c}"></i>`).join('')}</div>
+ ${mo?`<h3 style="margin-top:28px">Großes Motiv</h3><div class="r" style="margin:10px 0 18px"><span class="in" style="width:60px">3</span>×<span class="in" style="width:60px">4</span>Tiles</div><h3>Stempel</h3><span class="in" style="margin:10px 3px 14px">Großer Baum</span><div class="m" style="margin-bottom:16px">Der Baum wird in 12 Tiles zerlegt. Mit dem Stempel setzt du ihn später in einem Klick in deine Welt.</div><span class="b g">Als Stempel übernehmen</span>`:`<h3 style="margin-top:28px">So sieht es im Spiel aus</h3><div id="sc" style="margin:14px 0 18px;width:258px;box-shadow:0 0 0 4px var(--edge)"></div><div class="r"><h3>Animation</h3><span class="sp"></span><span class="b">−</span><b style="font:400 32px Pixel">4</b><span class="b">+</span></div><div class="r" id="an" style="margin:12px 3px 8px;gap:6px"></div><div class="m">Vier Tiles im Wechsel, alle 250 ms</div>`}</div>`;
+ const th={tree:mk(16,16,x=>{x.imageSmoothingEnabled=true;x.drawImage(tree,0,0,48,48,0,0,16,16)}),hero,elder};a.querySelectorAll('[data-t]').forEach(e=>e.append(big(mk(16,16,x=>{x.drawImage(th[e.dataset.t]||T[+e.dataset.t],e.dataset.t=='hero'||e.dataset.t=='elder'?2:0,e.dataset.t=='hero'||e.dataset.t=='elder'?1:0)}),2)));
+ put('cv',mo?sheet(tree,7,16,16):sheet(fire[0],29,16,16));
+ T.forEach((t,i)=>{const d=document.createElement('div');d.className='t'+(!mo&&i==16?' s':!mo&&i>16?' f':'');d.append(big(t,3));ts.append(d)});icons();
+ if(!mo){put('sc',big(scene,3));fire.forEach(f=>{const d=document.createElement('div');d.className='t';d.append(big(f,3.6));an.append(d)})}
+ if(scr=='neu'){a.insertAdjacentHTML('beforeend',`<div class="shade"></div><div class="abs x" style="z-index:6;left:430px;top:150px;width:580px;padding:26px 28px"><h1 style="font-size:44px;margin-bottom:18px">Neues Tileset</h1><h3>Name</h3><span class="in" style="margin:10px 3px 22px">Waldgeister</span><h3>Wofür?</h3><div class="r" style="gap:16px;margin:12px 4px 24px"><div class="pick"><span id="p0"></span>Welten</div><div class="pick"><span id="p1"></span>Dungeons</div><div class="pick on"><span id="p2"></span>Figuren</div></div><h3>Wie groß ist ein Tile?</h3><div class="r" style="gap:16px;margin:12px 4px 10px"><div class="pick">16 × 16</div><div class="pick on">16 × 32</div><div class="pick">Eigene Größe</div></div><div class="m" style="margin:14px 4px 22px">Die Größe steht danach fest.</div><div class="r"><span class="sp"></span><span class="b">Abbrechen</span><span class="b g">Anlegen</span></div></div>`);
+ put('p0',big(mk(32,16,x=>{x.drawImage(T[3],0,0);x.drawImage(T[7],16,0)}),3));put('p1',big(mk(32,16,x=>{x.drawImage(T[13],0,0);x.drawImage(T[13],16,0)}),3));put('p2',big(mk(32,16,x=>{x.drawImage(hero,2,1);x.drawImage(elder,18,1)}),3))}}
+{const c=a.querySelectorAll('.card');if(c.length)document.fonts.ready.then(()=>c[2].style.height=c[0].offsetHeight+'px')}
+document.fonts.ready.then(()=>document.title='ready')
 </script></html>

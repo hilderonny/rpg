@@ -55,3 +55,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0031](0031-animation-as-tile-count.md) | Animation is a tile count on the cell | accepted |
 | [0032](0032-stamps-and-directional-walkability.md) | Stamps, and walkability per direction | accepted |
 | [0033](0033-tileset-as-list.md) | A tileset is an ordered list of tiles | accepted |
+| [0034](0034-delightful-ui-and-game-designs.md) | The UI is a pleasure to use; each game can get its own design later | accepted |
