@@ -22,4 +22,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Concept written, no code yet. The owner wants to finish the discussion first: **do not plan M1** until they say so. Unconfirmed proposals are marked (V) in `docs/spec.md`.
+Concept written, no code yet. M1 is being planned; its mockups wait for the owner's approval (0010). Unconfirmed proposals are marked (V) in `docs/spec.md`.
