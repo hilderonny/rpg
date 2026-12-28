@@ -28,7 +28,7 @@ Editieren und Spielen sind getrennt:
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - (V) Eigenschaften gelten am Tile und lassen sich pro Feld überschreiben: begehbar, fest, Untergrundart (Land, Wasser …).
 - Höhenebenen: Jede Position besteht aus x, y und Ebene (normalerweise 0). So geht man über eine Brücke und auch darunter durch. Figuren laufen und interagieren nur auf ihrer Ebene; Felder wie Treppen wechseln sie. Von Anfang an im Datenformat, im Editor später.
-- (V) Je Höhenebene mehrere Malschichten, zum Beispiel Boden und Objekte.
+- Beliebig viele Ebenen je Welt, von unten nach oben gezeichnet. Baumwipfel und Dächer liegen auf einer höheren Ebene und verdecken so die Figuren darunter. Auch Nebel, Wolken und die Wasseroberfläche beim Tauchen sind Ebenen.
 
 ### Tageszeiten (später)
 - Eigene Spielzeit, die von selbst abläuft und sich pro Welt anhalten lässt, zum Beispiel in Dungeons.
@@ -37,7 +37,7 @@ Editieren und Spielen sind getrennt:
 
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
-- Figuren dürfen größer sein als ein Tile, in der Regel höher.
+- Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte.
 - Definierbare Bewegungsarten wie laufen, springen und schwimmen.
 - Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
 - Man kann mit NPCs interagieren.
@@ -111,8 +111,10 @@ Alles hier ist Vorschlag (V) und noch nicht entschieden. Jetzt festlegen heißt 
 
 | Thema | Worum es geht | Empfehlung |
 |---|---|---|
-| Verdeckung | Bäume und Gebäudeteile verdecken Figuren, die dahinter laufen | innerhalb einer Ebene nach dem Fußpunkt sortiert zeichnen, dazu die Tile-Eigenschaft „über Figuren“, vor allem für Dächer; Höhenebenen dienen nur begehbaren Höhen |
-| Grundfläche | Welche Felder eine große Figur belegt | Bild unten mittig verankert, Grundfläche getrennt festlegbar, normalerweise ein Feld |
+| Eine Ebenenliste | Höhenebenen und Zeichenebenen zusammenlegen | eine geordnete Liste je Welt; je Ebene Name, begehbar ja/nein, Deckkraft, Eigenbewegung (Nebel, Wolken). Figuren werden direkt nach der Ebene gezeichnet, auf der sie stehen; Figuren derselben Ebene sortiert das Spiel selbst |
+| Hindernisse | Ein Baumstamm oder Zaun liegt auf einer anderen Ebene als der Boden, auf dem man läuft | es blockieren feste Tiles der eigenen Ebene und der Ebenen darunter bis zur nächsten begehbaren |
+| Ebenen einfügen | Neue Ebene zwischen vorhandenen | Positionen verweisen auf die Kennung der Ebene, nicht auf ihre Nummer |
+| Große Figuren | Ankerfeld bei gerader Breite; Wirkung der übrigen Felder | links der Mitte; ob die übrigen Felder andere Figuren blockieren, ist offen |
 | Stufen 7 und 8 | Zweck von Ausrüstung und Levels ohne Kämpfe | siehe „Inventar, Ausrüstung, Fortschritt“ |
 
 ### Folgen der Vorgaben
