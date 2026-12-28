@@ -1,6 +1,6 @@
 # 0035 – Pixels refer to a palette of 64 colours per game
 
-- **Status:** accepted
+- **Status:** superseded by 0038
 - **Date:** 2026-12-28
 
 ## Context

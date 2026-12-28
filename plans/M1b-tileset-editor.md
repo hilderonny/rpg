@@ -1,16 +1,16 @@
 # M1b: Tileset editor
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0028, 0031, 0032, 0033, 0034, 0035, 0037.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0028, 0031, 0032, 0033, 0034, 0037, 0038.
 2. `docs/architecture/overview.md`, `docs/architecture/data-model.md` (written in M1a).
-3. `plans/M1-mockups/editor.png`, `motiv.png`, `neu.png`.
+3. `plans/M1-mockups/editor.png`, `motiv.png`, `neu.png`, `farbe.png`.
 4. Baseline: M1a done, working tree clean, `npm run check` green.
 
 ## 1. Decisions (binding)
 | Topic | Decision |
 |---|---|
-| Look | The three mockups are binding. Finished look, not a plain first version (0034) |
-| Colours | 64 palette slots per game; editing a slot recolours all tiles (0035) |
+| Look | The four mockups are binding. Finished look, not a plain first version (0034) |
+| Colours | 64 RGBA palette slots per game; editing a slot recolours all tiles; slot 0 is the empty colour (0038) |
 | Usage | Worlds and characters only (0037) |
 | Tile list | One list, wrapped for display; new tiles at the end (0033) |
 | Animation | Preview only. The tile count belongs to the cell and is not stored in the tileset (0031) |
@@ -25,7 +25,7 @@ The owner creates tilesets, paints tiles and large motifs, tries out animations 
 | Tool | Key | Behaviour |
 |---|---|---|
 | Stift | B | paints the chosen colour, without gaps on fast strokes |
-| Radierer | E | makes transparent; the right mouse button erases with the pen too |
+| Radierer | E | paints slot 0; the right mouse button erases with the pen too |
 | Füllen | F | fills connected pixels of the same colour |
 | Linie | L | preview while dragging |
 | Rechteck | R | filled; with Shift only the outline |
@@ -42,14 +42,15 @@ The owner creates tilesets, paints tiles and large motifs, tries out animations 
 - Tile: "+ Tile" appends, "Duplizieren" inserts right behind the original (handy for animation steps), "Löschen" removes; dragging reorders. Stamps refer to tile ids, so reordering never breaks them. Deleting a tile used in a stamp asks first and removes it from the stamp.
 
 ### Colours
-- 8 × 8 slots. A click chooses, "Ändern" opens the colour picker, the hex field accepts `#rrggbb`. A line says in how many tiles the colour is used and that all of them change.
+- 8 × 8 slots. A click chooses, "Ändern" opens the dialog of `farbe.png`: sliders and number fields for R, G, B and A, a hex field for `#rrggbb` or `#rrggbbaa`, old and new side by side. A line says in how many tiles the colour is used; they change live and return on "Abbrechen".
+- Transparent and half-transparent slots show a checkerboard behind the colour.
 
 ### Preview
 - World tileset: small scene with grass, path, tree and characters from `app/art/`, the tile in the middle. Character tileset: the tile stands on the path. Drawn with the art's own colours, only the tile uses the game's palette.
 - Animation: count 1 to 16, limited by the tiles that follow; 250 ms per tile. Following tiles are marked in the list.
 
 ### Large motif
-- 1 to 8 tiles per side. "Als Stempel übernehmen" cuts it into tiles, appends them and creates the stamp. Fully transparent parts give no tile and no stamp cell.
+- 1 to 8 tiles per side. "Als Stempel übernehmen" cuts it into tiles, appends them and creates the stamp. Parts that contain only slot 0 give no tile and no stamp cell.
 - A click on a saved stamp opens it; saving updates its tiles in place. Rename and delete through its menu; deleting a stamp keeps its tiles.
 - Leaving an unsaved motif asks first.
 
@@ -62,7 +63,7 @@ The owner creates tilesets, paints tiles and large motifs, tries out animations 
 6. Try it in the browser: paint a four-step animation and a 3 × 4 motif, edit a colour, reload, export, import.
 
 ## 4. Tests
-- `paint`: each function incl. borders, fast strokes without gaps, fill stops at other colours, rotating four times and mirroring twice give the original.
+- `paint`: each function incl. borders, fast strokes without gaps, fill stops at other slots (compares slots, not colours), rotating four times and mirroring twice give the original.
 - `tileset`: order and ids after insert, duplicate, delete and reorder; motif cut → join is identical; empty parts skipped; deleting a used tile cleans the stamp.
 - `history`: undo and redo restore the exact state; limit of 100; a new step clears redo.
 - `file`: a game with every new element survives export and import.

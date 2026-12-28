@@ -1,7 +1,7 @@
 # M1a: Skeleton
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0014, 0016, 0019, 0033, 0034, 0035, 0036, 0037.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0014, 0016, 0019, 0033, 0034, 0036, 0037, 0038.
 2. `plans/M1-mockups/spiele.png` and its code (`mockup.html`, `art.js`), `docs/meta/github-pages.md`.
 3. Baseline: working tree clean, `npm run check` green.
 
@@ -34,16 +34,16 @@ tools/serve.mjs static server for development
 
 ### Data
 ```js
-/** @typedef {{ id: string, pixels: Uint8Array }} Tile                 width*height bytes, 0 = transparent, 1..64 = slot */
+/** @typedef {{ id: string, pixels: Uint8Array }} Tile                 width*height bytes, each a palette slot 0..63 */
 /** @typedef {{ id: string, name: string, usage: 'world'|'character', tileWidth: number, tileHeight: number, tiles: Tile[] }} Tileset */
 /** @typedef {{ x: number, y: number, tileId: string }} StampCell */
 /** @typedef {{ id: string, name: string, tilesetId: string, width: number, height: number, cells: StampCell[] }} Stamp */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], stamps: Stamp[] }} Game      palette: 64 x '#rrggbb' */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], stamps: Stamp[] }} Game      palette: 64 x '#rrggbbaa' */
 /** @typedef {{ id: string, gameId: string }} Save                      filled from M4 on */
 /** @typedef {{ format: 'rpg-game', version: 1, game: object, saves: object[] }} GameFile   pixels as base64 */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 ```
-- Default palette: the 64 colours in `plans/M1-mockups/mockup.html` (`PAL`), in that order.
+- Default palette: the 64 colours in `plans/M1-mockups/mockup.html` (`PAL`), in that order; slot 0 is `#00000000`, all others are opaque (append `ff`).
 - IndexedDB `hilderonny-rpg`, version 1, stores `games` (key `id`) and `saves` (key `id`, index `gameId`). The origin is shared with the owner's other Pages projects: database and cache names start with `hilderonny-rpg`, and only such caches are ever deleted.
 - File name `<game name>.rpg.json`. `file.js` has `encodeGame`, `decodeGame` and a list of migrations by version. Decoding validates everything and returns German messages for: not a game file, damaged, newer version.
 - Ids and the time are passed in (`createGame(name, newId)`), never read inside `domain/`.
@@ -60,7 +60,7 @@ tools/serve.mjs static server for development
 ## 3. Steps
 1. `tools/serve.mjs` (serves `app/`, correct MIME types, no caching), script `npm start`; `test:unit` (`node --test tests/unit/`) in `npm run check`. Add `npm start` to "Commands" in `CLAUDE.md` and stay within the limit.
 2. `domain/`: palette, game, file with migrations. Tests first.
-3. `art/` and `example.js`: port the tiles, campfire, tree, both characters from `art.js` to pure pixel arrays with palette slots. Colours not in the palette take the nearest slot. The example game "Beispielspiel" has the tilesets "Dorf und Wald" (world, 16x16) and "Dorfbewohner" (character, 16x32) and the stamp "Großer Baum".
+3. `art/` and `example.js`: port the tiles, campfire, tree, both characters from `art.js` to pure pixel arrays with palette slots. Colours not in the palette take the nearest opaque slot, empty pixels slot 0. The example game "Beispielspiel" has the tilesets "Dorf und Wald" (world, 16x16) and "Dorfbewohner" (character, 16x32) and the stamp "Großer Baum".
 4. `storage/`.
 5. `ui/`: styles and basic components (button, panel, dialog, text field), landscape, start screen, dialogs, read-only game page.
 6. PWA: manifest with relative URLs, icons drawn from the campfire tile (192, 512, maskable), service worker.
@@ -69,7 +69,7 @@ tools/serve.mjs static server for development
 
 ## 4. Tests
 - `file`: game → file → game is identical, including pixels; every broken input gives its message; a newer version is refused.
-- `palette`: 64 valid, distinct colours.
+- `palette`: 64 valid, distinct RGBA values; slot 0 fully transparent.
 - `example`: passes validation; tile sizes and slots are valid; stamp cells refer to existing tiles.
 - `game`: create, rename, duplicate with new ids.
 - `structure`: `domain/` and `art/` import nothing outside themselves; `precache.json` equals the files in `app/` (without `sw.js` and itself); no absolute or external URL in `app/` outside `vendor/`.

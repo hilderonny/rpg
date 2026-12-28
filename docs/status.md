@@ -24,4 +24,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-Concept, mockups and plans for M1a and M1b written, no code yet. Next: M1a. The owner has to set Pages → Source to "GitHub Actions" in the repository settings (0016). Unconfirmed proposals are marked (V) in `docs/spec.md`.
+Concept, mockups and plans for M1a and M1b written, no code yet. Next: M1a. The owner approved the mockups and set Pages to "GitHub Actions" (0016); only `farbe.png` (M1b) is not confirmed yet. Unconfirmed proposals are marked (V) in `docs/spec.md`.

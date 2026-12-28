@@ -56,6 +56,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0032](0032-stamps-and-directional-walkability.md) | Stamps, and walkability per direction | accepted |
 | [0033](0033-tileset-as-list.md) | A tileset is an ordered list of tiles | accepted |
 | [0034](0034-delightful-ui-and-game-designs.md) | The UI is a pleasure to use; each game can get its own design later | accepted |
-| [0035](0035-palette-indexed-pixels.md) | Pixels refer to a palette of 64 colours per game | accepted |
+| [0035](0035-palette-indexed-pixels.md) | Pixels refer to a palette of 64 colours per game | superseded by 0038 |
 | [0036](0036-no-dark-mode.md) | No dark mode | accepted |
 | [0037](0037-tileset-usage-world-or-character.md) | Tilesets are for worlds or for characters | accepted |
+| [0038](0038-rgba-palette.md) | The palette has 64 RGBA slots, transparent is one of them | accepted |
