@@ -20,6 +20,10 @@ Editieren und Spielen sind getrennt:
 - Tiles in einem Raster selbst malen. Ein Tile ist nur ein Bild und trägt selbst keine Bedeutung.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten, Dungeons, Charaktere und NPCs.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
+- (V) Ein Tileset ist eine fortlaufende Liste von Tiles ohne feste Spalten und Zeilen; der Editor bricht sie nur zur Anzeige um.
+- (V) Tile-Größe je Tileset, zum Beispiel 16 × 32 für Figuren.
+- (V) Malfläche über mehrere Tiles für große Motive, als Stempel speicherbar.
+- (V) Felder verweisen auf feste Tile-Kennungen. Neue Tiles kommen ans Ende; der Editor warnt, wenn Umsortieren oder Löschen eine benutzte Animation verändert.
 - Standard-Tile 16 × 16 Punkte. (V) Größere Dinge aus mehreren Tiles; ein kleines mitgeliefertes Starterset zum Abwandeln.
 
 ### Welten
@@ -27,7 +31,7 @@ Editieren und Spielen sind getrennt:
 - Eigenschaften gehören zum Feld einer Ebene und sind voneinander unabhängig: gezeichnetes Tile, Animation, Interaktion, Begehbarkeit mit Richtung (so springt man Klippen hinunter), später weitere.
 - Für die Bewegung zählt nur das Feld auf der Ebene der Figur. Wo ein Baumstamm liegt, ist es als unbegehbar festgelegt.
 - Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.
-- (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Die Bilder liegen nebeneinander in derselben Tileset-Zeile. Laufanimationen von Figuren folgen demselben Prinzip.
+- (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Nachfolger sind die nächsten Tiles der Tileset-Liste. Laufanimationen von Figuren folgen demselben Prinzip.
 - Begehbarkeit je Richtung, getrennt für Betreten und Verlassen.
 - (V) Begehbar oder nicht an der Ebene ist die Vorgabe für ihre Felder, damit man nur Abweichungen einträgt.
 - (V) Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann.
