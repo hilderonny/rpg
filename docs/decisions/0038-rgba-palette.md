@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** there is no eraser (0041).
 
 ## Context
 0035 kept transparency outside the 64 colours and excluded half-transparent pixels. The owner wants to set R, G, B and A per slot and transparent to be one of the 64.

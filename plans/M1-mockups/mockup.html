@@ -13,7 +13,7 @@ canvas{image-rendering:pixelated;display:block}h1,h2,h3{font-family:Pixel;font-w
 .in{background:var(--panel2);padding:8px 12px;box-shadow:inset 0 3px 0 var(--line),0 -3px 0 var(--edge),0 3px 0 var(--edge),-3px 0 0 var(--edge),3px 0 0 var(--edge);margin:3px;display:block}
 .top{position:absolute;left:20px;top:18px;right:20px;height:58px;padding:0 14px}
 .left{position:absolute;left:20px;top:98px;width:226px;bottom:20px;padding:16px 12px}
-.tools{position:absolute;left:266px;top:98px;width:84px;height:560px;padding:8px 6px;display:grid;gap:4px;align-content:start}
+.tools{position:absolute;left:266px;top:98px;width:84px;height:450px;padding:8px 6px;display:grid;gap:4px;align-content:start}
 .tl{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px}.tl.on{background:var(--gold);color:#3a2408;box-shadow:inset 0 4px 0 var(--goldD)}
 .bench{position:absolute;left:370px;top:98px;width:740px;height:560px}.bar{position:absolute;left:0;top:0;right:0}
 .right{position:absolute;right:20px;top:98px;width:290px;bottom:20px;padding:16px}
@@ -57,7 +57,7 @@ if(scr=='spiele'){
  const tl=(n,i,k,on)=>`<div class="tl ${on?'on':''}">${ico(i,on)}<span>${n}</span></div>`;
  a.innerHTML=`<div class="top x r"><span class="b">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="sp"></span><span class="m">Gespeichert</span><span class="b">Exportieren</span></div>
  <div class="left x"><h3>Welten</h3>${it('Dorf und Wald',20,'tree',1)}${it('Küste',14,'9')}${it('Alte Mine',31,'13')}<h3 style="margin-top:16px">Figuren</h3>${it('Dorfbewohner',24,'elder')}${it('Helden',12,'hero')}<div style="margin-top:18px"><span class="b">${ico('plus')}Neues Tileset</span></div></div>
- <div class="tools x">${tl('Stift','stift','B',1)}${tl('Radierer','radierer')}${tl('Füllen','fuellen')}${tl('Linie','linie')}${tl('Rechteck','rechteck')}${tl('Pipette','pipette')}${tl('Auswahl','auswahl')}</div>
+ <div class="tools x">${tl('Stift','stift','B',1)}${tl('Füllen','fuellen')}${tl('Linie','linie')}${tl('Rechteck','rechteck')}${tl('Pipette','pipette')}${tl('Auswahl','auswahl')}</div>
  <div class="bench"><div class="bar r" style="gap:4px"><span class="b ${mo?'':'g'}">1 Tile</span><span class="b ${mo?'g':''}">Großes Motiv</span><span class="sp"></span><span class="b">${ico('spiegeln')}</span><span class="b">${ico('drehen')}</span><span class="b">${ico('zurueck')}</span><span class="b">${ico('vor')}</span></div><div id="cv" class="abs x" style="left:50%;top:74px;transform:translateX(-50%)"></div></div>
  <div class="strip x"><div class="r"><h3>Dorf und Wald</h3><span class="m">20 Tiles, 16 × 16</span><span class="sp"></span><span class="b">${ico('plus')}Tile</span><span class="b">Duplizieren</span><span class="b">Löschen</span></div><div class="ts" id="ts"></div></div>
  <div class="right x"><h3>Farbe</h3><div class="r" style="margin-top:10px"><span style="width:46px;height:46px;margin:3px;background:${mo?'#6fae52':'#f08a24'};box-shadow:0 0 0 3px var(--edge)"></span><span class="in" style="width:108px">${mo?'#6FAE52':'#F08A24'}</span><span class="b">Ändern</span></div><div class="pal">${PAL.map(c=>`<i class="${c==(mo?'#6fae52':'#f08a24')?'s':''}" style="background:${c=='#00000000'?'repeating-conic-gradient(#c5cde0 0 25%,#fff 0 50%) 0 0/12px 12px':c}"></i>`).join('')}</div>

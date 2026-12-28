@@ -1,7 +1,7 @@
 # M1b: Tileset editor
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0028, 0031, 0032, 0033, 0034, 0037, 0038.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0028, 0031, 0032, 0033, 0034, 0037, 0038, 0041.
 2. `docs/architecture/overview.md`, `docs/architecture/data-model.md` (written in M1a).
 3. `plans/M1-mockups/editor.png`, `motiv.png`, `neu.png`, `farbe.png`.
 4. Baseline: M1a done, working tree clean, `npm run check` green.
@@ -25,12 +25,11 @@ The owner creates tilesets, paints tiles and large motifs, tries out animations 
 | Tool | Key | Behaviour |
 |---|---|---|
 | Stift | B | paints the chosen colour, without gaps on fast strokes |
-| Radierer | E | paints slot 0; the right mouse button erases with the pen too |
 | Füllen | F | fills connected pixels of the same colour |
 | Linie | L | preview while dragging |
 | Rechteck | R | filled; with Shift only the outline |
 | Pipette | I | takes the slot of a pixel; Alt does so in every tool |
-| Auswahl | M | choose a rectangle, drag to move, Entf clears, Strg+C, Strg+X and Strg+V also between tiles |
+| Auswahl | M | choose a rectangle, drag to move, Entf clears (emptied pixels get slot 0), Strg+C, Strg+X and Strg+V also between tiles |
 
 - Spiegeln mirrors left to right, Drehen turns by 90° clockwise; both act on the selection, else on the whole area. Drehen is off when the area is not square.
 - Rückgängig and Wiederholen (Strg+Z, Strg+Y): 100 steps per tileset for painting, tile list, stamps and palette. A stroke is one step.

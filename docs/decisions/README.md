@@ -62,3 +62,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0038](0038-rgba-palette.md) | The palette has 64 RGBA slots, transparent is one of them | accepted |
 | [0039](0039-m1a-assumptions.md) | Behaviour of example game, export reminder and import | assumption |
 | [0040](0040-versioned-offline-copy.md) | The offline copy is versioned as a whole | assumption |
+| [0041](0041-no-eraser.md) | No eraser tool | accepted |

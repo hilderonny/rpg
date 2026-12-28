@@ -19,7 +19,7 @@ Editieren und Spielen sind getrennt:
 ### Tilesets
 - Tiles in einem Raster selbst malen. Ein Tile ist nur ein Bild und trägt selbst keine Bedeutung.
 - Mehrere Tilesets, getrennt nach Verwendung: Welten (auch Dungeons) und Figuren (Charaktere und NPCs).
-- Je Spiel eine feste Palette mit 64 Farben. Jede lässt sich mit R, G, B und A bearbeiten, auch halb oder ganz durchsichtig. (V) Der erste Platz ist die leere Farbe, die der Radierer setzt, anfangs durchsichtig. Pixel verweisen auf den Palettenplatz, eine geänderte Farbe wirkt also auf alle Tiles, die sie benutzen.
+- Je Spiel eine feste Palette mit 64 Farben. Jede lässt sich mit R, G, B und A bearbeiten, auch halb oder ganz durchsichtig. (V) Der erste Platz ist die leere Farbe, mit der neue Tiles gefüllt sind, anfangs durchsichtig. Einen Radierer gibt es nicht: Man malt mit einer durchsichtigen Farbe. Pixel verweisen auf den Palettenplatz, eine geänderte Farbe wirkt also auf alle Tiles, die sie benutzen.
 - Ränder und Übergänge malt der Auftraggeber selbst und setzt sie von Hand; keine automatische Berechnung.
 - Ein Tileset ist eine fortlaufende Liste von Tiles ohne feste Spalten und Zeilen; der Editor bricht sie nur zur Anzeige um.
 - Tile-Größe je Tileset: Standard 16 × 16 Punkte, für Figuren zum Beispiel 16 × 32.
