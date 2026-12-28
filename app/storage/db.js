@@ -1,11 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
+import { addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 1;
+const VERSION = 2;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -22,14 +23,27 @@ const finished = (transaction) =>
   });
 
 /**
- * @param {() => GameRecord} createFirst record that a new database starts with
+ * @param {() => GameRecord} createFirst the example game: a new database starts with it, an untouched older one is replaced
  */
 export async function openDatabase(createFirst) {
   const request = indexedDB.open(NAME, VERSION);
-  request.onupgradeneeded = () => {
-    const games = request.result.createObjectStore('games', { keyPath: 'id' });
-    request.result.createObjectStore('saves', { keyPath: 'id' }).createIndex('gameId', 'gameId');
-    games.add(createFirst());
+  request.onupgradeneeded = ({ oldVersion }) => {
+    if (oldVersion === 0) {
+      const games = request.result.createObjectStore('games', { keyPath: 'id' });
+      request.result.createObjectStore('saves', { keyPath: 'id' }).createIndex('gameId', 'gameId');
+      games.add(createFirst());
+      return;
+    }
+    const example = createFirst();
+    const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');
+    games.openCursor().onsuccess = ({ target }) => {
+      const cursor = target.result;
+      if (!cursor) return;
+      const record = cursor.value;
+      const isUntouched = record.id === example.id && record.modifiedAt === 0;
+      cursor.update(isUntouched ? { ...example, exportedAt: record.exportedAt } : { ...record, game: addWorlds(record.game) });
+      cursor.continue();
+    };
   };
   /** @type {IDBDatabase} */
   const db = await result(request);
@@ -42,12 +56,26 @@ export async function openDatabase(createFirst) {
     /** @param {string} gameId @returns {Promise<Save[]>} */
     loadSaves: (gameId) => result(db.transaction('saves').objectStore('saves').index('gameId').getAll(gameId)),
 
-    /** Stores the game only. @param {GameRecord} record */
-    putGame(record) {
+    /**
+     * Changes what is stored right now, whatever other windows have done.
+     * @param {string} id
+     * @param {(stored: GameRecord|undefined) => GameRecord|null} update null: leave it
+     * @returns {Promise<GameRecord|null>} what was written
+     */
+    async updateGame(id, update) {
       const transaction = db.transaction('games', 'readwrite');
-      transaction.objectStore('games').put(record);
-      transaction.commit(); // else the browser drops it when the page closes right now
-      return finished(transaction);
+      const done = finished(transaction);
+      const store = transaction.objectStore('games');
+      /** @type {GameRecord|null} */
+      let next = null;
+      const request = store.get(id);
+      request.onsuccess = () => {
+        next = update(request.result);
+        if (next) store.put(next);
+        transaction.commit(); // else the browser drops it when the page closes right now
+      };
+      await done;
+      return next;
     },
 
     /** Stores the game and replaces all its saves. @param {GameRecord} record @param {Save[]} saves */

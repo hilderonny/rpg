@@ -1,47 +1,37 @@
 // State of the tileset editor and everything that changes it. Mechanisms: docs/architecture/editor.md
-import { computed, inject, onScopeDispose, reactive, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
-import { USAGES, cleanName } from '../domain/game.js';
-import { addStep, createHistory, redo, undo } from '../domain/history.js';
+import { computed, inject, reactive, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
+import { MAX_COUNT, USAGES } from '../domain/game.js';
+import { clear, clipRect, copy, mirror, paste, rotate, samePixels } from '../domain/paint.js';
 import {
-  clear, clipRect, copy, createImage, isEmpty, mirror, paste, rotate, samePixels,
-} from '../domain/paint.js';
-import {
-  addTile, addTileset, createTileset, cutMotif, duplicateTile, joinStamp, moveTile, paintTile, partOf, removeStamp,
-  removeTile, removeTileset, renameStamp, renameTileset, replacePart, saveStamp, setColor, stampsOf, tileImage,
+  addTile, addTileset, createTileset, duplicateTile, moveTile, paintTile, removeTile, removeTileset, renameTileset,
+  setColor, tileImage,
 } from '../domain/tileset.js';
-import { setLeaveGuard } from './leaving.js';
-import { changeGame, findGame, newId } from './store.js';
+import { worldsWithChangedAnimation, worldsWithTile } from '../domain/world.js';
+import { newId } from './store.js';
+import { listText } from './texts.js';
 
 /** @typedef {import('../domain/paint.js').Image} Image */
 /** @typedef {import('../domain/paint.js').Rect} Rect */
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {'pen'|'fill'|'line'|'rectangle'|'picker'|'select'} Tool */
 /**
- * A large motif. It has unsaved changes while `pixels` is not `base`.
- * @typedef {{ stampId: string|null, width: number, height: number, pixels: Uint8Array, base: Uint8Array }} Motif  size in tiles
- */
-/**
  * A selection. After moving or pasting it floats: `piece` lies on `base` until the image changes otherwise.
  * @typedef {Rect & { piece?: Image, base?: Image, result?: Uint8Array }} Selection
  */
-/** @typedef {{ tileId: string|undefined, motif: Motif|null }} View */
-/** @typedef {{ part: import('../domain/tileset.js').Part, view: View }} Moment */
-/** @typedef {{ before: Moment, after: Moment }} Step */
+/** @typedef {{ title: string, lines: string[], action: string, go: () => void }} Question */
 /** @typedef {ReturnType<typeof createEditor>} Editor */
 
 export const EDITOR = Symbol('editor');
 /** @returns {Editor} */
 export const useEditor = () => /** @type {Editor} */ (inject(EDITOR));
 
-export const MAX_ANIMATION = 16;
 const FIRST_SLOT = 29; // a friendly orange in the default palette
-const FIRST_MOTIF = { width: 3, height: 4 };
 
-/** @param {string} gameId */
-export function createEditor(gameId) {
-  const game = computed(() => /** @type {Game} */ (findGame(gameId)?.game));
-  /** The last state written here; another one comes from outside. */
-  let own = game.value;
+/** @param {import('./workspace.js').Workspace} workspace */
+export function createEditor(workspace) {
+  const { change } = workspace;
+  const game = computed(() => /** @type {Game} */ (workspace.game));
+  const tilesets = computed(() => game.value?.tilesets ?? []);
 
   const tilesetId = ref('');
   const tileId = ref('');
@@ -50,9 +40,6 @@ export function createEditor(gameId) {
   const slot = ref(FIRST_SLOT);
   /** Palette while a colour is being changed. @type {import('vue').ShallowRef<string[]|null>} */
   const trialPalette = shallowRef(null);
-  /** @type {import('vue').ShallowRef<Motif|null>} */
-  const motif = shallowRef(null);
-  const motifName = ref('');
   /** @type {import('vue').ShallowRef<Selection|null>} */
   const selection = shallowRef(null);
   /** @type {import('vue').ShallowRef<{ piece: Image, x: number, y: number }|null>} */
@@ -60,52 +47,23 @@ export function createEditor(gameId) {
   /** A stroke is being drawn; shortcuts wait. */
   const drawing = ref(false);
   const animation = ref({ startId: '', count: 1 });
-  /** What to do after the question about an unsaved motif. @type {import('vue').ShallowRef<(() => void)|null>} */
-  const pending = shallowRef(null);
-  /** By tileset. @type {import('vue').ShallowRef<Record<string, import('../domain/history.js').History<Step>>>} */
-  const histories = shallowRef({});
+  /** Asked before a change that worlds would show. @type {import('vue').ShallowRef<Question|null>} */
+  const question = shallowRef(null);
 
   const palette = computed(() => trialPalette.value ?? game.value.palette);
-  const tileset = computed(() => {
-    const tilesets = game.value?.tilesets ?? [];
-    return (
-      tilesets.find((entry) => entry.id === tilesetId.value) ??
-      USAGES.flatMap((usage) => tilesets.filter((entry) => entry.usage === usage))[0]
-    );
-  });
-  /** Leaves the choice to `tileset` and `tile`: the first ones. */
-  function chooseFirst() {
-    tilesetId.value = '';
-    tilesetId.value = tileset.value?.id ?? '';
-    tileId.value = '';
-  }
+  /** The chosen one, else the first in the list. */
+  const tileset = computed(
+    () =>
+      tilesets.value.find((entry) => entry.id === tilesetId.value) ??
+      USAGES.flatMap((usage) => tilesets.value.filter((entry) => entry.usage === usage))[0],
+  );
   const tileIndex = computed(() =>
     Math.max(0, tileset.value.tiles.findIndex((entry) => entry.id === tileId.value)),
   );
   const tile = computed(() => tileset.value?.tiles[tileIndex.value]);
-  const stamps = computed(() => (tileset.value ? stampsOf(game.value, tileset.value.id) : []));
-
-  /** The motif or tile on the painting area. @type {import('vue').ComputedRef<Image|null>} */
-  const image = computed(() => {
-    if (motif.value) return motifImage(motif.value);
-    return tile.value ? tileImage(tile.value, tileset.value) : null;
-  });
-  /** @param {Motif} motif @returns {Image} */
-  const motifImage = ({ width, height, pixels }) => ({
-    width: width * tileset.value.tileWidth,
-    height: height * tileset.value.tileHeight,
-    pixels,
-  });
-
-  const openStampEntry = computed(() => stamps.value.find((stamp) => stamp.id === motif.value?.stampId));
-  const unsavedMotif = computed(() => {
-    if (!motif.value) return false;
-    if (!openStampEntry.value) return !isEmpty(motif.value);
-    const name = cleanName(motifName.value);
-    return motif.value.pixels !== motif.value.base || (name !== '' && name !== openStampEntry.value.name);
-  });
-  /** Tiles the motif would give. */
-  const motifParts = computed(() => (motif.value ? cutMotif(motifImage(motif.value), tileset.value).length : 0));
+  /** The tile on the painting area. @type {import('vue').ComputedRef<Image|null>} */
+  const image = computed(() => (tile.value ? tileImage(tile.value, tileset.value) : null));
+  watch(() => tile.value?.id, () => (selection.value = null), { flush: 'sync' });
 
   /** Indexes of the tiles in the previewed animation; it always contains the chosen tile. */
   const animated = computed(() => {
@@ -116,84 +74,14 @@ export function createEditor(gameId) {
       ? { start, count }
       : { start: tileIndex.value, count: 1 };
   });
-  const maxAnimation = computed(() => Math.min(MAX_ANIMATION, tileset.value.tiles.length - animated.value.start));
-
-  // Changing and undoing
-
-  /** @param {Game} next */
-  function write(next) {
-    own = next;
-    changeGame(gameId, () => next);
-  }
-  // Undo would mix up its steps with changes of another window.
-  watch(
-    game,
-    (now) => {
-      if (now === own) return;
-      own = now;
-      histories.value = {};
-      if (!now?.tilesets.some((entry) => entry.id === tilesetId.value)) {
-        motif.value = null;
-        chooseFirst();
-      }
-    },
-    { flush: 'sync' },
-  );
-
-  /** @returns {Moment} */
-  const moment = () => ({
-    part: partOf(game.value, tileset.value.id),
-    view: { tileId: tile.value?.id, motif: motif.value },
-  });
-
-  /** @param {View} view */
-  function show(view) {
-    if (view.motif?.stampId && view.motif.stampId !== motif.value?.stampId) nameMotif(view.motif.stampId);
-    if (view.motif !== motif.value) motif.value = view.motif;
-    tileId.value = view.tileId ?? '';
-  }
-
-  /**
-   * One step that can be undone.
-   * @param {(game: Game) => Game} edit
-   * @param {Partial<View>} [view] what is open afterwards
-   */
-  function change(edit, view = {}) {
-    const { id } = tileset.value;
-    const before = moment();
-    const next = edit(game.value);
-    if (next !== game.value) write(next);
-    show({ ...before.view, ...view });
-    histories.value = {
-      ...histories.value,
-      [id]: addStep(histories.value[id] ?? createHistory(), { before, after: moment() }),
-    };
-  }
-
-  const history = computed(() => histories.value[tileset.value?.id] ?? createHistory());
-
-  /** @param {typeof undo} direction */
-  function travel(direction) {
-    const result = direction(history.value);
-    if (!result) return;
-    const { id } = tileset.value;
-    const { before, after } = result.step;
-    const [from, to] = direction === undo ? [after, before] : [before, after];
-    histories.value = { ...histories.value, [id]: result.history };
-    write(replacePart(game.value, id, from.part, to.part));
-    selection.value = null;
-    show(to.view);
-    const nameIn = ({ stamps }) => stamps.find((stamp) => stamp.id === motif.value?.stampId)?.name;
-    if (nameIn(to.part) && nameIn(from.part) !== nameIn(to.part)) nameMotif(motif.value.stampId);
-  }
+  const maxAnimation = computed(() => Math.min(MAX_COUNT, tileset.value.tiles.length - animated.value.start));
 
   // Painting
 
   /** @param {Uint8Array} pixels */
   function setPixels(pixels) {
     if (!image.value || samePixels(pixels, image.value.pixels)) return;
-    if (motif.value) change((now) => now, { motif: { ...motif.value, pixels } });
-    else change((now) => paintTile(now, tileset.value.id, tile.value.id, pixels));
+    change((now) => paintTile(now, tileset.value.id, tile.value.id, pixels));
   }
 
   /** @returns {Selection|null} the selection floating above the image */
@@ -259,47 +147,65 @@ export function createEditor(gameId) {
 
   // Tiles
 
-  /** Runs the action, after a question if the motif has unsaved changes. @param {() => void} action */
-  function leaveMotif(action) {
-    const leave = () => {
-      if (motif.value && motif.value.pixels !== motif.value.base) change((now) => now, { motif: null });
-      motif.value = null;
-      selection.value = null;
-      action();
+  /**
+   * Asks first if worlds use what the change removes, or show an animation that it alters.
+   * @param {{ title: string, action: string, used?: string }} texts used: what worlds lose, a sentence starting with their names
+   * @param {(game: Game) => Game} edit
+   */
+  function changeCarefully({ title, action, used = '' }, edit, then = () => {}) {
+    const altered = worldsWithChangedAnimation(game.value, edit(game.value), tileset.value.id);
+    const lines = [
+      used,
+      altered.length ? `Eine Animation in ${namesOf(altered)} zeigt danach andere Tiles.` : '',
+    ].filter(Boolean);
+    const go = () => {
+      question.value = null;
+      change(edit);
+      then();
     };
-    if (unsavedMotif.value) pending.value = leave;
-    else leave();
+    if (lines.length) question.value = { title, lines, action, go };
+    else go();
   }
+  const namesOf = (worlds) => listText(worlds.map((world) => world.name));
 
-  /** @param {string} id */
-  const chooseTile = (id) =>
-    leaveMotif(() => {
-      tileId.value = id;
-    });
-
-  const appendTile = () =>
-    leaveMotif(() => {
-      const id = newId();
-      change((now) => addTile(now, tileset.value.id, id), { tileId: id });
-    });
+  function appendTile() {
+    const id = newId();
+    change((now) => addTile(now, tileset.value.id, id));
+    tileId.value = id;
+  }
 
   function copyTile() {
     const id = newId();
-    selection.value = null;
-    change((now) => duplicateTile(now, tileset.value.id, tile.value.id, id), { tileId: id });
+    const [setId, original] = [tileset.value.id, tile.value.id];
+    changeCarefully(
+      { title: 'Tile duplizieren?', action: 'Duplizieren' },
+      (now) => duplicateTile(now, setId, original, id),
+      () => (tileId.value = id),
+    );
   }
 
   function deleteTile() {
-    const { tiles } = tileset.value;
+    const { id: setId, tiles } = tileset.value;
+    const { id } = tile.value;
     const next = tiles[tileIndex.value + 1] ?? tiles[tileIndex.value - 1];
-    selection.value = null;
-    change((now) => removeTile(now, tileset.value.id, tile.value.id), { tileId: next?.id });
+    const users = worldsWithTile(game.value.worlds, setId, id);
+    changeCarefully(
+      {
+        title: 'Tile löschen?',
+        action: 'Löschen',
+        used: users.length ? `Das Tile liegt in ${namesOf(users)}. Die Felder dort werden leer.` : '',
+      },
+      (now) => removeTile(now, setId, id),
+      () => (tileId.value = next.id),
+    );
   }
 
-  /** @param {string} id @param {number} gap see moveTile */
+  /** @param {string} id @param {number} gap see moveEntry */
   function sortTile(id, gap) {
-    const from = tileset.value.tiles.findIndex((entry) => entry.id === id);
-    if (from >= 0 && gap !== from && gap !== from + 1) change((now) => moveTile(now, tileset.value.id, id, gap));
+    const { id: setId, tiles } = tileset.value;
+    const from = tiles.findIndex((entry) => entry.id === id);
+    if (from < 0 || gap === from || gap === from + 1) return;
+    changeCarefully({ title: 'Tile verschieben?', action: 'Verschieben' }, (now) => moveTile(now, setId, id, gap));
   }
 
   /** @param {number} count */
@@ -310,113 +216,30 @@ export function createEditor(gameId) {
   // Tilesets
 
   /** @param {string} id */
-  const chooseTileset = (id) =>
-    leaveMotif(() => {
-      tilesetId.value = id;
-      tileId.value = '';
-    });
+  function chooseTileset(id) {
+    tilesetId.value = id;
+    tileId.value = '';
+  }
 
   /** @param {Parameters<typeof createTileset>[0]} fields */
   function newTileset(fields) {
     const created = createTileset(fields, newId);
-    leaveMotif(() => {
-      write(addTileset(game.value, created));
-      tilesetId.value = created.id;
-      tileId.value = '';
-    });
+    change((now) => addTileset(now, created));
+    chooseTileset(created.id);
   }
-
-  /** @param {string} id */
-  function deleteTileset(id) {
-    const isOpen = id === tileset.value.id;
-    if (isOpen) {
-      motif.value = null;
-      selection.value = null;
-    }
-    write(removeTileset(game.value, id));
-    if (isOpen) chooseFirst();
-    const { [id]: gone, ...others } = histories.value;
-    histories.value = others;
-  }
-
-  // Large motifs
-
-  /** @param {string|null} stampId */
-  function nameMotif(stampId) {
-    motifName.value = game.value.stamps.find((stamp) => stamp.id === stampId)?.name ?? '';
-  }
-
-  const newMotif = () =>
-    leaveMotif(() => {
-      const { width, height } = FIRST_MOTIF;
-      const { pixels } = createImage(width * tileset.value.tileWidth, height * tileset.value.tileHeight);
-      motif.value = { stampId: null, width, height, pixels, base: pixels };
-      nameMotif(null);
-    });
-
-  /** @param {string} id */
-  const openStamp = (id) =>
-    leaveMotif(() => {
-      const stamp = stamps.value.find((entry) => entry.id === id);
-      if (!stamp) return;
-      const { pixels } = joinStamp(stamp, tileset.value);
-      motif.value = { stampId: id, width: stamp.width, height: stamp.height, pixels, base: pixels };
-      nameMotif(id);
-    });
-
-  /** @param {number} width @param {number} height in tiles */
-  function resizeMotif(width, height) {
-    if (!motif.value || (width === motif.value.width && height === motif.value.height)) return;
-    const { tileWidth, tileHeight } = tileset.value;
-    const { pixels } = paste(createImage(width * tileWidth, height * tileHeight), motifImage(motif.value), { x: 0, y: 0 });
-    selection.value = null;
-    change((now) => now, { motif: { ...motif.value, width, height, pixels } });
-  }
-
-  function saveMotif() {
-    if (!motif.value) return;
-    const id = openStampEntry.value?.id ?? newId();
-    const name = cleanName(motifName.value) || openStampEntry.value?.name || 'Neuer Stempel';
-    const content = { id, name, tilesetId: tileset.value.id, motif: motifImage(motif.value) };
-    change((now) => saveStamp(now, content, newId), {
-      motif: { ...motif.value, stampId: id, base: motif.value.pixels },
-    });
-    motifName.value = name;
-  }
-
-  /** @param {string} id */
-  function deleteStamp(id) {
-    const isOpen = motif.value?.stampId === id;
-    selection.value = null;
-    change((now) => removeStamp(now, id), isOpen ? { motif: null } : {});
-    if (isOpen) newMotif();
-  }
-
-  chooseFirst();
-  setLeaveGuard((hash) => {
-    if (!unsavedMotif.value) return true;
-    if (hash !== null) leaveMotif(() => (location.hash = hash));
-    return false;
-  });
-  onScopeDispose(() => setLeaveGuard(null));
 
   return reactive({
-    game, palette, tileset, tile, tileIndex, stamps, image, tool, slot, selection, clipboard, drawing, trialPalette,
-    motif, motifName, motifParts, unsavedMotif, openStampEntry, pending, animated, maxAnimation, canRotate,
-    canUndo: computed(() => history.value.past.length > 0),
-    canRedo: computed(() => history.value.future.length > 0),
-    undo: () => travel(undo),
-    redo: () => travel(redo),
+    game, tilesets, palette, tileset, tile, tileIndex, image, tool, slot, selection, clipboard, drawing, trialPalette,
+    question, animated, maxAnimation, canRotate,
     setPixels, lift, drop, clearSelection, copySelection, pasteClipboard, chooseTool,
     mirror: () => transform(mirror),
     rotate: () => transform(rotate),
-    chooseTile, appendTile, copyTile, deleteTile, sortTile, animate, chooseTileset, newTileset, deleteTileset,
-    renameTileset: (id, name) => write(renameTileset(game.value, id, name)),
-    leaveMotif, newMotif, openStamp, resizeMotif, saveMotif, deleteStamp,
-    renameStamp(id, name) {
-      change((now) => renameStamp(now, id, name));
-      if (motif.value?.stampId === id) nameMotif(id);
-    },
+    chooseTile: (id) => (tileId.value = id),
+    appendTile, copyTile, deleteTile, sortTile, animate, chooseTileset, newTileset,
+    /** Names of the worlds that use it. @param {string} id */
+    usersOfTileset: (id) => namesOf(worldsWithTile(game.value.worlds, id)),
+    deleteTileset: (id) => change((now) => removeTileset(now, id)),
+    renameTileset: (id, name) => change((now) => renameTileset(now, id, name)),
     changeColor: (color) => change((now) => setColor(now, slot.value, color)),
   });
 }

@@ -43,7 +43,7 @@ export function paint(width, height, drawWith) {
 }
 
 /**
- * A part of a picture, for example one tile of a large motif.
+ * A part of a picture, for example one tile of a tree.
  * @param {Picture} picture
  * @param {number} x
  * @param {number} y

@@ -8,7 +8,7 @@ import { EMPTY_SLOT } from './palette.js';
 /** @param {number} width @param {number} height @returns {Image} */
 export const createImage = (width, height) => ({ width, height, pixels: new Uint8Array(width * height).fill(EMPTY_SLOT) });
 
-/** @param {Image} image @param {Point} point */
+/** @param {{ width: number, height: number }} area @param {Point} point */
 export const contains = ({ width, height }, { x, y }) => x >= 0 && y >= 0 && x < width && y < height;
 
 /**
@@ -25,6 +25,31 @@ function painted(image, paintWith) {
   return { ...image, pixels };
 }
 
+/** Every place on the way through all points, without gaps. @param {Point[]} points @returns {Generator<Point>} */
+export function* linePoints(points) {
+  for (const [index, end] of points.entries()) {
+    let { x, y } = points[Math.max(0, index - 1)];
+    const dx = Math.abs(end.x - x);
+    const dy = -Math.abs(end.y - y);
+    const stepX = x < end.x ? 1 : -1;
+    const stepY = y < end.y ? 1 : -1;
+    let error = dx + dy;
+    yield { x, y };
+    while (x !== end.x || y !== end.y) {
+      const twice = 2 * error;
+      if (twice >= dy) {
+        error += dy;
+        x += stepX;
+      }
+      if (twice <= dx) {
+        error += dx;
+        y += stepY;
+      }
+      yield { x, y };
+    }
+  }
+}
+
 /**
  * Line without gaps through all points; a single point is a dot.
  * @param {Image} image
@@ -33,27 +58,7 @@ function painted(image, paintWith) {
  */
 export const drawLine = (image, points, slot) =>
   painted(image, (set) => {
-    points.forEach((end, index) => {
-      let { x, y } = points[Math.max(0, index - 1)];
-      const dx = Math.abs(end.x - x);
-      const dy = -Math.abs(end.y - y);
-      const stepX = x < end.x ? 1 : -1;
-      const stepY = y < end.y ? 1 : -1;
-      let error = dx + dy;
-      set(x, y, slot);
-      while (x !== end.x || y !== end.y) {
-        const twice = 2 * error;
-        if (twice >= dy) {
-          error += dy;
-          x += stepX;
-        }
-        if (twice <= dx) {
-          error += dx;
-          y += stepY;
-        }
-        set(x, y, slot);
-      }
-    });
+    for (const { x, y } of linePoints(points)) set(x, y, slot);
   });
 
 /**

@@ -1,4 +1,4 @@
-// The painting area: shows the tile or motif large and turns pointer strokes into changes.
+// The painting area: shows the tile large and turns pointer strokes into changes.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watchEffect } from '../vendor/vue.esm-browser.prod.js';
 import { contains, drawLine, drawRect, fill, paste, rectBetween } from '../domain/paint.js';
 import { useEditor } from './editor.js';
@@ -150,16 +150,6 @@ export const PaintArea = {
         context.fillStyle = '#10122a20';
         for (let x = 1; x < width; x++) context.fillRect(x * dot, 0, 1, height * dot);
         for (let y = 1; y < height; y++) context.fillRect(0, y * dot, width * dot, 1);
-      }
-      if (editor.motif) {
-        const { tileWidth, tileHeight } = editor.tileset;
-        context.fillStyle = '#ffc64a';
-        for (let x = tileWidth; x < width; x += tileWidth) {
-          for (let y = 0; y < height * dot; y += 12) context.fillRect(x * dot - 1, y, 3, 7);
-        }
-        for (let y = tileHeight; y < height; y += tileHeight) {
-          for (let x = 0; x < width * dot; x += 12) context.fillRect(x, y * dot - 1, 7, 3);
-        }
       }
       const outline = (rect, dash) => {
         const box = [rect.x * dot + 1, rect.y * dot + 1, rect.width * dot - 2, rect.height * dot - 2];

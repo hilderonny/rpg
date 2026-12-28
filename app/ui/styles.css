@@ -194,17 +194,6 @@ p { margin: 0; }
 .scene { width: calc(100% - 8px); margin: 14px 4px 14px; box-shadow: var(--frame-wide); }
 .count { min-width: 26px; font: 400 32px/1 Pixel, sans-serif; text-align: center; }
 .steps { display: flex; flex-wrap: wrap; gap: 6px 7px; margin: 12px 3px 8px; }
-.motif-size { margin: 10px 0 18px; }
-.motif-size .field { width: 62px; margin: 3px; }
-.motif-note { margin: 12px 0 14px; }
-.button.small { padding: 3px 10px 6px; font-size: 14px; }
-.stamps-head { margin: 22px 0 10px; }
-.stamps { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 8px; padding: 0 3px 8px; }
-.stamp { display: flex; align-items: flex-end; }
-.stamp-button { padding: 0; border: 0; background: none; cursor: pointer; }
-.stamp-button:hover { box-shadow: 0 0 0 3px var(--line); }
-.stamp.on .stamp-button { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold); }
-.stamp.on .menu { margin-left: 6px; }
 
 @media (max-width: 1240px) {
   .bench-bar .button { padding-left: 9px; padding-right: 9px; }
@@ -213,7 +202,36 @@ p { margin: 0; }
 }
 @media (max-height: 820px) { .tool { height: 54px; gap: 1px; } }
 
-/* Dialogs of the tileset editor */
+/* World editor */
+.tabs { display: flex; gap: 4px; margin-left: 18px; }
+.world-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" minmax(202px, 24vh) / 226px minmax(0, 1fr) 290px; }
+.tilesets > .button + h3 { margin-top: 30px; }
+.layer { cursor: default; }
+.layer.before { box-shadow: 0 -3px 0 var(--alarm); }
+.layer.behind { box-shadow: 0 3px 0 var(--alarm); }
+.layer .icon { width: 20px; height: 20px; }
+.layer .entry-button { padding-left: 4px; min-height: 44px; }
+.layer .muted { font-size: 13px; }
+.entry.on .muted { color: #7a5518; }
+.eye { flex: none; display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.layer-note { margin: 18px 4px 0; }
+.count.zoom { min-width: 58px; font-size: 25px; }
+.map { position: relative; flex: 1; min-height: 0; margin: 14px 4px 4px; overflow: hidden; background: var(--ink); }
+.map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-overlay { cursor: crosshair; touch-action: none; }
+.map-overlay.movable { cursor: grab; }
+.map-overlay.moving { cursor: grabbing; }
+.choice-head { align-items: flex-start; }
+.choice-head .muted { margin-top: 12px; }
+.set-buttons { display: flex; flex-wrap: wrap; gap: 4px; max-height: 104px; overflow-y: auto; scrollbar-width: thin; }
+.nothing { color: inherit; font: 600 13px/1 Text, system-ui, sans-serif; outline: 3px dashed var(--line); outline-offset: -3px; }
+.no-tiles { margin: auto; padding: 0 16px 12px 0; text-align: center; }
+.no-tiles p { margin-top: 10px; }
+.brush { gap: 16px; margin: 12px 3px 0; }
+.brush .tile { flex: none; box-shadow: 0 0 0 3px var(--ink); }
+.duration .field { width: 72px; margin: 3px; text-align: right; }
+
+/* Dialogs of the editors */
 .question { margin-top: 20px; }
 .choices { display: flex; gap: 16px; margin: 12px 4px 0; }
 .choice {
@@ -226,6 +244,24 @@ p { margin: 0; }
 .own-size { margin-top: 18px; }
 .own-size .field { width: 90px; margin: 3px; }
 .size-note { margin: 16px 4px 0; }
+.sizes { display: flex; flex-wrap: wrap; gap: 0 40px; }
+.sizes .row, .sides { margin-top: 10px; }
+.sizes .field, .sides .field { width: 92px; margin: 5px 3px; }
+.sides { gap: 18px; }
+.times { padding-top: 22px; }
+.alarm { color: var(--alarm); }
+.check { gap: 14px; margin: 22px 3px 0; cursor: pointer; }
+.check.fixed { cursor: default; }
+.check .icon { flex: none; }
+.check input {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 0; appearance: none; background: #fff;
+  box-shadow: 0 0 0 3px var(--ink); cursor: inherit;
+}
+.check input:checked { background: var(--gold); }
+.check input:checked::before { content: ""; width: 14px; height: 14px; background: var(--ink); }
+.drift { gap: 5px; margin-top: 12px; white-space: nowrap; }
+.drift .field { width: 70px; margin: 3px; }
+.dialog p + p { margin-top: 10px; }
 .compare { display: flex; gap: 4px; margin: 0 4px 20px; text-align: center; }
 .compare > div { flex: 1; }
 .compare .checked { --checks: repeating-conic-gradient(#c5cde0 0 25%, #fff 0 50%) 0 0 / 20px 20px; display: block; height: 84px; margin-bottom: 9px; box-shadow: var(--frame-wide); }

@@ -6,8 +6,6 @@ import { TOOLS } from './tool-bar.js';
 export function useShortcuts(editor, isActive) {
   /** @type {Record<string, () => unknown>} */
   const withControl = {
-    z: editor.undo,
-    y: editor.redo,
     c: editor.copySelection,
     x: () => editor.copySelection() && editor.clearSelection(),
     v: editor.pasteClipboard,
@@ -26,7 +24,7 @@ export function useShortcuts(editor, isActive) {
     if (/** @type {Element} */ (event.target).matches?.('input, textarea, select') || event.altKey) return;
     const key = event.key.toLowerCase();
     const control = event.ctrlKey || event.metaKey;
-    const action = control ? (key === 'z' && event.shiftKey ? editor.redo : withControl[key]) : plain[key];
+    const action = control ? withControl[key] : plain[key];
     if (!action) return;
     if (control && key !== 'c') event.preventDefault();
     if (!editor.drawing) action();

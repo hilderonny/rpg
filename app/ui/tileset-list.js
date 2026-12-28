@@ -1,11 +1,10 @@
 // Left side: all tilesets of the game, sorted by usage.
 import { computed, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { isEmpty, trim } from '../domain/paint.js';
-import { stampsOf, tileImage } from '../domain/tileset.js';
+import { tileImage } from '../domain/tileset.js';
 import { MoreMenu, NameDialog, RpgButton, RpgDialog, TilePicture, scaleToFit } from './base.js';
 import { useEditor } from './editor.js';
 import { PixelIcon } from './icons.js';
-import { listText } from './texts.js';
 import { TilesetDialog, USAGE_NAMES } from './tileset-dialog.js';
 
 const SIZE = 32;
@@ -22,7 +21,7 @@ export const TilesetList = {
       Object.entries(USAGE_NAMES)
         .map(([usage, name]) => ({
           name,
-          entries: editor.game.tilesets
+          entries: editor.tilesets
             .filter((tileset) => tileset.usage === usage)
             .map((tileset) => ({ tileset, sign: signOf(tileset) })),
         }))
@@ -32,8 +31,8 @@ export const TilesetList = {
       ['Umbenennen', () => (dialog.value = { kind: 'rename', tileset })],
       ['Löschen', () => (dialog.value = { kind: 'delete', tileset })],
     ];
-    const stampNames = computed(() => listText(stampsOf(editor.game, dialog.value.tileset.id).map((stamp) => stamp.name)));
-    return { editor, dialog, close, groups, menuOf, stampNames };
+    const users = computed(() => editor.usersOfTileset(dialog.value.tileset.id));
+    return { editor, dialog, close, groups, menuOf, users };
   },
   template: `
     <nav class="panel tilesets" aria-label="Tilesets">
@@ -56,7 +55,7 @@ export const TilesetList = {
     <NameDialog v-if="dialog?.kind === 'rename'" title="Tileset umbenennen" action="Übernehmen" :start="dialog.tileset.name"
       @close="close" @done="(name) => { editor.renameTileset(dialog.tileset.id, name); close(); }"/>
     <RpgDialog v-if="dialog?.kind === 'delete'" title="Tileset löschen?" @close="close">
-      <p>„{{ dialog.tileset.name }}“ wird mit allen Tiles gelöscht<template v-if="stampNames">, samt {{ stampNames }} aus den Stempeln</template>. Das lässt sich nicht rückgängig machen.</p>
+      <p>„{{ dialog.tileset.name }}“ wird mit allen Tiles gelöscht.<template v-if="users"> Seine Tiles liegen in {{ users }}. Die Felder dort werden leer.</template></p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>
         <RpgButton gold @click="editor.deleteTileset(dialog.tileset.id); close()">Löschen</RpgButton>

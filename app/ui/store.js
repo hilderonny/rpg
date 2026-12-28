@@ -3,7 +3,6 @@ import { computed, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { EXAMPLE_ID, createExample } from '../domain/example.js';
 import { decodeGame, encodeGame, fileName } from '../domain/file.js';
 import { copyGame, createGame, renameGame } from '../domain/game.js';
-import { createAutosave } from '../storage/autosave.js';
 import { openDatabase } from '../storage/db.js';
 import { downloadText } from '../storage/files.js';
 
@@ -21,8 +20,6 @@ let revision = 0;
 export const ready = ref(false);
 /** The database cannot be opened. */
 export const blocked = ref(false);
-/** Every change is in the database. */
-export const saved = ref(true);
 /** Message for the user, shown as a dialog. */
 export const problem = ref('');
 export const now = ref(Date.now());
@@ -35,12 +32,6 @@ let db;
 let persistenceAsked = false;
 /** Tells other windows of the app that the database has changed. */
 const channel = new BroadcastChannel('hilderonny-rpg');
-
-const autosave = createAutosave(async (/** @type {GameRecord} */ record) => {
-  await db.putGame(record);
-  saved.value = !autosave.hasUnsaved();
-  channel.postMessage('changed');
-}, reportSaving);
 
 export const newId = () => crypto.randomUUID();
 /** @param {string} id */
@@ -72,20 +63,16 @@ export async function start() {
     problem.value = 'Der Speicher dieses Browsers lässt sich nicht öffnen. Im privaten Modus ist er oft gesperrt.';
     return;
   }
-  addEventListener('pagehide', autosave.flush);
   document.addEventListener('visibilitychange', () => {
     now.value = Date.now();
-    if (document.hidden) autosave.flush();
-    else reload();
+    if (!document.hidden) reload();
   });
   channel.onmessage = reload;
   setInterval(() => (now.value = Date.now()), 60_000);
 }
 
-/** Takes over changes of other windows; own unsaved changes come first. */
+/** Takes over changes of other windows. */
 async function reload() {
-  await autosave.flush();
-  if (autosave.hasUnsaved()) return;
   const before = revision;
   try {
     const loaded = await db.loadGames();
@@ -96,16 +83,11 @@ async function reload() {
   }
 }
 
-/** Unchanged records stay the same objects, so that nothing is drawn again and undo goes on. @param {GameRecord} loaded */
+/** An unchanged game stays the same object, so that nothing is drawn again. @param {GameRecord} loaded */
 function keepKnown(loaded) {
   const known = findGame(loaded.id);
-  return known?.modifiedAt === loaded.modifiedAt && known.exportedAt === loaded.exportedAt ? known : loaded;
-}
-
-/** The waiting change of a game that is deleted or replaced. @param {string} id */
-function forgetWaiting(id) {
-  autosave.cancel(id);
-  saved.value = !autosave.hasUnsaved();
+  if (known?.modifiedAt !== loaded.modifiedAt) return loaded;
+  return known.exportedAt === loaded.exportedAt ? known : { ...loaded, game: known.game };
 }
 
 /** @param {string} id */
@@ -133,7 +115,6 @@ function askForPersistence() {
  */
 async function add({ game, saves }, fields) {
   const record = { id: game.id, game, modifiedAt: Date.now(), exportedAt: null, ...fields };
-  forgetWaiting(game.id);
   try {
     await db.putGameWithSaves(record, saves);
     show(record);
@@ -144,22 +125,52 @@ async function add({ game, saves }, fields) {
   }
 }
 
-/** Changes a game; saved after a short pause. @param {string} id @param {(game: Game) => Game} change */
-export function changeGame(id, change) {
-  const record = findGame(id);
-  if (!record) return;
-  const changed = { ...record, game: change(record.game), modifiedAt: Date.now() };
-  show(changed);
-  saved.value = false;
-  autosave.schedule(changed);
-  askForPersistence();
+/**
+ * Changes a stored game at once.
+ * @param {string} id
+ * @param {(stored: GameRecord|undefined) => GameRecord|null} update null: leave it
+ * @returns {Promise<'saved'|'refused'|'failed'>} failed: the user knows
+ */
+async function update(id, update) {
+  try {
+    const record = await db.updateGame(id, update);
+    if (!record) return 'refused';
+    show(keepKnown(record));
+    channel.postMessage('changed');
+    askForPersistence();
+    return 'saved';
+  } catch (error) {
+    reportSaving(error);
+    return 'failed';
+  }
+}
+
+/** Different from the last one in any case, because it tells versions apart. @param {GameRecord|undefined} stored */
+const timeAfter = (stored) => Math.max(Date.now(), (stored?.modifiedAt ?? 0) + 1);
+
+/**
+ * Stores a game from the editors. Refused if another window has stored or deleted it since it was read here.
+ * @param {string} id
+ * @param {Game} game
+ * @param {boolean} overwrite never refuse
+ */
+export async function saveGame(id, game, overwrite) {
+  const known = findGame(id)?.modifiedAt;
+  const result = await update(id, (stored) =>
+    overwrite || (stored && stored.modifiedAt === known)
+      ? { id, game, modifiedAt: timeAfter(stored), exportedAt: stored?.exportedAt ?? null }
+      : null,
+  );
+  if (result === 'refused') await reload();
+  return result;
 }
 
 /** @param {string} name */
 export const addGame = (name) => add({ game: createGame(name, newId), saves: [] });
 
 /** @param {string} id @param {string} name */
-export const rename = (id, name) => changeGame(id, (game) => renameGame(game, name));
+export const rename = (id, name) =>
+  update(id, (stored) => (stored ? { ...stored, game: renameGame(stored.game, name), modifiedAt: timeAfter(stored) } : null));
 
 /** @param {string} id @returns {Promise<import('../domain/game.js').Save[]|null>} null: failed, the user knows */
 async function loadSaves(id) {
@@ -181,8 +192,7 @@ export async function duplicate(record) {
 export async function remove(id) {
   const record = findGame(id);
   if (!record) return;
-  forgetWaiting(id);
-  hide(id); // first, so that nothing saves it again meanwhile
+  hide(id);
   try {
     await db.deleteGame(id);
     channel.postMessage('changed');
@@ -199,17 +209,14 @@ export async function restoreExample() {
   await add({ game, saves: [] }, game.id === EXAMPLE_ID ? { modifiedAt: 0 } : {});
 }
 
-/** @param {string} id */
-export async function exportGame(id) {
+/** @param {string} id @param {Game} [unsaved] goes into the file instead of the stored game, when storing is not possible */
+export async function exportGame(id, unsaved) {
   const record = findGame(id);
   const saves = record && (await loadSaves(id));
   if (!saves) return;
-  const current = findGame(id); // may have changed or be gone after waiting
-  downloadText(fileName(record.game), encodeGame({ game: (current ?? record).game, saves }));
-  if (!current) return;
-  const exported = { ...current, exportedAt: Date.now() };
-  show(exported);
-  autosave.schedule(exported);
+  downloadText(fileName(record.game), encodeGame({ game: unsaved ?? record.game, saves }));
+  if (unsaved) return;
+  await update(id, (stored) => (stored?.modifiedAt === record.modifiedAt ? { ...stored, exportedAt: Date.now() } : null));
 }
 
 /** @param {string} text @returns {GameWithSaves} throws GameFileError */

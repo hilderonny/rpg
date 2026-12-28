@@ -114,7 +114,37 @@ export const fire = FLAMES.map((flame) =>
   }),
 );
 
-/** Large motif of 3 x 4 tiles. */
+export const cliff = tile((pen) => {
+  pen.fill('#744526', 0, 0, SIZE, SIZE);
+  for (let x = 0; x < SIZE; x++) {
+    const depth = 3 + ((x * 5) % 3);
+    pen.fill(COLORS.g, x, 0, 1, depth);
+    pen.fill(COLORS.G, x, depth, 1, 1);
+    if (x % 4 === 1) pen.fill(COLORS.W, x, 7, 1, 7);
+    if (x % 5 === 3) pen.fill(COLORS.w, x, 6, 1, 6);
+  }
+  pen.fill(COLORS.o, 0, 14, SIZE, 2);
+});
+
+export const door = tile((pen) => {
+  pen.draw(stone, 0, 0);
+  pen.fill(COLORS.o, 3, 2, 10, 14);
+  pen.fill(COLORS.w, 4, 3, 8, 13);
+  pen.fill(COLORS.W, 7, 3, 1, 13);
+  pen.fill(COLORS.y, 10, 9, 1, 2);
+});
+
+/** 4 x 2 tiles. */
+export const cloud = paint(64, 32, (pen) => {
+  const puffs = [[32, 18, 20, 11], [14, 21, 13, 8], [49, 21, 14, 8], [37, 12, 13, 10]];
+  for (let y = 0; y < 32; y += 2) {
+    for (let x = 0; x < 64; x += 2) {
+      if (puffs.some(([cx, cy, w, h]) => ((x - cx) / w) ** 2 + ((y - cy) / h) ** 2 < 1)) pen.fill('#ffffff', x, y, 2, 2);
+    }
+  }
+});
+
+/** 3 x 4 tiles. */
 export const tree = paint(48, 64, (pen) => {
   const random = randomFrom(11);
   for (let y = 36; y < 62; y++) {

@@ -1,13 +1,12 @@
 // Shows the chosen tile in a small scene, animated together with its successors.
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from '../vendor/vue.esm-browser.prod.js';
+import { DEFAULT_DURATION } from '../domain/game.js';
 import { tileImage } from '../domain/tileset.js';
 import { RpgButton, TilePicture } from './base.js';
 import { useEditor } from './editor.js';
 import { createScene, toCanvas } from './pictures.js';
 import { animationText } from './texts.js';
 
-/** Time of one animation step in ms (decision 0031). */
-const STEP = 250;
 /** Where the tile stands in the scene: middle of its lower edge. */
 const PLACES = { world: { x: 44, y: 35 }, character: { x: 44, y: 52 } };
 
@@ -18,7 +17,7 @@ export const TilePreview = {
     const canvas = ref(null);
     const scene = createScene();
     const ticks = ref(0);
-    const timer = setInterval(() => ticks.value++, STEP);
+    const timer = setInterval(() => ticks.value++, DEFAULT_DURATION);
     onBeforeUnmount(() => clearInterval(timer));
 
     const steps = computed(() => {

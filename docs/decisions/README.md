@@ -71,3 +71,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0047](0047-cell-size-per-world.md) | A world has one fixed cell size | accepted |
 | [0048](0048-cells-free-or-blocked.md) | Cells are walkable or blocked, cliffs are events | accepted |
 | [0049](0049-world-editor-pen-only.md) | The world editor has only the pen | accepted |
+| [0050](0050-m2a-assumptions.md) | Details of saving and the world editor | assumption |

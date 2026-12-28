@@ -82,9 +82,9 @@ A world like `scene.js` (house, trees, pond, cliff, campfire, path, clouds that 
 - `README.md`: section on worlds with a picture, saving, no large motifs. `docs/glossary.md`, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 1920x1080, matches the mockups
-- [ ] Painting and moving stay fluid in a world of 200 × 200 with five layers
-- [ ] No word about stamps, motifs or undo left in app and current docs
-- [ ] Nothing is lost or saved without the user's decision in the cases of step 7
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 1920x1080, matches the mockups
+- [x] Painting and moving stay fluid in a world of 200 × 200 with five layers
+- [x] No word about stamps, motifs or undo left in app and current docs
+- [x] Nothing is lost or saved without the user's decision in the cases of step 7
+- [x] Docs and `docs/status.md` updated in the same commit

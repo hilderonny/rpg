@@ -5,9 +5,11 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, pixels: Uint8Array }} Tile  width*height bytes, each a palette slot 0..63 */
 /** @typedef {'world'|'character'} TilesetUsage */
 /** @typedef {{ id: string, name: string, usage: TilesetUsage, tileWidth: number, tileHeight: number, tiles: Tile[] }} Tileset */
-/** @typedef {{ x: number, y: number, tileId: string }} StampCell */
-/** @typedef {{ id: string, name: string, tilesetId: string, width: number, height: number, cells: StampCell[] }} Stamp */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], stamps: Stamp[] }} Game  palette: 64 x '#rrggbbaa' */
+/** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
+/** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
+/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array }} World  layers bottom first; blocked: 1 = blocked, 0 = walkable */
+/** @typedef {{ worldId: string, x: number, y: number }} Start */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null }} Game  palette: 64 x '#rrggbbaa' */
 /** @typedef {{ id: string, gameId: string }} Save  filled from M4 on */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
@@ -15,8 +17,15 @@ import { DEFAULT_PALETTE } from './palette.js';
 export const USAGES = Object.freeze(['world', 'character']);
 export const MIN_TILE_SIZE = 8;
 export const MAX_TILE_SIZE = 64;
-/** Tiles per side of a large motif and its stamp. */
-export const MAX_MOTIF_SIZE = 8;
+/** Cells per side of a world. */
+export const MAX_WORLD_SIZE = 200;
+/** Tiles of an animation. */
+export const MAX_COUNT = 16;
+export const MIN_DURATION = 50;
+export const MAX_DURATION = 5000;
+/** Milliseconds per tile of an animation (decision 0031). */
+export const DEFAULT_DURATION = 250;
+export const MAX_DRIFT = 200;
 export const MAX_NAME_LENGTH = 60;
 
 /**
@@ -25,7 +34,7 @@ export const MAX_NAME_LENGTH = 60;
  * @returns {Game}
  */
 export function createGame(name, newId) {
-  return { id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], stamps: [] };
+  return { id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null };
 }
 
 /**
@@ -50,7 +59,7 @@ export function copyGame({ game, saves }, newId) {
 }
 
 /** @param {string} name */
-function copyName(name) {
+export function copyName(name) {
   const suffix = ' (Kopie)';
   return cleanName(name).slice(0, MAX_NAME_LENGTH - suffix.length).trimEnd() + suffix;
 }

@@ -7,7 +7,7 @@ export const RpgButton = {
   template: `<button type="button" class="button" :class="{ gold }"><slot/></button>`,
 };
 
-/** Modal window. Escape and a click beside it close it. Emits: close */
+/** Modal window. Escape and a click beside it close it. In `body`, so that hiding an editor cannot hide it. Emits: close */
 export const RpgDialog = {
   props: { title: { type: String, required: true }, wide: Boolean },
   emits: ['close'],
@@ -22,14 +22,14 @@ export const RpgDialog = {
     };
   },
   template: `
-    <dialog ref="element" class="dialog" :class="{ wide }" aria-labelledby="dialog-title"
+    <Teleport to="body"><dialog ref="element" class="dialog" :class="{ wide }" aria-labelledby="dialog-title"
       @cancel.prevent="$emit('close')" @pointerdown="onPress" @click="onClick">
       <div class="panel dialog-panel">
         <h1 id="dialog-title">{{ title }}</h1>
         <slot/>
         <div class="dialog-buttons"><slot name="buttons"/></div>
       </div>
-    </dialog>`,
+    </dialog></Teleport>`,
 };
 
 /** Asks for a name. Emits: close, done(name) */

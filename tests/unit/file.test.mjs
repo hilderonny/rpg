@@ -19,6 +19,29 @@ test('game to file to game is identical, including pixels and all 64 slots', () 
   assert.deepEqual(decodeGame(encodeGame(original)), original);
 });
 
+test('the largest world survives, with many different cells', () => {
+  const { game } = content();
+  const [example] = game.worlds;
+  const size = 200 * 200;
+  const cells = Array.from({ length: size }, (_, at) =>
+    at % 7 ? { ...example.layers[0].cells[0], duration: 50 + (at % 4900) } : null,
+  );
+  game.worlds = [
+    {
+      ...example, width: 200, height: 200, blocked: new Uint8Array(size).fill(1),
+      layers: example.layers.map((layer) => ({ ...layer, cells })),
+    },
+  ];
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+});
+
+test('a file of version 1 opens without stamps', () => {
+  const file = JSON.parse(encodeGame(content()));
+  const { worlds, start, ...game } = file.game;
+  const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null });
+});
+
 test('something else is not a game file', () => {
   for (const text of ['', 'Hallo', '{}', 'null', '[]', '42', '{"format":"other","version":1}']) {
     fails(text, MESSAGES.notAGame);
@@ -57,11 +80,29 @@ const breakages = {
   'too few pixels': (file) => (file.game.tilesets[0].tiles[0].pixels = btoa('abc')),
   'slot above 63': (file) => (file.game.tilesets[0].tiles[0].pixels = btoa('\x40'.repeat(256))),
   'pixels not base64': (file) => (file.game.tilesets[0].tiles[0].pixels = '***'),
-  'stamp of unknown tileset': (file) => (file.game.stamps[0].tilesetId = 'other'),
-  'stamp of unknown tile': (file) => (file.game.stamps[0].cells[0].tileId = 'other'),
-  'stamp too large': (file) => (file.game.stamps[0].width = 9),
-  'stamp cell outside': (file) => (file.game.stamps[0].cells[0].x = 3),
-  'two stamp cells in one place': (file) => file.game.stamps[0].cells.push(file.game.stamps[0].cells[0]),
+  'worlds missing': (file) => delete file.game.worlds,
+  'duplicate world': (file) => file.game.worlds.push(file.game.worlds[0]),
+  'world too large': (file) => (file.game.worlds[0].width = 201),
+  'world of another size than its cells': (file) => (file.game.worlds[0].width = 27),
+  'cell size not that of its tiles': (file) => (file.game.worlds[0].cellWidth = 32),
+  'cell with unknown tile': (file) => (file.game.worlds[0].layers[0].cells[0].tileId = 'other'),
+  'cell with unknown tileset': (file) => (file.game.worlds[0].layers[0].cells[0].tilesetId = 'other'),
+  'cell with a tile for characters': (file) =>
+    Object.assign(file.game.worlds[0].layers[0].cells[0], { tilesetId: 'dorfbewohner', tileId: 'held' }),
+  'animation without tiles': (file) => (file.game.worlds[0].layers[0].cells[0].count = 0),
+  'animation too long': (file) => (file.game.worlds[0].layers[0].cells[0].count = 17),
+  'animation too fast': (file) => (file.game.worlds[0].layers[0].cells[0].duration = 49),
+  'number of a missing cell': (file) => file.game.worlds[0].layers[0].cells.pop(),
+  'too few positions': (file) => (file.game.worlds[0].layers[0].positions = btoa('ab')),
+  'no layers': (file) => (file.game.worlds[0].layers = []),
+  'character layer missing': (file) => (file.game.worlds[0].characterLayerId = 'other'),
+  'character layer drifts': (file) => (file.game.worlds[0].layers[1].driftX = 1),
+  'opacity above 100': (file) => (file.game.worlds[0].layers[0].opacity = 101),
+  'blocked too short': (file) => (file.game.worlds[0].blocked = btoa('ab')),
+  'blocked is neither 0 nor 1': (file) => (file.game.worlds[0].blocked = btoa('\x02'.repeat(28 * 26))),
+  'start missing': (file) => delete file.game.start,
+  'start outside': (file) => (file.game.start.x = 28),
+  'start in unknown world': (file) => (file.game.start.worldId = 'other'),
 };
 for (const [name, damage] of Object.entries(breakages)) {
   test(`damaged: ${name}`, () => {

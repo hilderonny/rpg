@@ -39,13 +39,15 @@ function numbersOf(palette) {
  * @param {CanvasRenderingContext2D} context
  * @param {Picture} picture
  * @param {readonly string[]} palette
+ * @param {number} [x]
+ * @param {number} [y]
  */
-export function putPicture(context, { width, height, pixels }, palette) {
+export function putPicture(context, { width, height, pixels }, palette, x = 0, y = 0) {
   const colors = numbersOf(palette);
   const image = context.createImageData(width, height);
   const target = new Uint32Array(image.data.buffer);
   for (let at = 0; at < pixels.length; at++) target[at] = colors[pixels[at]];
-  context.putImageData(image, 0, 0);
+  context.putImageData(image, x, y);
 }
 
 /** @param {Picture} picture @param {readonly string[]} [palette] */

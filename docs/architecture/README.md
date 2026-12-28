@@ -6,5 +6,6 @@ Read this index, then only the topic file the task needs. One topic per file; ru
 |---|---|
 | [overview.md](overview.md) | Always before changing the app: folders, state, interface, offline copy |
 | [data-model.md](data-model.md) | Adding or changing game data, storage or the game file |
-| [editor.md](editor.md) | Changing the tileset editor: tools, undo, motifs, drawing |
+| [editor.md](editor.md) | Changing the tileset editor: tools, selection, questions, drawing |
+| [world-editor.md](world-editor.md) | Changing the world editor, drawing worlds, camera |
 | [testing.md](testing.md) | Writing tests, checking in the browser |

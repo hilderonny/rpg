@@ -1,13 +1,13 @@
 # Status
 
-_Read at the start of every session, updated at the end (`/close-session`). Current state only; finished detail moves to `docs/archive.md`._
+_Read at the start of every session, updated at the end (`/close-session`). Finished detail moves to `docs/archive.md`._
 
 ## Milestones
 | # | Milestone | Plan | State |
 |---|---|---|---|
 | M1a | Skeleton: start screen, data model, storage, export/import, PWA, Pages | plans/M1a-skeleton.md | done |
 | M1b | Tileset editor | plans/M1b-tileset-editor.md | done |
-| M2a | Save button, simpler tileset editor, world editor | plans/M2a-world-editor.md | planned |
+| M2a | Save button, simpler tileset editor, world editor | plans/M2a-world-editor.md | done |
 | M2b | Walkability, start point, test run, playing on the phone | plans/M2b-walkability-test-run.md | planned |
 | M3 | Characters: facing and movement animations | – | idea |
 | M4 | Object interactions (buttons, doors, cliffs), event system, first save | – | idea |
@@ -25,4 +25,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Curr
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-M1a and M1b run at https://hilderonny.github.io/rpg/. M2a first removes stamps, motifs, undo and autosave (0043, 0046). After changes in `app/` run `npm run precache`.
+M1a to M2a run at https://hilderonny.github.io/rpg/. M2a assumptions: 0050 (open). Next: M2b. After changes in `app/` run `npm run precache`.

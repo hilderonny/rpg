@@ -8,7 +8,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Spielstand | `Save` | Spielstand | Progress of one playthrough |
 | Tileset | `Tileset` | Tileset | Ordered list of painted tiles for worlds or characters |
 | Welt | `World` | Welt | One map of tiles; connected by portals |
-| Feld | `Cell` | Feld | One grid position in a world |
+| Feld | `Cell` | Feld | One grid position in a world; in a layer: its tile and animation |
 | Figur | `Actor` | Figur | Player character or NPC |
 | Ereignis | `GameEvent` | Ereignis | Trigger, condition, action |
 | Palette | `palette` | Farbe | 64 colours of a game |
