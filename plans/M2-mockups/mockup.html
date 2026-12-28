@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M2 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.tabs{display:flex;gap:4px;margin-left:18px}
+.map{position:relative;flex:1;min-height:0;margin:14px 4px 4px;overflow:hidden;background:#262a52}
+.map canvas{position:absolute}
+.i{width:24px;height:24px}.i.s{width:20px;height:20px}
+.wide .editor{grid-template:"tilesets tools bench side" minmax(0,1fr) / 226px 84px minmax(0,1fr) 290px}
+.layer .sign{width:24px}
+.layer .muted{font-size:13px}
+.entry.on .muted{color:#7a5518}
+.brush{display:flex;align-items:center;gap:12px;width:100%;padding:7px 10px;margin:3px 0}
+.brush.on{background:var(--gold);color:var(--gold-ink)}
+.mark{position:relative;flex:none;width:34px;height:34px;box-shadow:0 0 0 2px var(--ink);background:#fff}
+.mark canvas{position:absolute;inset:0;width:34px;height:34px}
+.cross{display:grid;grid-template-columns:repeat(3,34px);gap:5px;justify-content:center}
+.cross i{height:34px;display:grid;place-items:center;font:400 26px/1 Text;font-style:normal;background:#fff;box-shadow:0 0 0 3px var(--ink);color:#c0c7dd}
+.cross i.on{background:var(--gold);color:var(--gold-ink)}.cross i.none{background:none;box-shadow:none}
+.shade{position:absolute;z-index:4;inset:0;background:#0d0f2bb0}
+.window{position:absolute;z-index:5;left:50%;transform:translateX(-50%);width:600px;padding:26px 28px}
+.window h1{margin-bottom:18px}
+.phone{position:absolute;background:#262a52;border-radius:44px;padding:14px;box-shadow:0 0 0 4px #10122a}
+.screen{position:relative;overflow:hidden;border-radius:32px;background:#6fae52}
+.screen canvas{position:absolute}
+.pad{position:absolute;display:grid;grid-template-columns:repeat(3,56px);grid-auto-rows:56px}
+.pad b{display:grid;place-items:center;background:#f4f8ffd0;box-shadow:0 0 0 3px #262a52;font:700 26px/1 Text}
+.act{position:absolute;display:grid;place-items:center;width:78px;height:78px;background:#ffc64ae0;box-shadow:0 0 0 4px #262a52,inset 0 -6px 0 #d9912a;font:400 34px/1 Pixel;color:#3a2408}
+.stack{display:grid;gap:8px;margin:10px 3px}
+.stack .row canvas{flex:none;background:var(--empty)}
+.segment{display:flex;margin:10px 0 4px}.segment .button{flex:1;justify-content:center;padding-left:6px;padding-right:6px}
+.fact{display:flex;align-items:center;justify-content:space-between;margin:8px 3px}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from './scene.js';
+import { createApp } from '../../app/vendor/vue.esm-browser.prod.js';
+import { PixelIcon } from '../../app/ui/icons.js';
+import { makeCanvas, hero } from '../../app/ui/pictures.js';
+const { T, W, H, S } = Z, scr = location.hash.slice(1) || 'welt';
+const walk = scr === 'begehbarkeit', pick = scr === 'auswahl';
+const layer = walk || pick ? 'Objekte' : 'Boden';
+const button = (text, gold, extra = '') => `<span class="button ${gold ? 'gold' : ''}" ${extra}>${text}</span>`;
+const mine = (name, small, ink = '') => `<canvas width="12" height="12" class="i ${small ? 's' : ''}" data-i="${name}" data-ink="${ink}"></canvas>`;
+const app = (name, on) => `<PixelIcon name="${name}" ${on ? 'active' : ''}/>`;
+const tool = (name, sign, on, own) => `<span class="tool ${on ? 'on' : ''}">${own ? mine(sign, 0, on ? '#3a2408' : '') : app(sign, on)}<span>${name}</span></span>`;
+const world = (name, size, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign"><canvas data-p="${sign}" data-k="2"></canvas></span><span class="entry-name">${name}</span>${on ? '' : `<span class="muted">${size}</span>`}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const row = (name, eye, info) => { const on = name === layer; return `<div class="entry layer ${on ? 'on' : ''}"><span class="entry-button" style="gap:8px"><span class="sign">${mine(eye ? 'eye' : 'closed', 1)}</span><span class="entry-name">${name}</span>${info}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`; };
+const strip = ['grass0', 'grass1', 'grass2', 'flowers', 'path', 'edge0', 'edge1', 'edge2', 'edge3', 'water0', 'water1', 'water2', 'water3', 'stone', 'planks', 'roof', 'cliff', 'door', 'fire0', 'fire1', 'fire2', 'fire3'];
+const pictures = { cliff: T.cliff, door: T.door, flowers: T.flowers, path: T.path, stone: T.stone, planks: T.planks, roof: T.roof, tree: T.tree };
+T.grass.forEach((x, n) => (pictures['grass' + n] = x)); T.edges.forEach((x, n) => (pictures['edge' + n] = x));
+T.water.forEach((x, n) => (pictures['water' + n] = x)); T.fire.forEach((x, n) => (pictures['fire' + n] = x));
+pictures.house = makeCanvas(96, 64, (g) => g.drawImage(Z.tops, 48, 32, 96, 48, 0, 0, 96, 48) || g.drawImage(Z.objects, 48, 80, 96, 16, 0, 48, 96, 16));
+pictures.bridge = makeCanvas(32, 32, (g) => g.drawImage(Z.objects, 272, 144, 32, 32, 0, 0, 32, 32));
+pictures.crown = makeCanvas(48, 48, (g) => g.drawImage(T.tree, 0, 0));
+pictures.trunk = makeCanvas(48, 16, (g) => g.drawImage(T.tree, 0, -48));
+pictures.turf = makeCanvas(48, 64, (g) => g.drawImage(Z.ground, -160, -32));
+const pic = (name, k, cls = '') => `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
+const stamps = `<div class="row"><h3>Stempel</h3></div><div class="stamps" style="margin-top:12px">${[['tree', 1.25], ['house', 1], ['bridge', 1.5]].map(([n, k]) => `<span class="stamp">${pic(n, k, 'tile')}</span>`).join('')}</div>`;
+
+const side = {
+  welt: `<div><h3>Tile</h3><div class="row" style="margin:12px 3px 0;gap:16px"><span style="box-shadow:0 0 0 3px var(--ink)">${pic('water0', 5)}</span><span>Dorf und Wald<br><span class="muted">Tile 10 von 34</span></span></div></div>
+   <div><div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">4</b>${button('+')}</div><div class="steps">${[0, 1, 2, 3].map((n) => pic('water' + n, 3.4, 'tile')).join('')}</div>
+   <div class="fact"><span>Ein Bild dauert</span><span class="row" style="gap:6px"><span class="field" style="width:64px;margin:3px;text-align:right">250</span>ms</span></div></div><div>${stamps}</div>
+   <div><h3>Startpunkt</h3><p class="muted" style="margin:6px 0 10px">Hier beginnen Spiel und Testlauf.</p>${button(mine('flag', 1) + 'Fahne setzen')}</div>`,
+  begehbarkeit: `<div><h3>Begehbarkeit malen</h3><div style="margin-top:10px">${[['Wie die Ebene', 'default', 'begehbar'], ['Begehbar', 'free', ''], ['Gesperrt', 'block', ''], ['Nur bestimmte Richtungen', 'down', '', 1], ['Treppe zu anderer Ebene', 'stairs', '']].map(([n, m, i, on]) => `<div class="brush ${on ? 'on' : ''}"><span class="mark"><canvas width="32" height="32" data-m="${m}"></canvas></span><span>${n}${i ? `<br><span class="muted">${i}</span>` : ''}</span></div>`).join('')}</div></div>
+   <div><h3>Richtungen</h3><div class="row" style="gap:18px;justify-content:center;margin-top:12px;text-align:center"><div><div class="cross"><i class="none"></i><i class="on">↓</i><i class="none"></i><i>→</i><i class="none"></i><i>←</i><i class="none"></i><i>↑</i><i class="none"></i></div><p style="margin-top:9px">Betreten</p></div><div><div class="cross"><i class="none"></i><i>↑</i><i class="none"></i><i>←</i><i class="none"></i><i>→</i><i class="none"></i><i class="on">↓</i><i class="none"></i></div><p style="margin-top:9px">Verlassen</p></div></div></div>
+   <p class="muted">Klippe: von oben betreten, nur nach unten verlassen. Zurück hinauf geht es nicht.</p>`,
+  auswahl: `<div><h3>Auswahl</h3><p class="muted" style="margin-top:4px">3 × 4 Felder</p><div class="segment">${button('Alle Ebenen', 1)}${button('Nur Objekte')}</div><div class="stack">${[['crown', 'Wipfel', '9 Tiles'], ['trunk', 'Objekte', '3 Tiles, 1 gesperrt'], ['turf', 'Boden', 'nicht dabei']].map(([p, n, t], k) => `<div class="row" style="${k === 2 ? 'opacity:.5' : ''}"><canvas data-p="${p}" data-k="${p === 'turf' ? .75 : 1}" style="margin:0 ${p === 'turf' ? 6 : 0}px"></canvas><span class="space">${n}<br><span class="muted">${t}</span></span><span style="width:24px;height:24px;display:grid;place-items:center;box-shadow:0 0 0 3px var(--ink);background:${k === 2 ? '#fff' : 'var(--gold)'};font-weight:900">${k === 2 ? '' : '✓'}</span></div>`).join('')}</div></div>
+   <div><h3>Als Stempel</h3><span class="field">Großer Baum</span><p class="muted" style="margin:8px 0 12px">Merkt sich Tiles, Animation und Begehbarkeit auf allen gewählten Ebenen.</p>${button(mine('stamp', 1) + 'Stempel speichern', 1)}</div><div>${stamps}</div>`,
+};
+const editor = () => `<main class="desk fixed ${walk ? 'wide' : ''}"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Das Tal der Quellen</h2><span class="tabs">${button('Welten', 1)}${button('Tilesets')}</span><span class="space"></span><span class="muted">Gespeichert</span>${button('Exportieren')}${button(mine('play', 1, '#3a2408') + 'Testen', 1)}</header>
+ <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Welten</h3>${world('Quellental', '', 'grass0', 1)}${world('Alte Mine', '30 × 20', 'stone')}${world('Dorfhaus', '10 × 8', 'planks')}<span class="button">${app('plus')}Neue Welt</span>
+ <h3 style="margin-top:30px">Ebenen</h3>${row('Wolken', 0, '<span class="muted">50 %</span>')}${row('Wipfel', 1, '')}${row('Objekte', 1, mine('walk', 1))}${row('Boden', 1, '')}<span class="button">${app('plus')}Ebene</span><p class="muted" style="margin:18px 4px 0">Oben in der Liste liegt auch im Spiel oben. Auf Ebenen mit Fußspuren laufen Figuren.</p></nav>
+ <div class="panel tools">${tool('Stift', 'pen', !pick)}${tool('Füllen', 'fill')}${tool('Rechteck', 'rectangle')}${tool('Pipette', 'picker')}${tool('Auswahl', 'select', pick)}${walk ? '' : tool('Stempel', 'stamp', 0, 1)}</div>
+ <section class="bench"><div class="row bench-bar">${button('Tiles', !walk)}${button('Begehbarkeit', walk)}<span class="space"></span>${button('−')}<b class="count" style="font-size:25px;min-width:52px">200 %</b>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'), walk)}${button(app('undo'))}${button(app('redo'))}</div><div class="panel map" id="map"></div></section>
+ ${walk ? '' : `<section class="panel strip"><div class="row strip-head">${button('Dorf und Wald', 1)}${button('Küste')}${button('Alte Mine')}<span class="space"></span><span class="muted">34 Tiles, 16 × 16</span></div><div class="tiles"><span class="tile-button tile" style="width:48px;height:48px;display:grid;place-items:center;outline:3px dashed var(--line);outline-offset:-3px;font-size:13px">Leer</span>${strip.map((n) => `<span class="tile-button ${n === 'water0' ? 'step chosen' : n.startsWith('water') ? 'step' : ''}">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>`}
+ <aside class="panel side">${side[scr] ?? side.welt}</aside></div></div></main>`;
+
+const choice = (text, on, note = '') => `<span class="choice ${on ? 'on' : ''}" style="text-align:center">${text}${note ? `<br><span class="muted">${note}</span>` : ''}</span>`;
+const dialogs = {
+  neu: `<h1>Neue Welt</h1><h3>Name</h3><span class="field">Nebelwald</span><h3 class="question">Wie groß?</h3><div class="choices">${choice('Klein', 0, '20 × 15 Felder')}${choice('Mittel', 1, '40 × 30 Felder')}${choice('Groß', 0, '80 × 60 Felder')}${choice('Eigene', 0, 'bis 200 × 200')}</div><p class="muted size-note">Du kannst die Welt später an jeder Seite vergrößern oder verkleinern.</p><h3 class="question">Wie groß ist ein Feld?</h3><div class="choices">${choice('16 × 16', 1)}${choice('Eigene Größe')}</div><p class="muted size-note">Steht danach fest. Zur Auswahl stehen Tilesets mit derselben Größe.</p><div class="dialog-buttons">${button('Abbrechen')}${button('Anlegen', 1)}</div>`,
+  ebene: `<h1>Ebene bearbeiten</h1><h3>Name</h3><span class="field">Wolken</span><h3 class="question">Felder sind von sich aus</h3><div class="choices">${choice('Begehbar', 0, 'Hier laufen Figuren')}${choice('Gesperrt', 1, 'Einzelne Felder trotzdem möglich')}</div><h3 class="question">Deckkraft</h3><div class="row" style="gap:18px;margin:14px 4px 0"><span style="flex:1;height:22px;position:relative;box-shadow:0 0 0 3px var(--ink);background:linear-gradient(90deg,#fff0,#fff),var(--checks)"><span style="position:absolute;left:50%;top:-6px;width:22px;height:34px;background:var(--gold);box-shadow:inset 0 0 0 3px var(--ink),inset 0 -7px 0 var(--gold-deep)"></span></span><span class="field" style="width:84px;margin:3px">50 %</span></div><h3 class="question">Zieht von selbst</h3><div class="row" style="margin:12px 0 0"><span class="field" style="width:70px;margin:3px">6</span>Punkte pro Sekunde nach<span class="space"></span>${['↑', '↓', '←', '→'].map((x) => button(x, x === '→')).join('')}</div><p class="muted size-note">0 heißt: Die Ebene steht still. Ziehende Ebenen wiederholen sich ohne Rand.</p><div class="dialog-buttons">${button('Löschen')}<span class="space"></span>${button('Abbrechen')}${button('Übernehmen', 1)}</div>`,
+};
+let html;
+if (scr === 'testlauf') html = `<main style="position:absolute;inset:0"><div id="map" style="position:absolute;inset:0"></div><header class="panel row bar" style="position:absolute;left:20px;right:20px;top:18px">${button('‹ Editor')}<h2>Quellental</h2><span class="muted">Testlauf</span><span class="space"></span><span class="muted">Pfeiltasten oder WASD: laufen &nbsp; Esc: zurück</span>${button('Begehbarkeit zeigen')}${button('Von vorn')}</header></main>`;
+else if (scr === 'handy') html = `<main class="desk" style="height:900px;position:relative"><div class="phone" style="left:110px;top:46px"><div class="screen" id="p1" style="width:364px;height:780px"><div class="pad" style="left:26px;bottom:44px"><span></span><b>↑</b><span></span><b>←</b><b style="font-size:0">.</b><b>→</b><span></span><b>↓</b><span></span></div><span class="button" style="position:absolute;left:18px;top:22px">‹ Spiele</span><span class="act" style="right:28px;bottom:90px;opacity:.55">A</span></div></div>
+ <div class="phone" style="left:572px;top:46px"><div class="screen" id="p2" style="width:780px;height:364px"><div class="pad" style="left:26px;bottom:24px"><span></span><b>↑</b><span></span><b>←</b><b style="font-size:0">.</b><b>→</b><span></span><b>↓</b><span></span></div><span class="button" style="position:absolute;left:18px;top:18px">‹ Spiele</span><span class="act" style="right:34px;bottom:64px;opacity:.55">A</span></div></div>
+ <div class="panel card" style="position:absolute;left:586px;top:500px;width:372px"><canvas id="cover" width="88" height="48" class="cover"></canvas><h2>Das Tal der Quellen</h2><p class="muted">Heute, 20:40 · Export vor 3 Tagen</p><div class="row">${button(mine('play', 1, '#3a2408') + 'Spielen', 1)}${button('Bearbeiten')}<span class="space"></span>${button('Mehr')}</div></div>
+ <div class="panel" style="position:absolute;left:1000px;top:512px;width:352px;padding:20px 22px"><h3>Spielen auf dem Smartphone</h3><p style="margin-top:10px">Die Spielkarte bekommt „Spielen“ und zeigt den Startpunkt. Exportieren steckt dann unter „Mehr“.</p><p style="margin-top:10px">„A“ ist für das Ansprechen vorgesehen und kommt erst mit den Objekten in M4.</p></div></main>`;
+else html = editor() + (dialogs[scr] ? `<div class="shade"></div><div class="panel window" style="top:${scr === 'neu' ? 118 : 110}px">${dialogs[scr]}</div>` : '');
+createApp({ template: html }).component('PixelIcon', PixelIcon).mount('#a');
+
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i, e.dataset.ink), 0, 0));
+all('[data-p]', (e) => { const p = pictures[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+
+// Signs of walkability on a cell of 32 x 32
+function mark(g, kind, x, y) {
+  g.save(); g.translate(x, y);
+  if (kind === 'free') { g.fillStyle = '#5fb4e870'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (const [a, b] of [[8, 16], [11, 19], [14, 16], [17, 13], [20, 10]]) g.fillRect(a, b, 4, 4); }
+  if (kind === 'block') { g.fillStyle = '#d6432b78'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (let n = 0; n < 5; n++) { g.fillRect(8 + n * 3, 8 + n * 3, 4, 4); g.fillRect(20 - n * 3, 8 + n * 3, 4, 4); } }
+  if (kind === 'down') { g.fillStyle = '#ffc64a90'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#262a52'; g.fillRect(12, 4, 8, 14); for (let n = 0; n < 5; n++) g.fillRect(6 + n * 2, 16 + n * 2, 20 - n * 4, 3); g.fillStyle = '#fff'; g.fillRect(14, 6, 4, 13); for (let n = 0; n < 3; n++) g.fillRect(11 + n * 2, 18 + n * 2, 10 - n * 4, 2); }
+  if (kind === 'stairs') { g.fillStyle = '#8a5cb090'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#fff'; for (let n = 0; n < 4; n++) g.fillRect(5 + n * 6, 21 - n * 5, 6, 6 + n * 5); }
+  g.restore();
+}
+all('[data-m]', (e) => mark(e.getContext('2d'), e.dataset.m, 0, 0));
+
+/** Map at scale k, camera at x, y in world pixels */
+function map(place, k, cx, cy, draw) {
+  const { clientWidth: w, clientHeight: h } = place;
+  const canvas = makeCanvas(w, h, (g) => { g.imageSmoothingEnabled = false; g.translate(-cx * k, -cy * k); g.scale(k, k); draw(g); });
+  canvas.style.cssText = 'left:0;top:0'; place.prepend(canvas);
+}
+const actor = (g, who, x, y) => { g.fillStyle = '#10122a40'; g.fillRect(x * S + 3, y * S + 14, 11, 2); g.drawImage(who, x * S + 2, y * S + 1); };
+const play = (hx, hy) => (g) => { g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0); actor(g, hero, hx, hy); g.drawImage(Z.tops, 0, 0); g.globalAlpha = .5; g.drawImage(Z.clouds, 0, 0); g.globalAlpha = 1; };
+if (scr === 'testlauf') map(document.getElementById('map'), 5, 40, 58, play(12, 9));
+else if (scr === 'handy') {
+  map(document.getElementById('p1'), 3, 128, -4, play(12, 8.5));
+  map(document.getElementById('p2'), 3, 60, 84, play(12, 9));
+  const g = document.getElementById('cover').getContext('2d'); g.translate(-150, -112); play(12, 9)(g);
+} else map(document.getElementById('map'), 2, 3, 0, (g) => {
+  g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
+  g.globalAlpha = walk ? .3 : 1; g.drawImage(Z.tops, 0, 0); g.globalAlpha = 1;
+  g.fillStyle = '#10122a24'; for (let x = 0; x <= W; x++) g.fillRect(x * S, 0, .5, H * S); for (let y = 0; y <= H; y++) g.fillRect(0, y * S, W * S, .5);
+  if (walk) { g.save(); g.scale(.5, .5); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const m = Z.blocked(x, y) ? 'block' : Z.isCliff(x, y) ? 'down' : ''; if (m) mark(g, m, x * 32, y * 32); } g.restore(); }
+  g.drawImage(Z.icon('flag'), 6 * S + 2, 8 * S + 1);
+  const frame = (x, y, w, h) => { g.lineWidth = 3; g.strokeStyle = '#262a52'; g.strokeRect(x * S, y * S, w * S, h * S); g.lineWidth = 1.5; g.strokeStyle = '#ffc64a'; g.strokeRect(x * S, y * S, w * S, h * S); };
+  if (pick) frame(10, 2, 3, 4); else if (walk) frame(13, 12, 1, 1); else frame(17, 6, 1, 1);
+});
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
