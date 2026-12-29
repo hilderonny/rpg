@@ -1,6 +1,9 @@
 // Page of a game: head line and the editors for worlds and tilesets. They need the width of a PC.
-import { onBeforeUnmount, onMounted, provide, ref, watch } from '../vendor/vue.esm-browser.prod.js';
+import { onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
+import { startOf } from '../domain/start.js';
 import { RpgButton } from './base.js';
+import { GameView } from './game-view.js';
+import { PixelIcon } from './icons.js';
 import { SaveQuestion } from './save-question.js';
 import { exportGame } from './store.js';
 import { TilesetEditor } from './tileset-editor.js';
@@ -10,7 +13,7 @@ import { WorldEditor } from './world-editor.js';
 const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { RpgButton, SaveQuestion, TilesetEditor, WorldEditor },
+  components: { GameView, PixelIcon, RpgButton, SaveQuestion, TilesetEditor, WorldEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const workspace = createWorkspace(props.id);
@@ -21,6 +24,10 @@ export const GamePage = {
     /** Editors that were shown once stay, so that choice and view are kept. */
     const opened = ref({ worlds: false, tilesets: false });
     watch([isWide, place], () => isWide.value && (opened.value[place.value] = true), { immediate: true });
+
+    /** Beginning of the running test run. It shows the working copy and changes nothing in it. */
+    const test = shallowRef(null);
+    const startTest = () => (test.value = startOf(workspace.game, workspace.worldId));
 
     /** When storing fails, the file is the only way to keep the changes. */
     function download() {
@@ -41,10 +48,10 @@ export const GamePage = {
       WIDE.removeEventListener('change', onChange);
       removeEventListener('keydown', onKey);
     });
-    return { workspace, isWide, place, opened, save: () => workspace.save(), download };
+    return { workspace, test, startTest, isWide, place, opened, save: () => workspace.save(), download };
   },
   template: `
-    <main class="desk" :class="{ fixed: workspace.game && isWide }">
+    <main v-show="!test" class="desk" :class="{ fixed: workspace.game && isWide }">
       <header class="panel row bar">
         <a class="button" href="#/">‹ Spiele</a>
         <h2>{{ workspace.game ? workspace.game.name : 'Spiel nicht gefunden' }}</h2>
@@ -57,14 +64,17 @@ export const GamePage = {
           <RpgButton v-if="isWide || workspace.isChanged" :gold="workspace.isChanged" :disabled="!workspace.isChanged"
             :title="workspace.isChanged ? 'Änderungen speichern (Strg+S)' : 'Alles ist gespeichert'" @click="save">Speichern</RpgButton>
           <RpgButton @click="download">Exportieren</RpgButton>
+          <RpgButton v-if="isWide" :disabled="!workspace.game.worlds.length"
+            :title="workspace.game.worlds.length ? 'Im Spiel ausprobieren, auch ohne zu speichern' : 'Dafür braucht das Spiel eine Welt'"
+            @click="startTest"><PixelIcon name="play"/>Testen</RpgButton>
         </template>
       </header>
       <template v-if="workspace.game">
         <div v-if="opened.worlds" v-show="isWide && place === 'worlds'" class="editor-room">
-          <WorldEditor :active="isWide && place === 'worlds'" @tilesets="place = 'tilesets'"/>
+          <WorldEditor :active="isWide && !test && place === 'worlds'" @tilesets="place = 'tilesets'"/>
         </div>
         <div v-if="opened.tilesets" v-show="isWide && place === 'tilesets'" class="editor-room">
-          <TilesetEditor :active="isWide && place === 'tilesets'"/>
+          <TilesetEditor :active="isWide && !test && place === 'tilesets'"/>
         </div>
         <section v-if="!isWide" class="panel first">
           <h2>Zum Malen braucht es mehr Platz</h2>
@@ -76,6 +86,7 @@ export const GamePage = {
         </section>
       </template>
       <p v-else class="panel hint">Dieses Spiel liegt nicht auf diesem Gerät.</p>
-      <SaveQuestion/>
-    </main>`,
+    </main>
+    <GameView v-if="test" :game="workspace.game" :start="test" is-test @leave="test = null"/>
+    <SaveQuestion/>`,
 };

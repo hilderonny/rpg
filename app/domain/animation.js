@@ -22,3 +22,14 @@ export function tilesInTurn({ tileId, count }, tiles) {
   const start = tiles.findIndex((tile) => tile.id === tileId);
   return start < 0 ? [] : tiles.slice(start, start + count).map((tile) => tile.id);
 }
+
+/**
+ * How far a drifting layer has moved, in pixels of the world; it repeats after the size of the world.
+ * @param {Pick<import('./game.js').Layer, 'driftX'|'driftY'>} layer
+ * @param {Pick<import('./game.js').World, 'width'|'height'|'cellWidth'|'cellHeight'>} world
+ * @param {number} time milliseconds
+ */
+export const driftAt = ({ driftX, driftY }, { width, height, cellWidth, cellHeight }, time) => ({
+  x: ((driftX * time) / 1000) % (width * cellWidth),
+  y: ((driftY * time) / 1000) % (height * cellHeight),
+});

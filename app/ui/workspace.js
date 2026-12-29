@@ -85,6 +85,8 @@ export function createWorkspace(id) {
     /** Deleted in another window. */
     isGone: computed(() => !copy.value.saved),
     question, hasFailed,
+    /** World open in the world editor, for the test run. */
+    worldId: ref(''),
     /** @param {(game: Game) => Game} edit */
     change: (edit) => (copy.value = editCopy(copy.value, edit)),
     save, discard, leave, answer,

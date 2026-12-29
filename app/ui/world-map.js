@@ -1,8 +1,9 @@
 // The map of the world editor: shows the world, paints with the pen and moves the view.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { contains } from '../domain/paint.js';
+import { ICON_SIZE, drawIcon } from './icons.js';
 import { makeCanvas } from './pictures.js';
-import { drawWorld, placeCells } from './world-canvas.js';
+import { drawBlocked, drawWorld, placeCells } from './world-canvas.js';
 import { useWorldEditor } from './world-state.js';
 
 /** Opacity of the other layers when they are faded. */
@@ -20,6 +21,8 @@ const checks = makeCanvas(16, 16, (context) => {
   context.fillRect(0, 0, 8, 8);
   context.fillRect(8, 8, 8, 8);
 });
+
+const flag = makeCanvas(ICON_SIZE, ICON_SIZE, (context) => drawIcon(context, 'flag'));
 
 export const WorldMap = {
   props: { active: Boolean },
@@ -75,6 +78,10 @@ export const WorldMap = {
       const isHand = event.button === 1 || (event.button === 0 && isHolding.value);
       if (!isHand && event.button !== 0) return;
       document.activeElement?.blur?.(); // a duration just typed counts from this cell on
+      if (!isHand && editor.isPlacing) {
+        editor.placeStart(cellAt(event));
+        return;
+      }
       overlay.value.setPointerCapture(event.pointerId);
       stroke = { id: event.pointerId, move: isHand ? hand(event) : pen(cellAt(event)) };
     }
@@ -109,6 +116,7 @@ export const WorldMap = {
 
     /** Only above the map, elsewhere the space bar presses buttons. */
     function onKey(event) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) editor.isPlacing = false;
       if (event.code !== 'Space') return;
       if (event.type === 'keyup') {
         if (isHolding.value) event.preventDefault();
@@ -156,10 +164,28 @@ export const WorldMap = {
         scale,
         time,
         opacityOf: (layer) =>
-          editor.isHidden(layer.id) ? 0 : (layer.opacity / 100) * (editor.fade && layer.id !== editor.layer.id ? FADED : 1),
+          editor.isHidden(layer.id) ? 0 : (layer.opacity / 100) * (isFaded(layer) ? FADED : 1),
       });
       if (wait < Infinity) timer = setTimeout(request, wait);
       drawOverlay(place, area, ratio);
+    }
+
+    /** What lies below the characters stays clear with walkability, because it decides what is blocked. */
+    function isFaded(layer) {
+      const { layers } = editor.world;
+      if (!editor.fade || layer.id === editor.layer.id) return false;
+      return !editor.isWalkability || layers.indexOf(layer) > layers.indexOf(editor.layer);
+    }
+
+    /** @param {number} opacity */
+    function drawFlag(context, place, { x, y }, opacity) {
+      const [left, top] = [place.x(x), place.y(y)];
+      const unit = Math.min(place.x(x + 1) - left, place.y(y + 1) - top) / 16;
+      context.save();
+      context.imageSmoothingEnabled = false;
+      context.globalAlpha = opacity;
+      context.drawImage(flag, left + Math.round(2 * unit), top + Math.round(unit), ICON_SIZE * unit, ICON_SIZE * unit);
+      context.restore();
     }
 
     function drawOverlay(place, [left, top, width, height], ratio) {
@@ -179,10 +205,15 @@ export const WorldMap = {
           if (at >= 0 && at <= element.height) context.fillRect(left, at, width, line);
         }
       }
+      if (editor.isWalkability) drawBlocked(context, { world, view: editor.view, scale: editor.view.zoom * ratio });
+      const { start } = editor.game;
+      if (start?.worldId === world.id) drawFlag(context, place, start, editor.isPlacing ? 0.4 : 1);
+      const isForbidden = editor.isPlacing && hover.value && !editor.canPlace(hover.value);
       if (hover.value && !isHolding.value && !isMoving.value && contains(world, hover.value)) {
         const { x, y } = hover.value;
         const box = [place.x(x), place.y(y), place.x(x + 1) - place.x(x), place.y(y + 1) - place.y(y)];
-        for (const [color, thick] of [['#262a52', 6], ['#ffc64a', 3]]) {
+        if (editor.isPlacing && !isForbidden) drawFlag(context, place, hover.value, 1);
+        for (const [color, thick] of [['#262a52', 6], [isForbidden ? '#ef7a5a' : '#ffc64a', 3]]) {
           context.strokeStyle = color;
           context.lineWidth = thick * ratio;
           context.strokeRect(...box);
@@ -197,10 +228,11 @@ export const WorldMap = {
     watch(
       () => [
         props.active, editor.world, editor.layer, editor.tilesets, editor.palette, editor.view, editor.room, editor.grid,
-        editor.fade, editor.world?.layers.map((layer) => editor.isHidden(layer.id)).join(), hover.value, isHolding.value, isMoving.value,
+        editor.fade, editor.isWalkability, editor.isPlacing, editor.game?.start, editor.world?.layers.map((layer) => editor.isHidden(layer.id)).join(), hover.value, isHolding.value, isMoving.value,
       ],
       request,
     );
+    watch(() => props.active, (isActive) => !isActive && (editor.isPlacing = false));
     onMounted(() => {
       observer.observe(space.value);
       space.value.addEventListener('wheel', onWheel, { passive: false });

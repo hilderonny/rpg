@@ -14,4 +14,5 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
+| Testlauf | `isTest` | Testen, Testlauf | Playing the working copy from the editor |
 | Startpunkt | `start` | Startpunkt, Fahne | World and cell where game and test run begin |

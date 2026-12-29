@@ -1,0 +1,41 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame } from '../../app/domain/game.js';
+import { middleOf, setStart, startOf } from '../../app/domain/start.js';
+import { addWorld, createWorld, paintBlocked } from '../../app/domain/world.js';
+
+/** Worlds 'a' (5 x 3) and 'b' (4 x 4) */
+function twoWorlds() {
+  const world = (id, width, height) => {
+    let count = 0;
+    return createWorld({ name: id, width, height, cellWidth: 16, cellHeight: 16 }, () => (count++ ? `${id}${count}` : id));
+  };
+  return addWorld(addWorld(createGame('Test', () => 'g'), world('a', 5, 3)), world('b', 4, 4));
+}
+
+test('the flag stands on free cells only, and there is one', () => {
+  const game = paintBlocked(twoWorlds(), 'a', [{ x: 1, y: 1 }], true);
+  assert.equal(setStart(game, 'a', { x: 1, y: 1 }), game);
+  assert.equal(setStart(game, 'a', { x: 5, y: 0 }), game);
+  assert.equal(setStart(game, 'gone', { x: 0, y: 0 }), game);
+  const marked = setStart(setStart(game, 'a', { x: 2, y: 1 }), 'b', { x: 3, y: 0 });
+  assert.deepEqual(marked.start, { worldId: 'b', x: 3, y: 0 });
+  assert.equal(setStart(marked, 'b', { x: 3, y: 0 }), marked);
+});
+
+test('without a flag the free cell nearest to the middle counts', () => {
+  const [world] = twoWorlds().worlds;
+  assert.deepEqual(middleOf(world), { x: 2, y: 1 });
+  const blocked = (cells) => paintBlocked(twoWorlds(), 'a', cells, true).worlds[0];
+  assert.deepEqual(middleOf(blocked([{ x: 2, y: 0 }, { x: 2, y: 2 }])), { x: 1, y: 1 });
+  assert.deepEqual(middleOf({ ...world, blocked: world.blocked.map(() => 1) }), { x: 2, y: 1 });
+});
+
+test('the beginning: flag, else the wanted world, else the first', () => {
+  const game = twoWorlds();
+  const where = (found) => found && [found.world.id, found.x, found.y];
+  assert.deepEqual(where(startOf(game, 'b')), ['b', 1, 1]);
+  assert.deepEqual(where(startOf(game, 'gone')), ['a', 2, 1]);
+  assert.deepEqual(where(startOf(setStart(game, 'a', { x: 0, y: 0 }), 'b')), ['a', 0, 0]);
+  assert.equal(startOf(createGame('Leer', () => 'g')), null);
+});

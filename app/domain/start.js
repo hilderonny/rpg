@@ -1,0 +1,44 @@
+// Where a game begins: at the flag, else near the middle of a world.
+import { contains } from './paint.js';
+
+/** @typedef {import('./game.js').Game} Game */
+/** @typedef {import('./game.js').World} World */
+/** @typedef {import('./paint.js').Point} Point */
+
+/** Only free cells take the flag. @param {Game} game @param {string} worldId @param {Point} cell */
+export function canStartAt(game, worldId, cell) {
+  const world = game.worlds.find((entry) => entry.id === worldId);
+  return Boolean(world && contains(world, cell) && !world.blocked[cell.y * world.width + cell.x]);
+}
+
+/** @param {Game} game @param {string} worldId @param {Point} cell @returns {Game} the same one if nothing changes */
+export function setStart(game, worldId, { x, y }) {
+  const { start } = game;
+  if (!canStartAt(game, worldId, { x, y }) || (start?.worldId === worldId && start.x === x && start.y === y)) return game;
+  return { ...game, start: { worldId, x, y } };
+}
+
+/** The free cell nearest to the middle; the middle itself if all are blocked. @param {World} world @returns {Point} */
+export function middleOf({ width, height, blocked }) {
+  let best = { x: Math.floor((width - 1) / 2), y: Math.floor((height - 1) / 2) };
+  let least = Infinity;
+  blocked.forEach((isBlocked, at) => {
+    if (isBlocked) return;
+    const [x, y] = [at % width, Math.floor(at / width)];
+    const distance = (x - (width - 1) / 2) ** 2 + (y - (height - 1) / 2) ** 2;
+    if (distance < least) [best, least] = [{ x, y }, distance];
+  });
+  return best;
+}
+
+/**
+ * @param {Game} game
+ * @param {string} [worldId] world to begin in without a flag, else the first one
+ * @returns {{ world: World } & Point | null} null without a world
+ */
+export function startOf({ worlds, start }, worldId) {
+  const marked = start && worlds.find((world) => world.id === start.worldId);
+  if (marked) return { world: marked, x: start.x, y: start.y };
+  const world = worlds.find((entry) => entry.id === worldId) ?? worlds[0];
+  return world ? { world, ...middleOf(world) } : null;
+}

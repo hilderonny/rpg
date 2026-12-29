@@ -231,6 +231,13 @@ p { margin: 0; }
 .brush .tile { flex: none; box-shadow: 0 0 0 3px var(--ink); }
 .duration .field { width: 72px; margin: 3px; text-align: right; }
 
+/* "tall" without the strip of tiles */
+.world-editor.tall { grid-template: "tilesets bench side" minmax(0, 1fr) / 226px minmax(0, 1fr) 290px; }
+.start-note { margin: 6px 0 10px; }
+.walk-brush { gap: 12px; width: 100%; margin: 6px 0 0; padding: 7px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.mark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; background: #b7dcf4; box-shadow: 0 0 0 2px var(--ink); }
+.mark.blocked { background: #eda497; }
+
 /* Dialogs of the editors */
 .question { margin-top: 20px; }
 .choices { display: flex; gap: 16px; margin: 12px 4px 0; }
@@ -280,6 +287,23 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
   appearance: none; width: 22px; height: 34px; background: var(--gold); box-shadow: inset 0 0 0 3px var(--ink), inset 0 -7px 0 var(--gold-deep);
 }
 .slider::-moz-range-thumb { width: 22px; height: 34px; border: 3px solid var(--ink); border-radius: 0; background: var(--gold); }
+
+/* Game: test run and playing */
+.game {
+  position: fixed; z-index: 1; inset: 0; overflow: hidden; background: var(--ink); touch-action: none; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.game > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.game-head { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); }
+.game-back { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
+.pad {
+  position: absolute; left: max(26px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
+  display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px); touch-action: none; cursor: pointer;
+}
+.pad b { display: grid; place-items: center; background: #f4f8ffd0; box-shadow: 0 0 0 3px var(--ink); font: 700 26px/1 Text, system-ui, sans-serif; }
+.pad b.on { background: var(--gold); color: var(--gold-ink); }
+@media (orientation: portrait) { .pad { bottom: max(44px, env(safe-area-inset-bottom)); } }
+@media (max-width: 1100px) { .game-head .keys { display: none; } }
 
 @media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {

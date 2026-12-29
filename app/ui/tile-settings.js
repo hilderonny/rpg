@@ -1,11 +1,12 @@
-// Right side: what the pen paints, and its animation.
+// Right side: what the pen paints, its animation, and the start point.
 import { computed } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_DURATION, MIN_DURATION } from '../domain/game.js';
 import { RpgButton, TilePicture } from './base.js';
+import { PixelIcon } from './icons.js';
 import { useWorldEditor } from './world-state.js';
 
 export const TileSettings = {
-  components: { RpgButton, TilePicture },
+  components: { PixelIcon, RpgButton, TilePicture },
   setup() {
     const editor = useWorldEditor();
     const steps = computed(() => editor.tileset.tiles.slice(editor.tileIndex, editor.tileIndex + editor.brush.count));
@@ -51,6 +52,12 @@ export const TileSettings = {
       <section v-else-if="editor.tileset">
         <h3>Leer</h3>
         <p class="brush">Der Stift leert Felder auf der gewählten Ebene.</p>
+      </section>
+      <section>
+        <h3>Startpunkt</h3>
+        <p class="muted start-note">{{ editor.isPlacing ? 'Klicke auf ein freies Feld. Esc bricht ab.' : 'Hier beginnen Spiel und Testlauf.' }}</p>
+        <RpgButton :gold="editor.isPlacing" :aria-pressed="editor.isPlacing" @click="editor.isPlacing = !editor.isPlacing">
+          <PixelIcon name="flag"/>Fahne setzen</RpgButton>
       </section>
     </aside>`,
 };

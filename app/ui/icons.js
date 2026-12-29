@@ -1,7 +1,7 @@
 // Icons of the interface on a grid of 12 by 12 (own work, 0BSD).
 import { onMounted, ref, watchEffect } from '../vendor/vue.esm-browser.prod.js';
 
-const SIZE = 12;
+export const ICON_SIZE = 12;
 const COLORS = { '#': '#262a52', '+': '#ffc64a', o: '#ef7a5a', x: '#e9edf7' };
 const ACTIVE_INK = '#3a2408';
 
@@ -119,6 +119,62 @@ const ICONS = {
     '....###.....',
     '............',
   ],
+  play: [
+    '............',
+    '..##........',
+    '..####......',
+    '..######....',
+    '..########..',
+    '..#########.',
+    '..#########.',
+    '..########..',
+    '..######....',
+    '..####......',
+    '..##........',
+    '............',
+  ],
+  flag: [
+    '..#.........',
+    '..#ooo......',
+    '..#oooooo...',
+    '..#oooooooo.',
+    '..#oooooo...',
+    '..#ooo......',
+    '..#.........',
+    '..#.........',
+    '..#.........',
+    '..#.........',
+    '.###........',
+    '............',
+  ],
+  check: [
+    '............',
+    '............',
+    '..........xx',
+    '.........xxx',
+    '........xxx.',
+    '.xx....xxx..',
+    '.xxx..xxx...',
+    '..xxxxxx....',
+    '...xxxx.....',
+    '....xx......',
+    '............',
+    '............',
+  ],
+  cross: [
+    '............',
+    '.xx......xx.',
+    '.xxx....xxx.',
+    '..xxx..xxx..',
+    '...xxxxxx...',
+    '....xxxx....',
+    '....xxxx....',
+    '...xxxxxx...',
+    '..xxx..xxx..',
+    '.xxx....xxx.',
+    '.xx......xx.',
+    '............',
+  ],
   plus: [
     '............',
     '.....##.....',
@@ -205,23 +261,23 @@ const ICONS = {
   ],
 };
 
+/** @param {CanvasRenderingContext2D} context @param {string} name @param {boolean} [active] on gold */
+export function drawIcon(context, name, active = false) {
+  context.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
+  ICONS[name].forEach((row, y) =>
+    [...row].forEach((char, x) => {
+      if (!COLORS[char]) return;
+      context.fillStyle = char === '#' && active ? ACTIVE_INK : COLORS[char];
+      context.fillRect(x, y, 1, 1);
+    }),
+  );
+}
+
 export const PixelIcon = {
   props: { name: { type: String, required: true }, active: Boolean },
   setup(props) {
     const canvas = ref(null);
-    onMounted(() =>
-      watchEffect(() => {
-        const context = canvas.value.getContext('2d');
-        context.clearRect(0, 0, SIZE, SIZE);
-        ICONS[props.name].forEach((row, y) =>
-          [...row].forEach((char, x) => {
-            if (!COLORS[char]) return;
-            context.fillStyle = char === '#' && props.active ? ACTIVE_INK : COLORS[char];
-            context.fillRect(x, y, 1, 1);
-          }),
-        );
-      }),
-    );
+    onMounted(() => watchEffect(() => drawIcon(canvas.value.getContext('2d'), props.name, props.active)));
     return { canvas };
   },
   template: `<canvas ref="canvas" class="icon" width="12" height="12" aria-hidden="true"></canvas>`,

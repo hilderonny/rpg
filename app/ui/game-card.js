@@ -1,26 +1,43 @@
-import { computed, onMounted, ref } from '../vendor/vue.esm-browser.prod.js';
+import { computed, onMounted, ref, watchEffect } from '../vendor/vue.esm-browser.prod.js';
 import { EXAMPLE_ID } from '../domain/example.js';
+import { startOf } from '../domain/start.js';
 import { MoreMenu, RpgButton } from './base.js';
+import { drawCover } from './game-scene.js';
+import { PixelIcon } from './icons.js';
 import { createCover } from './landscape.js';
 import { changeText, exportText, needsExport } from './texts.js';
 import { duplicate, exportGame, now } from './store.js';
 
 /** Card of one game. Emits: rename, delete */
 export const GameCard = {
-  components: { MoreMenu, RpgButton },
+  components: { MoreMenu, PixelIcon, RpgButton },
   props: { record: { type: Object, required: true } },
   emits: ['rename', 'delete'],
   setup(props, { emit }) {
     const cover = ref(null);
-    onMounted(() => cover.value.getContext('2d').drawImage(createCover(props.record.id), 0, 0));
+    const game = computed(() => props.record.game);
+    const start = computed(() => startOf(game.value));
+    /** The surroundings of the start; without a world a landscape. */
+    onMounted(() =>
+      watchEffect(() => {
+        if (start.value) {
+          drawCover(cover.value, game.value, start.value);
+          return;
+        }
+        const picture = createCover(props.record.id);
+        Object.assign(cover.value, { width: picture.width, height: picture.height });
+        cover.value.getContext('2d').drawImage(picture, 0, 0);
+      }),
+    );
     return {
       cover,
-      exportGame,
+      hasWorld: computed(() => start.value !== null),
       untouched: computed(() => props.record.id === EXAMPLE_ID && props.record.modifiedAt === 0),
       changed: computed(() => changeText(props.record.modifiedAt, now.value)),
       exported: computed(() => exportText(props.record.exportedAt, now.value)),
       remind: computed(() => needsExport(props.record, now.value)),
       entries: [
+        ['Exportieren', () => exportGame(props.record.id)],
         ['Umbenennen', () => emit('rename')],
         ['Duplizieren', () => duplicate(props.record)],
         ['Löschen', () => emit('delete')],
@@ -32,10 +49,11 @@ export const GameCard = {
       <canvas ref="cover" class="cover" width="88" height="48" aria-hidden="true"></canvas>
       <h2>{{ record.game.name }}</h2>
       <p v-if="untouched" class="muted">Mitgeliefert, zum Abwandeln</p>
-      <p v-else class="muted">{{ changed }} · <span :class="{ remind }">{{ exported }}</span></p>
+      <p v-else class="muted">{{ changed }} · <span :class="{ remind }">{{ exported }}</span><template v-if="!hasWorld"> · Noch ohne Welt</template></p>
       <div class="row">
-        <a class="button gold" :href="'#/spiel/' + encodeURIComponent(record.id)">Bearbeiten</a>
-        <RpgButton @click="exportGame(record.id)">Exportieren</RpgButton>
+        <a v-if="hasWorld" class="button gold" :href="'#/spielen/' + encodeURIComponent(record.id)"><PixelIcon name="play" active/>Spielen</a>
+        <RpgButton v-else gold disabled title="Zum Spielen braucht es eine Welt"><PixelIcon name="play" active/>Spielen</RpgButton>
+        <a class="button" :href="'#/spiel/' + encodeURIComponent(record.id)">Bearbeiten</a>
         <span class="space"></span>
         <MoreMenu up :entries="entries" :label="'Mehr zu ' + record.game.name"/>
       </div>

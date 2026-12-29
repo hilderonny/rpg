@@ -1,6 +1,6 @@
 import { computed, reactive } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_TILE_SIZE } from '../domain/game.js';
-import { countLostCells } from '../domain/world.js';
+import { countLostCells, losesStart } from '../domain/world.js';
 import { RpgButton, RpgDialog } from './base.js';
 import { countText } from './texts.js';
 
@@ -59,9 +59,9 @@ const SIDES = [['Oben', 'top'], ['Unten', 'bottom'], ['Links', 'left'], ['Rechts
 /** Adds or removes cells at each side. Emits: close, done(sides) */
 export const SizeDialog = {
   components: { RpgButton, RpgDialog },
-  props: { world: { type: Object, required: true } },
+  props: { world: { type: Object, required: true }, game: { type: Object, required: true } },
   emits: ['close', 'done'],
-  setup({ world }, { emit }) {
+  setup({ world, game }, { emit }) {
     const sides = reactive({ left: 0, top: 0, right: 0, bottom: 0 });
     const width = computed(() => world.width + sides.left + sides.right);
     const height = computed(() => world.height + sides.top + sides.bottom);
@@ -71,13 +71,14 @@ export const SizeDialog = {
         [width.value, height.value].every((side) => isWithin(side, 1, MAX_WORLD_SIZE)),
     );
     const lost = computed(() => (isValid.value ? countLostCells(world, sides) : 0));
+    const isFlagLost = computed(() => isValid.value && losesStart(game, world.id, sides));
     const note = computed(() => {
       if (!isValid.value) return `Möglich sind 1 × 1 bis ${MAX_WORLD_SIZE} × ${MAX_WORLD_SIZE} Felder.`;
       return `Neue Größe: ${width.value} × ${height.value} Felder`;
     });
     const isSame = computed(() => Object.values(sides).every((side) => side === 0));
     const submit = () => isValid.value && (isSame.value ? emit('close') : emit('done', { ...sides }));
-    return { sides, isValid, lost, note, submit, SIDES, countText, MAX_WORLD_SIZE };
+    return { sides, isValid, lost, isFlagLost, note, submit, SIDES, countText, MAX_WORLD_SIZE };
   },
   template: `
     <RpgDialog title="Größe ändern" @close="$emit('close')">
@@ -89,6 +90,7 @@ export const SizeDialog = {
         </div>
         <p class="size-note" role="status">{{ note }}</p>
         <p v-if="lost" class="size-note alarm" role="status">{{ countText(lost, 'bemaltes Feld geht', 'bemalte Felder gehen') }} dabei verloren.</p>
+        <p v-if="isFlagLost" class="size-note alarm" role="status">Die Fahne geht dabei verloren.</p>
       </form>
       <template #buttons>
         <RpgButton @click="$emit('close')">Abbrechen</RpgButton>

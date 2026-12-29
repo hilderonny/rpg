@@ -1,10 +1,11 @@
 // State of the world editor and everything that changes it. Mechanisms: docs/architecture/world-editor.md
-import { computed, inject, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
+import { computed, inject, reactive, ref, shallowRef, toRef } from '../vendor/vue.esm-browser.prod.js';
 import { limitView, zoomAt } from '../domain/camera.js';
 import { DEFAULT_DURATION, MAX_COUNT } from '../domain/game.js';
+import { canStartAt, setStart } from '../domain/start.js';
 import {
-  addLayer, addWorld, createWorld, duplicateWorld, editLayer, moveLayer, paintCells, removeLayer, removeWorld,
-  renameWorld, resizeWorld,
+  addLayer, addWorld, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
+  removeWorld, renameWorld, resizeWorld,
 } from '../domain/world.js';
 import { newId } from './store.js';
 
@@ -30,16 +31,54 @@ export function createWorldEditor(workspace) {
   const palette = computed(() => game.value.palette);
 
   // Choice; what is not there (any more) falls back to the first entry
-  const worldId = ref('');
+  const worldId = toRef(workspace, 'worldId');
   const world = computed(() => worlds.value.find((entry) => entry.id === worldId.value) ?? worlds.value[0]);
   /** Chosen layer by world. */
   const layerIds = ref({});
   const layer = computed(() => {
     const layers = world.value?.layers ?? [];
-    return layers.find((entry) => entry.id === layerIds.value[world.value.id]) ?? layers[0];
+    const id = isWalkability.value ? world.value?.characterLayerId : layerIds.value[world.value?.id];
+    return layers.find((entry) => entry.id === id) ?? layers[0];
   });
-  /** @param {string} id */
-  const chooseLayer = (id) => (layerIds.value = { ...layerIds.value, [world.value.id]: id });
+  /** Another layer leaves the view of walkability. @param {string} id */
+  function chooseLayer(id) {
+    if (isWalkability.value && id === layer.value.id) return;
+    showWalkability(false);
+    layerIds.value = { ...layerIds.value, [world.value.id]: id };
+  }
+
+  // Walkability: a view of its own, always on the layer of the characters. Layer and fading of the tiles wait meanwhile.
+
+  const isWalkability = ref(false);
+  /** The pen blocks cells, else it frees them. */
+  const isBlocking = ref(true);
+  /** Fading of the other layers in the two views. */
+  const fades = ref({ tiles: false, walkability: true });
+  const fade = computed({
+    get: () => (isWalkability.value ? fades.value.walkability : fades.value.tiles),
+    set: (value) => (fades.value = { ...fades.value, [isWalkability.value ? 'walkability' : 'tiles']: value }),
+  });
+  /** @param {boolean} isOn */
+  function showWalkability(isOn) {
+    if (isOn === isWalkability.value) return;
+    isWalkability.value = isOn;
+    isPlacing.value = false;
+    fades.value = { ...fades.value, walkability: true };
+  }
+
+  // Start point
+
+  /** The next click sets the flag. */
+  const isPlacing = ref(false);
+  /** @param {import('../domain/paint.js').Point} cell */
+  const canPlace = (cell) => canStartAt(game.value, world.value.id, cell);
+  /** On a blocked cell nothing happens, the next click counts. @param {import('../domain/paint.js').Point} cell */
+  function placeStart(cell) {
+    if (!canPlace(cell)) return;
+    const inWorld = world.value.id;
+    change((now) => setStart(now, inWorld, cell));
+    isPlacing.value = false;
+  }
 
   // Pen
 
@@ -77,6 +116,11 @@ export function createWorldEditor(workspace) {
 
   /** @param {import('../domain/paint.js').Point[]} points cells the pointer went through */
   function paint(points) {
+    if (isWalkability.value) {
+      const [inWorld, isBlocked] = [world.value.id, isBlocking.value];
+      change((now) => paintBlocked(now, inWorld, points, isBlocked));
+      return;
+    }
     if (!fitting.value.length && tileId.value !== NOTHING) return;
     const [inWorld, onLayer, cell] = [world.value.id, layer.value.id, brush.value];
     if (isHidden(onLayer)) toggleLayer(onLayer);
@@ -94,7 +138,6 @@ export function createWorldEditor(workspace) {
     hidden.value = isHidden(id) ? hidden.value.filter((key) => key !== keyOf(id)) : [...hidden.value, keyOf(id)];
   }
   const grid = ref(true);
-  const fade = ref(false);
   /** Size of the map on the screen. */
   const room = shallowRef({ width: 0, height: 0 });
   /** By world. @type {import('vue').ShallowRef<Record<string, View>>} */
@@ -132,6 +175,7 @@ export function createWorldEditor(workspace) {
     game, worlds, tilesets, palette, world, layer, fitting, tileset, tileIndex, brush, maxCount, grid, fade, room, view,
     chooseWorld: (id) => (worldId.value = id),
     chooseLayer,
+    isWalkability, showWalkability, isBlocking, isPlacing, canPlace, placeStart,
     chooseTileset(id) {
       tilesetId.value = id;
       if (tileId.value !== NOTHING) tileId.value = '';

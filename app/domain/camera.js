@@ -21,3 +21,22 @@ export const zoomAt = (view, point, zoom) => ({
   y: view.y + point.y / view.zoom - point.y / zoom,
   zoom,
 });
+
+/** Whole-number zoom of the game; the shorter side of the screen decides. @param {Size} room in CSS pixels @param {number} cellHeight */
+export const playZoom = ({ width, height }, cellHeight) =>
+  Math.max(1, Math.floor(((Math.floor(Math.min(width, height) / 250) + 2) * 16) / cellHeight));
+
+/**
+ * View with the spot in the middle, limited to the world.
+ * @param {{ x: number, y: number }} spot in pixels of the world
+ * @param {number} zoom
+ * @param {Size} room on the screen
+ * @param {Size} size of the world in pixels
+ * @param {number} [covered] upper part of the room that lies behind something; the world stays below it
+ * @returns {View}
+ */
+export function followView(spot, zoom, { width, height }, size, covered = 0) {
+  const free = { width, height: Math.max(1, height - covered) };
+  const view = limitView({ x: spot.x - width / zoom / 2, y: spot.y - free.height / zoom / 2, zoom }, free, size);
+  return { ...view, y: view.y - covered / zoom };
+}

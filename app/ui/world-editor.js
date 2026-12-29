@@ -6,6 +6,7 @@ import { LayerList } from './layer-list.js';
 import { TileChoice } from './tile-choice.js';
 import { TileSettings } from './tile-settings.js';
 import { useWorkspace } from './workspace.js';
+import { WalkabilitySettings } from './walkability-settings.js';
 import { WorldDialog } from './world-dialogs.js';
 import { WorldList } from './world-list.js';
 import { WorldMap } from './world-map.js';
@@ -13,7 +14,7 @@ import { WORLD_EDITOR, ZOOMS, createWorldEditor } from './world-state.js';
 
 /** Emits: tilesets (the user wants to go to the tileset editor) */
 export const WorldEditor = {
-  components: { LayerList, PixelIcon, RpgButton, TileChoice, TileSettings, WorldDialog, WorldList, WorldMap },
+  components: { LayerList, PixelIcon, RpgButton, TileChoice, TileSettings, WalkabilitySettings, WorldDialog, WorldList, WorldMap },
   props: { active: Boolean },
   emits: ['tilesets'],
   setup() {
@@ -24,13 +25,16 @@ export const WorldEditor = {
     return { editor, creating, hasTiles, ZOOMS };
   },
   template: `
-    <div v-if="editor.world" class="editor world-editor">
+    <div v-if="editor.world" class="editor world-editor" :class="{ tall: editor.isWalkability }">
       <nav class="panel tilesets" aria-label="Welten und Ebenen">
         <WorldList/>
         <LayerList/>
       </nav>
       <section class="bench" aria-label="Welt malen">
         <div class="row bench-bar">
+          <RpgButton :gold="!editor.isWalkability" :aria-pressed="!editor.isWalkability" @click="editor.showWalkability(false)">Tiles</RpgButton>
+          <RpgButton :gold="editor.isWalkability" :aria-pressed="editor.isWalkability" title="Festlegen, wo Figuren laufen können"
+            @click="editor.showWalkability(true)">Begehbarkeit</RpgButton>
           <span class="space"></span>
           <RpgButton title="Verkleinern (Strg und Mausrad)" aria-label="Verkleinern" :disabled="editor.view.zoom === ZOOMS[0]" @click="editor.zoom(-1)">−</RpgButton>
           <output class="count zoom">{{ editor.view.zoom * 100 }} %</output>
@@ -42,8 +46,9 @@ export const WorldEditor = {
         </div>
         <WorldMap :active="active"/>
       </section>
-      <TileChoice/>
-      <TileSettings/>
+      <TileChoice v-show="!editor.isWalkability"/>
+      <WalkabilitySettings v-if="editor.isWalkability"/>
+      <TileSettings v-else/>
     </div>
     <div v-else-if="hasTiles" class="panel first">
       <h2>Wo spielt deine Geschichte?</h2>

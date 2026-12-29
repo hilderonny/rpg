@@ -1,6 +1,6 @@
 # 0050 – Details of saving and the world editor
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-28
 
 ## Context

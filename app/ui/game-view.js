@@ -1,0 +1,185 @@
+// The running game over the whole window: test run and playing. Mechanisms: docs/architecture/game-view.md
+import { onBeforeUnmount, onMounted, ref } from '../vendor/vue.esm-browser.prod.js';
+import { followView, playZoom } from '../domain/camera.js';
+import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
+import { advance, hasSetOff, placeOf, standAt } from '../domain/movement.js';
+import { RpgButton } from './base.js';
+import { drawScene } from './game-scene.js';
+import { drawBlocked } from './world-canvas.js';
+
+/** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
+const LONGEST_FRAME = 0.1;
+/** Half the side of the middle of the cross that means no direction. */
+const DEAD = 14;
+
+/** @type {Record<string, import('../domain/movement.js').Direction>} */
+const KEYS = {
+  ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
+  KeyW: 'up', KeyD: 'right', KeyS: 'down', KeyA: 'left',
+};
+/** Source of directions beside the keys. */
+const CROSS = 'cross';
+/** Cells of the cross, row by row. */
+const ARROWS = [null, ['up', '↑'], null, ['left', '←'], ['middle', ''], ['right', '→'], null, ['down', '↓'], null];
+
+/** Emits: leave. It keeps the game and start it began with. */
+export const GameView = {
+  components: { RpgButton },
+  props: { game: { type: Object, required: true }, start: { type: Object, required: true }, isTest: Boolean },
+  emits: ['leave'],
+  setup(props, { emit }) {
+    const { game, start } = props;
+    const { world } = start;
+    const canvas = ref(null);
+    const head = ref(null);
+    const showsBlocked = ref(false);
+    const usesTouch = ref(matchMedia('(pointer: coarse)').matches);
+
+    let mover = standAt(start);
+    /** Milliseconds of the game; stands still with it. */
+    let time = 0;
+
+    // Input
+
+    let controls = RELEASED;
+    /** Finger on the cross and its direction. */
+    let finger = null;
+    const steered = ref(null);
+
+    function onKey(event) {
+      if (event.key === 'Meta') letGo(); // macOS does not report keys released meanwhile
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape' && props.isTest) {
+        if (!event.repeat) emit('leave');
+        return;
+      }
+      const direction = KEYS[event.code];
+      if (!direction || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      if (finger === null) usesTouch.value = false;
+      if (!event.repeat) controls = press(controls, event.code, direction);
+    }
+    function onKeyUp(event) {
+      if (event.key === 'Meta') letGo();
+      controls = release(controls, event.code);
+    }
+    /** The cross stays as long as it is in use, also by a mouse. */
+    function onPointer(event) {
+      if (finger === null && !event.target.closest('.pad')) usesTouch.value = event.pointerType !== 'mouse';
+    }
+
+    function steer(direction) {
+      if (direction === steered.value) return;
+      controls = direction ? press(controls, CROSS, direction) : release(controls, CROSS);
+      steered.value = direction;
+    }
+    function onPadDown(event) {
+      if (finger !== null) return;
+      finger = event.pointerId;
+      event.currentTarget.setPointerCapture(finger);
+      onPadMove(event);
+    }
+    function onPadMove(event) {
+      if (event.pointerId !== finger) return;
+      const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+      steer(directionAt(event.clientX - left - width / 2, event.clientY - top - height / 2, DEAD));
+    }
+    function onPadEnd(event) {
+      if (event.pointerId !== finger) return;
+      finger = null;
+      steer(null);
+    }
+    /** Another window or app is in front: its keys are not seen here any more. */
+    function letGo() {
+      finger = null;
+      steered.value = null;
+      controls = RELEASED;
+    }
+
+    // Loop
+
+    let frame = 0;
+    /** @type {number|undefined} */
+    let last;
+    function run(now) {
+      frame = requestAnimationFrame(run);
+      const seconds = Math.min(LONGEST_FRAME, Math.max(0, now - (last ?? now)) / 1000);
+      last = now;
+      time += seconds * 1000;
+      const before = mover;
+      mover = advance(world, before, wantedOf(controls), seconds);
+      if (hasSetOff(before, mover) || !mover.step) controls = settle(controls);
+      draw();
+    }
+    function onVisibility() {
+      cancelAnimationFrame(frame);
+      last = undefined;
+      if (document.hidden) letGo();
+      else frame = requestAnimationFrame(run);
+    }
+
+    function draw() {
+      const { clientWidth, clientHeight } = canvas.value;
+      if (!clientWidth || !clientHeight) return;
+      const ratio = devicePixelRatio;
+      const room = { width: Math.round(clientWidth * ratio), height: Math.round(clientHeight * ratio) };
+      if (canvas.value.width !== room.width || canvas.value.height !== room.height) Object.assign(canvas.value, room);
+
+      const { cellWidth, cellHeight } = world;
+      const zoom = Math.max(1, Math.round(playZoom({ width: clientWidth, height: clientHeight }, cellHeight) * ratio));
+      // On whole canvas pixels, so that figure and ground do not tremble against each other
+      const whole = (value) => Math.round(value * zoom) / zoom;
+      const place = placeOf(mover);
+      const figure = { x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing };
+      const covered = head.value ? Math.min(head.value.getBoundingClientRect().bottom * ratio, room.height / 2) : 0;
+      const size = { width: world.width * cellWidth, height: world.height * cellHeight };
+      const middle = { x: figure.x + cellWidth / 2, y: figure.y + cellHeight / 2 };
+      const { x, y } = followView(middle, zoom, room, size, covered);
+      const view = { x: whole(x), y: whole(y), zoom };
+
+      const context = canvas.value.getContext('2d', { alpha: false });
+      drawScene(context, { game, world, view, figure, time });
+      if (showsBlocked.value) drawBlocked(context, { world, view, scale: zoom });
+    }
+
+    onMounted(() => {
+      addEventListener('keydown', onKey);
+      addEventListener('keyup', onKeyUp);
+      addEventListener('blur', letGo);
+      document.addEventListener('visibilitychange', onVisibility);
+      frame = requestAnimationFrame(run);
+    });
+    onBeforeUnmount(() => {
+      cancelAnimationFrame(frame);
+      removeEventListener('keydown', onKey);
+      removeEventListener('keyup', onKeyUp);
+      removeEventListener('blur', letGo);
+      document.removeEventListener('visibilitychange', onVisibility);
+    });
+
+    return {
+      canvas, head, world, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd,
+      restart: () => (mover = standAt(start)),
+    };
+  },
+  template: `
+    <main class="game" @pointerdown.capture="onPointer" @contextmenu.prevent>
+      <canvas ref="canvas" :aria-label="'Karte von ' + world.name"></canvas>
+      <header v-if="isTest" ref="head" class="panel row bar game-head">
+        <RpgButton title="Zurück zum Editor (Esc)" @click="$emit('leave')">‹ Editor</RpgButton>
+        <h2>{{ world.name }}</h2>
+        <span class="muted">Testlauf</span>
+        <span class="space"></span>
+        <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Esc: zurück</span>
+        <RpgButton :gold="showsBlocked" :aria-pressed="showsBlocked" @click="showsBlocked = !showsBlocked">Begehbarkeit zeigen</RpgButton>
+        <RpgButton title="Zurück zum Startpunkt" @click="restart">Von vorn</RpgButton>
+      </header>
+      <RpgButton v-else class="game-back" @click="$emit('leave')">‹ Spiele</RpgButton>
+      <div v-if="usesTouch" class="pad" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
+        @pointercancel="onPadEnd" @lostpointercapture="onPadEnd">
+        <template v-for="(arrow, index) in ARROWS" :key="index">
+          <b v-if="arrow" :class="{ on: arrow[0] === steered }">{{ arrow[1] }}</b><span v-else></span>
+        </template>
+      </div>
+    </main>`,
+};

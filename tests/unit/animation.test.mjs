@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tileIndexAt, tilesInTurn, untilNextStep } from '../../app/domain/animation.js';
+import { driftAt, tileIndexAt, tilesInTurn, untilNextStep } from '../../app/domain/animation.js';
 
 const cell = (count, duration = 250) => ({ tilesetId: 's', tileId: 'b', count, duration });
 
@@ -23,4 +23,10 @@ test('ids of the tiles in turn', () => {
   assert.deepEqual(tilesInTurn(cell(2), tiles), ['b', 'c']);
   assert.deepEqual(tilesInTurn(cell(9), tiles), ['b', 'c']);
   assert.deepEqual(tilesInTurn(cell(2), tiles.slice(0, 1)), []);
+});
+
+test('drift goes on in both directions and repeats after the size of the world', () => {
+  const world = { width: 10, height: 5, cellWidth: 16, cellHeight: 16 };
+  assert.deepEqual(driftAt({ driftX: 6, driftY: -8 }, world, 500), { x: 3, y: -4 });
+  assert.deepEqual(driftAt({ driftX: 100, driftY: -100 }, world, 2000), { x: 40, y: -40 });
 });

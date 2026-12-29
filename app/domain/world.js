@@ -100,17 +100,19 @@ export function resizeWorld(game, id, { left, top, right, bottom }) {
   };
 }
 
-/** Painted cells that resizing would cut off, over all layers. @param {World} world @param {Sides} sides */
+/** Cells with a tile on any layer, or blocked, that resizing would cut off. @param {World} world @param {Sides} sides */
 export function countLostCells(world, { left, top, right, bottom }) {
   const isLost = (x, y) => x < -left || y < -top || x >= world.width + right || y >= world.height + bottom;
+  const isUsed = (at) => world.blocked[at] === 1 || world.layers.some(({ cells }) => cells[at] !== null);
   let count = 0;
-  for (const { cells } of world.layers) {
-    cells.forEach((cell, at) => {
-      if (cell && isLost(at % world.width, Math.floor(at / world.width))) count++;
-    });
+  for (let at = 0; at < world.blocked.length; at++) {
+    if (isLost(at % world.width, Math.floor(at / world.width)) && isUsed(at)) count++;
   }
   return count;
 }
+
+/** Resizing would cut off the cell with the flag. @param {Game} game @param {string} id @param {Sides} sides */
+export const losesStart = (game, id, sides) => game.start !== null && resizeWorld(game, id, sides).start === null;
 
 // Layers
 
@@ -183,6 +185,25 @@ export function paintCells(game, worldId, layerId, points, cell) {
   }
   if (!isPainted) return game;
   return changeWorld(game, worldId, () => ({ ...world, layers: changeEntry(world.layers, layerId, () => ({ ...layer, cells })) }));
+}
+
+/**
+ * Closes or opens the cells on a line without gaps through all points (decision 0048).
+ * @param {Game} game
+ * @param {string} worldId
+ * @param {import('./paint.js').Point[]} points
+ * @param {boolean} isBlocked
+ * @returns {Game} the same one if nothing changes
+ */
+export function paintBlocked(game, worldId, points, isBlocked) {
+  const world = worldOf(game, worldId);
+  if (!world) return game;
+  const value = isBlocked ? 1 : 0;
+  const cells = [...linePoints(points)].filter((point) => contains(world, point)).map(({ x, y }) => y * world.width + x);
+  if (cells.every((at) => world.blocked[at] === value)) return game;
+  const blocked = world.blocked.slice();
+  for (const at of cells) blocked[at] = value;
+  return changeWorld(game, worldId, () => ({ ...world, blocked }));
 }
 
 // Tiles in worlds

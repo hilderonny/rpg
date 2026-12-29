@@ -65,8 +65,8 @@ advance(world, mover, wanted, seconds)   // pure, fixed time steps of 1/60 s
 - `docs/architecture/`: new `game-view.md`, `world-editor.md`, index. `README.md`: test run and playing on the phone. `docs/glossary.md`, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900, 820x1180, 390x844 and 844x390, matches the mockups
-- [ ] 60 frames per second in a world of 200 × 200 with five layers
-- [ ] The way PC, export, import on a phone, "Spielen" works, also offline
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900, 820x1180, 390x844 and 844x390, matches the mockups
+- [x] 60 frames per second in a world of 200 × 200 with five layers
+- [x] The way PC, export, import on a phone, "Spielen" works, also offline
+- [x] Docs and `docs/status.md` updated in the same commit

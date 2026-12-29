@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame } from '../../app/domain/game.js';
 import { addTile, addTileset, createTileset, duplicateTile, moveTile, removeTile, removeTileset } from '../../app/domain/tileset.js';
 import {
-  addLayer, addWorld, countLostCells, createWorld, duplicateWorld, editLayer, moveLayer, paintCells, removeLayer,
+  addLayer, addWorld, countLostCells, createWorld, duplicateWorld, editLayer, losesStart, moveLayer, paintBlocked, paintCells, removeLayer,
   removeWorld, renameWorld, resizeWorld, worldsWithChangedAnimation, worldsWithTile,
 } from '../../app/domain/world.js';
 
@@ -80,8 +80,22 @@ for (const [side, by, expected, at] of [
 test('resizing counts lost cells and drops a start outside', () => {
   const sides = { ...NONE, left: -2, right: 2 };
   assert.equal(countLostCells(marked().worlds[0], sides), 1);
+  assert.equal(countLostCells(paintBlocked(start(), 'w', [{ x: 0, y: 0 }, { x: 0, y: 3 }], true).worlds[0], sides), 4);
+  assert.deepEqual([losesStart(marked(), 'w', sides), losesStart(marked(), 'w', NONE), losesStart(start(), 'w', sides)], [true, false, false]);
   const game = resizeWorld(marked(), 'w', sides);
   assert.deepEqual([game.start, picture(game)], [null, '..... ..... ..... .....']);
+});
+
+test('painting blocked cells goes without gaps, ignores what lies outside and leaves the original alone', () => {
+  const game = start();
+  const closed = paintBlocked(game, 'w', [{ x: 1, y: 1 }, { x: 9, y: 1 }], true);
+  assert.equal([...closed.worlds[0].blocked].join(''), '00000011110000000000');
+  assert.ok(game.worlds[0].blocked.every((value) => value === 0));
+  assert.equal(paintBlocked(closed, 'w', [{ x: 2, y: 1 }], true), closed);
+  assert.equal(paintBlocked(closed, 'w', [{ x: -1, y: 0 }], true), closed);
+  assert.equal(paintBlocked(closed, 'gone', [{ x: 0, y: 0 }], true), closed);
+  assert.equal([...paintBlocked(closed, 'w', [{ x: 2, y: 1 }], false).worlds[0].blocked].join(''), '00000010110000000000');
+  assert.equal(closed.worlds[0].layers, game.worlds[0].layers);
 });
 
 test('exactly one layer carries the characters after every operation, and it stands still', () => {

@@ -40,7 +40,7 @@ export const WorldList = {
     <WorldDialog v-if="dialog?.kind === 'new'" @close="close" @done="(fields) => { close(); editor.newWorld(fields); }"/>
     <NameDialog v-if="dialog?.kind === 'rename'" title="Welt umbenennen" action="Übernehmen" :start="dialog.world.name"
       @close="close" @done="(name) => { editor.renameWorld(dialog.world.id, name); close(); }"/>
-    <SizeDialog v-if="dialog?.kind === 'size'" :world="dialog.world"
+    <SizeDialog v-if="dialog?.kind === 'size'" :world="dialog.world" :game="editor.game"
       @close="close" @done="(sides) => { editor.resizeWorld(dialog.world.id, sides); close(); }"/>
     <RpgDialog v-if="dialog?.kind === 'delete'" title="Welt löschen?" @close="close">
       <p>„{{ dialog.world.name }}“ wird mit allen Ebenen gelöscht. Die Tilesets bleiben.</p>
