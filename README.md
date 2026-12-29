@@ -10,7 +10,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 ![Startseite mit zwei Spielen vor einer Pixel-Landschaft](docs/images/start.png)
 
 ## Welten bauen
-**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten** und **Tilesets**.
+**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Figuren** und **Tilesets**.
 
 ![Welt-Editor mit einem Dorf, Bäumen und einem Teich](docs/images/world.png)
 
@@ -19,6 +19,14 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 - Eine Welt hat beliebig viele Ebenen. Was in der Liste oben steht, verdeckt das andere; ziehen sortiert. Auf der Ebene mit den Fußspuren laufen die Figuren.
 - Strg und Mausrad ändern die Größe der Ansicht. Verschoben wird mit dem Mausrad, der mittleren Maustaste oder mit Leertaste und Ziehen.
 - **Begehbarkeit** sperrt Felder oder gibt sie wieder frei. **Fahne setzen** bestimmt, wo das Spiel beginnt.
+
+## Figuren anlegen
+
+![Figuren-Editor mit dem Helden in vier Blickrichtungen](docs/images/characters.png)
+
+- **Neue Figur** anlegen, eine Blickrichtung anklicken und unten ein Tile wählen. Für den Anfang reicht „Nach unten“: Leere Richtungen sehen genauso aus.
+- **Animation** läuft beim Gehen, im Stehen ist das erste Tile zu sehen.
+- Die Figur mit dem Stern spielt man selbst. Weitere Figuren lassen sich schon anlegen, in Welten setzen kann man sie später.
 
 **Speichern** (Strg+S) leuchtet, sobald es Änderungen gibt. Von selbst wird nichts gespeichert; vor dem Verlassen fragt die App.
 
@@ -43,7 +51,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Welten begehen. Als Nächstes kommen eigene Figuren mit Blickrichtungen und Laufanimationen. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen und mit einer davon durch die Welten laufen. Als Nächstes kommen Objekte zum Benutzen, etwa Knöpfe und Türen. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

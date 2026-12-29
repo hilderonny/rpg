@@ -60,3 +60,17 @@ export function listText(names) {
   const quoted = names.map((name) => `„${name}“`);
   return quoted.length < 2 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} und ${quoted.at(-1)}`;
 }
+
+/** @param {{ name: string }[]} things */
+export const namesText = (things) => listText(things.map(({ name }) => name));
+
+/**
+ * What gets empty when a tile or a whole tileset is deleted; an empty text if nothing does.
+ * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number }} use looks: directions of the characters
+ */
+export function lossText({ isTile, worlds, actors, looks }) {
+  const cells = `${isTile ? 'Das Tile liegt' : 'Seine Tiles liegen'} in ${namesText(worlds)}. Die Felder dort werden leer.`;
+  const directions = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zu ${namesText(actors)}. ${
+    looks === 1 ? 'Die Richtung dort wird' : 'Die Richtungen dort werden'} leer.`;
+  return [worlds.length ? cells : '', actors.length ? directions : ''].filter(Boolean).join(' ');
+}

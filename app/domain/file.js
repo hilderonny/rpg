@@ -9,7 +9,7 @@ import { PALETTE_SIZE, isColor } from './palette.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 2;
+export const VERSION = 3;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -17,10 +17,14 @@ export const VERSION = 2;
  */
 export const MIGRATIONS = {
   1: (file) => ({ ...file, game: addWorlds(file.game) }),
+  2: (file) => ({ ...file, game: addActors(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
 export const addWorlds = ({ stamps, ...game }) => ({ ...game, worlds: [], start: null });
+
+/** Version 2 to 3, also for stored games: characters are new. @returns {any} */
+export const addActors = (game) => ({ ...game, actors: [], playerId: null });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -153,6 +157,9 @@ function readGame(game) {
   check(Array.isArray(game.palette) && game.palette.length === PALETTE_SIZE && game.palette.every(isColor));
   const tilesets = readList(game.tilesets, readTileset);
   const worlds = readList(game.worlds, (world) => readWorld(world, tilesets));
+  const characterTiles = tileIds(tilesets.filter((set) => set.usage === 'character'));
+  const actors = readList(game.actors, (actor) => readActor(actor, characterTiles));
+  check(actors.length ? actors.some((actor) => actor.id === game.playerId) : game.playerId === null);
   return {
     id: readId(game.id),
     name: readText(game.name),
@@ -160,6 +167,8 @@ function readGame(game) {
     tilesets,
     worlds,
     start: readStart(game.start, worlds),
+    actors,
+    playerId: game.playerId,
   };
 }
 
@@ -182,17 +191,35 @@ function readTileset(tileset) {
   };
 }
 
+/** Tile ids by tileset. @param {import('./game.js').Tileset[]} tilesets @returns {Map<string, Set<string>>} */
+const tileIds = (tilesets) => new Map(tilesets.map((set) => [set.id, new Set(set.tiles.map((tile) => tile.id))]));
+
+/** @param {any} cell @param {Map<string, Set<string>>} tiles that may be shown @returns {Cell} */
+function readCell({ tilesetId, tileId, count, duration }, tiles) {
+  check(tiles.get(tilesetId)?.has(tileId));
+  return {
+    tilesetId, tileId, count: readInt(count, 1, MAX_COUNT), duration: readInt(duration, MIN_DURATION, MAX_DURATION),
+  };
+}
+
+/** @returns {import('./game.js').Actor} */
+function readActor({ id, name, looks }, tiles) {
+  const readLook = (look) => (look === null ? null : readCell(look, tiles));
+  return {
+    id: readId(id),
+    name: readText(name),
+    looks: { up: readLook(looks.up), right: readLook(looks.right), down: readLook(looks.down), left: readLook(looks.left) },
+  };
+}
+
 /** @returns {import('./game.js').World} */
 function readWorld(world, tilesets) {
   const width = readInt(world.width, 1, MAX_WORLD_SIZE);
   const height = readInt(world.height, 1, MAX_WORLD_SIZE);
   const cellWidth = readInt(world.cellWidth, MIN_TILE_SIZE, MAX_TILE_SIZE);
   const cellHeight = readInt(world.cellHeight, MIN_TILE_SIZE, MAX_TILE_SIZE);
-  /** Tile ids of every tileset that fits. @type {Map<string, Set<string>>} */
-  const tiles = new Map(
-    tilesets
-      .filter((set) => set.usage === 'world' && set.tileWidth === cellWidth && set.tileHeight === cellHeight)
-      .map((set) => [set.id, new Set(set.tiles.map((tile) => tile.id))]),
+  const tiles = tileIds(
+    tilesets.filter((set) => set.usage === 'world' && set.tileWidth === cellWidth && set.tileHeight === cellHeight),
   );
   const layers = readList(world.layers, (layer) => readLayer(layer, width * height, tiles));
   const carrier = layers.find((layer) => layer.id === world.characterLayerId);
@@ -207,13 +234,7 @@ function readWorld(world, tilesets) {
 
 /** @returns {import('./game.js').Layer} */
 function readLayer(layer, size, tiles) {
-  const readCell = ({ tilesetId, tileId, count, duration }) => {
-    check(tiles.get(tilesetId)?.has(tileId));
-    return {
-      tilesetId, tileId, count: readInt(count, 1, MAX_COUNT), duration: readInt(duration, MIN_DURATION, MAX_DURATION),
-    };
-  };
-  const different = readList(layer.cells, readCell, cellKey);
+  const different = readList(layer.cells, (cell) => readCell(cell, tiles), cellKey);
   const bytes = fromBase64(readText(layer.positions));
   check(bytes.length === size * 2);
   const cells = Array.from({ length: size }, (_, at) => {

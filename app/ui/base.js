@@ -1,5 +1,7 @@
 // Basic components of the interface; their look is in styles.css.
 import { onBeforeUnmount, onMounted, ref, watchEffect } from '../vendor/vue.esm-browser.prod.js';
+import { isEmpty, trim } from '../domain/paint.js';
+import { tileImage } from '../domain/tileset.js';
 import { putPicture } from './pictures.js';
 
 export const RpgButton = {
@@ -123,6 +125,14 @@ export const TilePicture = {
   template: `<canvas ref="canvas" class="tile" :width="width" :height="height"
     :style="{ width: width * scale + 'px', height: height * scale + 'px' }"></canvas>`,
 };
+
+const SIGN = 32;
+/** A painted tile without its empty border, as a small picture for a list: props of TilePicture, null if it is empty. */
+export function signOfTile(tile, tileset) {
+  if (isEmpty(tile)) return null;
+  const picture = trim(tileImage(tile, tileset));
+  return { ...picture, scale: scaleToFit(picture.width, picture.height, SIGN, SIGN) };
+}
 
 /** Largest scale at which a picture fits into a box; whole numbers from 1 on. */
 export function scaleToFit(width, height, boxWidth, boxHeight) {

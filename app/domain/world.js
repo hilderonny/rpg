@@ -1,5 +1,5 @@
 // Worlds, their layers and cells. Every function returns a new game; cells are never modified, only replaced.
-import { tilesInTurn } from './animation.js';
+import { altersAnimation, showsTile } from './animation.js';
 import { MAX_WORLD_SIZE, cleanName, copyName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
 import { contains, linePoints } from './paint.js';
@@ -227,10 +227,6 @@ export function emptyCells(worlds, tilesetId, tileId) {
   );
 }
 
-/** @returns {(cell: Cell) => boolean} */
-const showsTile = (tilesetId, tileId) => (cell) =>
-  cell.tilesetId === tilesetId && (tileId === undefined || cell.tileId === tileId);
-
 /**
  * Worlds with an animation that shows other tiles after a change of the tileset.
  * @param {Game} before
@@ -239,17 +235,6 @@ const showsTile = (tilesetId, tileId) => (cell) =>
  * @returns {World[]}
  */
 export function worldsWithChangedAnimation(before, after, tilesetId) {
-  const [old, now] = [before, after].map((game) => game.tilesets.find((tileset) => tileset.id === tilesetId)?.tiles ?? []);
-  /** @type {Map<Cell, boolean>} */
-  const known = new Map();
-  return before.worlds.filter((world) =>
-    hasCell(world, (cell) => {
-      if (cell.tilesetId !== tilesetId || cell.count === 1) return false;
-      if (!known.has(cell)) {
-        const shown = tilesInTurn(cell, now);
-        known.set(cell, shown.length > 0 && shown.join() !== tilesInTurn(cell, old).join());
-      }
-      return /** @type {boolean} */ (known.get(cell));
-    }),
-  );
+  const isAltered = altersAnimation(before, after, tilesetId);
+  return before.worlds.filter((world) => hasCell(world, isAltered));
 }

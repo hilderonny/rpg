@@ -4,7 +4,7 @@
 
 | Folder | Content | May import |
 |---|---|---|
-| `app/domain/` | pure logic: game, painting, tilesets, worlds, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
+| `app/domain/` | pure logic: game, painting, tilesets, worlds, characters, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
 | `app/art/` | pictures drawn by code as palette slots | `domain/`, `art/` |
 | `app/storage/` | IndexedDB, download and file picker | `domain/` |
 | `app/ui/` | Vue components, styles, landscape | everything |
@@ -19,11 +19,11 @@ The first two rows are tested (`tests/unit/structure.test.mjs`).
 - Windows inform each other through a `BroadcastChannel` and reload (0039). `modifiedAt` tells versions of a game apart.
 
 ## Working copy (0046)
-- `ui/workspace.js` holds the copy of the open game for both editors (`useWorkspace()`); the rules are in `domain/working-copy.js`. Editors change it only through `change(edit)`.
+- `ui/workspace.js` holds the copy of the open game for all editors (`useWorkspace()`); the rules are in `domain/working-copy.js`. Editors change it only through `change(edit)`.
 - `isChanged` compares by reference: an edit that changes nothing must return the same game.
 - `leave(action)` asks before an action that needs a stored game. `ui/leaving.js` does the same for other addresses and for closing the page.
 - `save()` is refused if another window has stored the game since; the user then decides. Dialogs can therefore refer to deleted things: domain functions ignore those.
-- `ui/game-page.js` keeps both editors once opened and hides the inactive one, also below 1100 px. Dialogs live in `body`, so they stay visible.
+- `ui/game-page.js` keeps the editors once opened and hides the inactive ones, also below 1100 px. Dialogs live in `body`, so they stay visible.
 
 ## Interface
 - Components are template strings. Basic ones (button, dialog, name dialog, menu, tile picture) are in `ui/base.js`, colours and frames are variables in `ui/styles.css`.

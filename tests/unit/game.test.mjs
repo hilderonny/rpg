@@ -14,7 +14,7 @@ test('a new game is empty, has the palette and a clean name', () => {
   assert.equal(game.id, 'n1');
   assert.equal(game.name, 'Das Tal');
   assert.equal(game.palette.length, 64);
-  assert.deepEqual([game.tilesets, game.worlds, game.start], [[], [], null]);
+  assert.deepEqual([game.tilesets, game.worlds, game.start, game.actors, game.playerId], [[], [], null, [], null]);
 });
 
 test('renaming changes only the name and leaves the original alone', () => {

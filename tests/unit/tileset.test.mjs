@@ -53,6 +53,18 @@ test('renaming and deleting tilesets', () => {
   assert.deepEqual(removeTileset(createExample(), 'dorf-und-wald').tilesets.map((set) => set.id), ['dorfbewohner']);
 });
 
+test('deleting tiles and tilesets empties the looks that use them', () => {
+  const game = createExample();
+  const looks = ({ actors }) => actors.map((actor) => Object.keys(actor.looks).filter((direction) => actor.looks[direction]).join(' '));
+  const less = removeTile(game, 'dorfbewohner', 'held');
+  assert.deepEqual(looks(less), ['up right left', 'down']);
+  assert.equal(less.actors[1], game.actors[1]);
+  assert.deepEqual(looks(removeTile(game, 'dorfbewohner', 'held-down-2')), ['up right down left', 'down']);
+  const none = removeTileset(game, 'dorfbewohner');
+  assert.deepEqual([looks(none), none.playerId], [['', ''], 'held']);
+  assert.deepEqual(removeTileset(game, 'dorf-und-wald').actors, game.actors);
+});
+
 test('colour use is counted over all tilesets', () => {
   const game = paintTile(start(), 'n2', 'b', new Uint8Array(64).fill(5));
   assert.deepEqual([countTilesWithSlot(game, 5), countTilesWithSlot(game, 0), countTilesWithSlot(game, 63)], [1, 2, 0]);

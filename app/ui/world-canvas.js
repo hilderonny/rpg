@@ -13,21 +13,27 @@ const STILL = Object.freeze({ x: 0, y: 0 });
 /** The sheet of the last palette per tileset; a changed tileset is a new object. @type {WeakMap<Tileset, Sheet>} */
 const sheets = new WeakMap();
 
-/** @param {Tileset} tileset @param {readonly string[]} palette */
-function sheetOf(tileset, palette) {
+/** @param {Tileset} tileset @param {readonly string[]} palette @returns {Sheet} */
+export function sheetOf(tileset, palette) {
   let sheet = sheets.get(tileset);
   if (sheet?.palette !== palette) {
     const { tiles, tileWidth: width, tileHeight: height } = tileset;
     const canvas = makeCanvas(COLUMNS * width, Math.ceil(tiles.length / COLUMNS) * height, (context) =>
-      tiles.forEach(({ pixels }, index) =>
-        putPicture(context, { width, height, pixels }, palette, (index % COLUMNS) * width, Math.floor(index / COLUMNS) * height),
-      ),
+      tiles.forEach(({ pixels }, index) => {
+        const { x, y } = placeOnSheet(tileset, index);
+        putPicture(context, { width, height, pixels }, palette, x, y);
+      }),
     );
     sheet = { canvas, palette, indexes: new Map(tiles.map((tile, index) => [tile.id, index])) };
     sheets.set(tileset, sheet);
   }
   return sheet;
 }
+
+/** Where a tile lies on the sheet of its tileset. @param {Tileset} tileset @param {number} index */
+export const placeOnSheet = ({ tileWidth, tileHeight }, index) => ({
+  x: (index % COLUMNS) * tileWidth, y: Math.floor(index / COLUMNS) * tileHeight,
+});
 
 /**
  * Where columns or rows lie on the canvas: always on whole canvas pixels, so that no seams appear.
@@ -78,7 +84,7 @@ export function drawWorld(context, { world, tilesets, palette, view, scale, time
       const tileset = /** @type {Tileset} */ (tilesets.find((entry) => entry.id === cell.tilesetId));
       const { canvas, indexes } = sheetOf(tileset, palette);
       const index = tileIndexAt(cell, /** @type {number} */ (indexes.get(cell.tileId)), tileset.tiles.length, time);
-      picture = { canvas, x: (index % COLUMNS) * cellWidth, y: Math.floor(index / COLUMNS) * cellHeight };
+      picture = { canvas, ...placeOnSheet(tileset, index) };
       pictures.set(cell, picture);
       wait = Math.min(wait, untilNextStep(cell, time));
     }

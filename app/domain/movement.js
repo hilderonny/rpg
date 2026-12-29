@@ -2,24 +2,27 @@
 import { contains } from './paint.js';
 
 /** @typedef {import('./game.js').World} World */
-/** @typedef {'up'|'right'|'down'|'left'} Direction */
+/** @typedef {import('./game.js').Direction} Direction */
 /**
  * x and y stay the cell that a step leaves until it is finished. step: the cell it leads to, progress 0 to 1.
- * rest: seconds of a step that do not fill a tick yet.
- * @typedef {{ x: number, y: number, facing: Direction, step: { x: number, y: number, progress: number }|null, rest: number }} Mover
+ * rest: seconds of a step that do not fill a tick yet. walked: milliseconds spent in steps so far; it survives a stop, so that
+ * single steps alternate the feet.
+ * @typedef {{ x: number, y: number, facing: Direction, step: { x: number, y: number, progress: number }|null, rest: number, walked: number }} Mover
  */
 
 /** Seconds per cell. */
 export const STEP_TIME = 0.25;
 /** Fixed time step, so that the result does not depend on the frame rate. */
 const TICK = 1 / 60;
+/** After whole ticks, so that rounding errors do not add up. @param {number} walked */
+const afterTick = (walked) => ((Math.round((walked * 60) / 1000) + 1) * 1000) / 60;
 const PRECISION = 1e-6;
 
 /** @type {Record<Direction, import('./paint.js').Point>} */
 const WAYS = { up: { x: 0, y: -1 }, right: { x: 1, y: 0 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
 
 /** @param {import('./paint.js').Point} cell @returns {Mover} */
-export const standAt = ({ x, y }) => ({ x, y, facing: 'down', step: null, rest: 0 });
+export const standAt = ({ x, y }) => ({ x, y, facing: 'down', step: null, rest: 0, walked: 0 });
 
 /** The target lies in the world and is not blocked. @param {World} world @param {number} x @param {number} y @param {Direction} direction */
 export function canStep(world, x, y, direction) {
@@ -51,7 +54,10 @@ export function advance(world, mover, wanted, seconds) {
     rest -= TICK;
     const { x, y } = now.step;
     const progress = now.step.progress + TICK / STEP_TIME;
-    now = progress < 1 - PRECISION ? { ...now, step: { x, y, progress } } : begin(world, { ...now, x, y, step: null }, wanted);
+    const walked = afterTick(now.walked);
+    now = progress < 1 - PRECISION
+      ? { ...now, step: { x, y, progress }, walked }
+      : begin(world, { ...now, x, y, step: null, walked }, wanted);
   }
   return { ...now, rest: now.step ? Math.max(0, rest) : 0 };
 }

@@ -78,8 +78,8 @@
 - `docs/architecture/`: new `actor-editor.md` with index line, `data-model.md`, `game-view.md`, `world-editor.md` (shared components). `docs/glossary.md`: looks, player character. `README.md`. `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 1100 px width, matches the mockups; playing at 390x844 and 844x390
-- [ ] A stored game of version 2, changed by the user, opens unchanged and still shows the placeholder
-- [ ] Paint a tile, make a character of it, set it as player, test, save, export, import, play
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 1100 px width, matches the mockups; playing at 390x844 and 844x390
+- [x] A stored game of version 2, changed by the user, opens unchanged and still shows the placeholder
+- [x] Paint a tile, make a character of it, set it as player, test, save, export, import, play
+- [x] Docs and `docs/status.md` updated in the same commit

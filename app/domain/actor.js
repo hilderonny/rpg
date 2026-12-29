@@ -1,0 +1,146 @@
+// Characters, which picture they show, and where it stands. Every function on a game returns a new one, or the same if nothing changes.
+import { altersAnimation, showsTile, tileIndexAt } from './animation.js';
+import { DEFAULT_LOOK_DURATION, MAX_COUNT, cleanName, copyName } from './game.js';
+import { changeEntry } from './list.js';
+
+/** @typedef {import('./game.js').Actor} Actor */
+/** @typedef {import('./game.js').Cell} Cell */
+/** @typedef {import('./game.js').Direction} Direction */
+/** @typedef {import('./game.js').Game} Game */
+/** @typedef {import('./game.js').NewId} NewId */
+
+// As in world.js: a dialog can refer to a character that is gone; then nothing changes.
+
+/** @param {Game} game @param {string} id */
+const actorOf = (game, id) => game.actors.find((actor) => actor.id === id);
+
+// Characters
+
+/** @param {string} name @param {NewId} newId @returns {Actor} */
+export const createActor = (name, newId) => ({
+  id: newId(), name: cleanName(name), looks: { up: null, right: null, down: null, left: null },
+});
+
+/** The first one becomes the player. @param {Game} game @param {Actor} actor @returns {Game} */
+export const addActor = (game, actor) => ({
+  ...game, actors: [...game.actors, actor], playerId: game.playerId ?? actor.id,
+});
+
+/** @param {Game} game @param {string} id @param {string} name @returns {Game} */
+export const renameActor = (game, id, name) =>
+  actorOf(game, id)
+    ? { ...game, actors: changeEntry(game.actors, id, (actor) => ({ ...actor, name: cleanName(name) })) }
+    : game;
+
+/** Puts a copy right behind the original. @param {Game} game @param {string} id @param {string} copyId @returns {Game} */
+export const duplicateActor = (game, id, copyId) =>
+  actorOf(game, id)
+    ? {
+        ...game,
+        actors: game.actors.flatMap((actor) =>
+          actor.id === id ? [actor, { ...actor, id: copyId, name: copyName(actor.name) }] : [actor],
+        ),
+      }
+    : game;
+
+/** After the player the first remaining one is played. @param {Game} game @param {string} id @returns {Game} */
+export function removeActor(game, id) {
+  if (!actorOf(game, id)) return game;
+  const actors = game.actors.filter((actor) => actor.id !== id);
+  return { ...game, actors, playerId: game.playerId === id ? (actors[0]?.id ?? null) : game.playerId };
+}
+
+/** @param {Game} game @param {string} id @returns {Game} */
+export const setPlayer = (game, id) => (actorOf(game, id) && game.playerId !== id ? { ...game, playerId: id } : game);
+
+// Looks
+
+/** @param {Game} game @param {string} id @param {Direction} direction @param {Cell|null} cell @returns {Game} */
+export function setLook(game, id, direction, cell) {
+  const old = actorOf(game, id)?.looks[direction];
+  if (old === undefined || isSame(old, cell)) return game;
+  return {
+    ...game,
+    actors: changeEntry(game.actors, id, (actor) => ({ ...actor, looks: { ...actor.looks, [direction]: cell } })),
+  };
+}
+
+/** @param {Cell|null} a @param {Cell|null} b */
+const isSame = (a, b) =>
+  a === b ||
+  (a !== null && b !== null && a.tilesetId === b.tilesetId && a.tileId === b.tileId && a.count === b.count && a.duration === b.duration);
+
+/** What a direction shows: an empty one looks like "down" (decision 0052). @param {Actor} actor @param {Direction} direction */
+export const lookOf = ({ looks }, direction) =>
+  looks[direction] ?? looks.down ?? looks.up ?? looks.left ?? looks.right;
+
+/**
+ * The look after choosing a tile. Count and duration stay; an empty direction takes those of "down".
+ * @param {Actor} actor
+ * @param {Direction} direction
+ * @param {string} tilesetId
+ * @param {string} tileId
+ * @param {number} following tiles of the tileset from this one on
+ * @returns {Cell}
+ */
+export function lookFor({ looks }, direction, tilesetId, tileId, following) {
+  const { count, duration } = looks[direction] ?? looks.down ?? { count: 1, duration: DEFAULT_LOOK_DURATION };
+  return { tilesetId, tileId, count: Math.min(count, following, MAX_COUNT), duration };
+}
+
+/**
+ * Index of the tile that a character shows. A step begins with the second tile, because the first one stands.
+ * @param {Cell} look
+ * @param {number} start index of the look's tile in its tileset
+ * @param {number} length tiles in the tileset
+ * @param {number|null} walked milliseconds spent walking so far; null: it stands
+ */
+export const lookIndexAt = (look, start, length, walked) =>
+  walked === null ? start : tileIndexAt(look, start, length, walked + look.duration);
+
+/**
+ * Where the tile of a character lies, in pixels from the upper left corner of its anchor cell (decisions 0026, 0029).
+ * It is centred on its footprint and stands on the lower edge of the cell.
+ * @param {{ tileWidth: number, tileHeight: number }} tileset
+ * @param {{ cellWidth: number, cellHeight: number }} world
+ */
+export function placeOnCell({ tileWidth, tileHeight }, { cellWidth, cellHeight }) {
+  const cells = Math.max(1, Math.floor(tileWidth / cellWidth));
+  const width = cells * cellWidth;
+  const left = (1 - Math.ceil(cells / 2)) * cellWidth;
+  return { x: left + Math.floor((width - tileWidth) / 2), y: cellHeight - tileHeight, footprint: { x: left, width } };
+}
+
+// Tiles in looks
+
+/** @param {Actor} actor @param {(look: Cell) => boolean} matches */
+const looksWith = ({ looks }, matches) => Object.values(looks).filter((look) => look !== null && matches(look));
+
+/** @param {Actor[]} actors @param {string} tilesetId @param {string} [tileId] without: any tile of the tileset */
+export function actorsWithTile(actors, tilesetId, tileId) {
+  const matches = showsTile(tilesetId, tileId);
+  return actors.filter((actor) => looksWith(actor, matches).length);
+}
+
+/** Number of directions that show it. @param {Actor[]} actors @param {string} tilesetId @param {string} [tileId] */
+export function countLooks(actors, tilesetId, tileId) {
+  const matches = showsTile(tilesetId, tileId);
+  return actors.reduce((sum, actor) => sum + looksWith(actor, matches).length, 0);
+}
+
+/** Directions with the tile become empty. @param {Actor[]} actors @param {string} tilesetId @param {string} [tileId] @returns {Actor[]} */
+export function emptyLooks(actors, tilesetId, tileId) {
+  const matches = showsTile(tilesetId, tileId);
+  const clean = (/** @type {Cell|null} */ look) => (look && matches(look) ? null : look);
+  return actors.map((actor) => {
+    if (!looksWith(actor, matches).length) return actor;
+    const { up, right, down, left } = actor.looks;
+    return { ...actor, looks: { up: clean(up), right: clean(right), down: clean(down), left: clean(left) } };
+  });
+}
+
+/** Characters with an animation that shows other tiles after a change of the tileset. @param {Game} before @param {Game} after @param {string} tilesetId */
+export function actorsWithChangedAnimation(before, after, tilesetId) {
+  const isAltered = altersAnimation(before, after, tilesetId);
+  return before.actors.filter((actor) => looksWith(actor, isAltered).length);
+}

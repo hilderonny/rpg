@@ -9,7 +9,9 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
 /** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array }} World  layers bottom first; blocked: 1 = blocked, 0 = walkable */
 /** @typedef {{ worldId: string, x: number, y: number }} Start */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null }} Game  palette: 64 x '#rrggbbaa' */
+/** @typedef {'up'|'right'|'down'|'left'} Direction */
+/** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null> }} Actor  a template (decision 0020); looks show tiles of character tilesets */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
 /** @typedef {{ id: string, gameId: string }} Save  filled from M4 on */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
@@ -25,6 +27,8 @@ export const MIN_DURATION = 50;
 export const MAX_DURATION = 5000;
 /** Milliseconds per tile of an animation (decision 0031). */
 export const DEFAULT_DURATION = 250;
+/** The same for the looks of characters: two tiles per step. */
+export const DEFAULT_LOOK_DURATION = 125;
 export const MAX_DRIFT = 200;
 export const MAX_NAME_LENGTH = 60;
 
@@ -34,7 +38,10 @@ export const MAX_NAME_LENGTH = 60;
  * @returns {Game}
  */
 export function createGame(name, newId) {
-  return { id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null };
+  return {
+    id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null, actors: [],
+    playerId: null,
+  };
 }
 
 /**

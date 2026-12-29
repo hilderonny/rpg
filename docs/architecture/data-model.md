@@ -1,6 +1,6 @@
 # Data model
 
-Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`, `Start`, `Save` in `app/domain/game.js`, `GameFile` in `app/domain/file.js`, `GameRecord` in `app/storage/db.js`.
+Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`, `Start`, `Actor`, `Save` in `app/domain/game.js`, `GameFile` in `app/domain/file.js`, `GameRecord` in `app/storage/db.js`.
 
 ## Rules
 - `Tile.pixels` has width × height bytes, each a palette slot 0 to 63. Slot 0 is the empty colour (0038).
@@ -9,13 +9,14 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - A `Cell` shows a tile of a world tileset whose tile size is the cell size of the world. Cells are never modified, so equal ones may share one object.
 - A world has 1 to 200 cells per side and at least one layer, the lowest first. `characterLayerId` names one of them, which has no drift (0044).
 - `World.blocked` has one byte per cell (0048). `Game.start` lies inside its world or is null.
+- A look of an `Actor` is a `Cell` too, but of a character tileset of any tile size; null: the direction is empty (0052). `playerId` names an actor and is null exactly without actors.
 - An animation may be longer than the rest of its tileset, after deleting tiles; `domain/animation.js` shortens it when drawing.
 - Domain functions return new objects and get ids through `newId`.
 
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 2; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 3; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
@@ -25,10 +26,10 @@ Database `hilderonny-rpg`, version 2; the origin is shared with other projects.
 The example game is added when the database is created, so a deleted one stays deleted. An upgrade replaces it if it is untouched.
 
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 2, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 3, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.
 2. Raise `VERSION` and add the step to `MIGRATIONS`.
-3. Stored games in IndexedDB need the same step in `onupgradeneeded` of `storage/db.js`: share the function, as `addWorlds`.
+3. Stored games in IndexedDB need the same step in `onupgradeneeded` of `storage/db.js`: share the function, as `addActors`, and apply the steps by `oldVersion`.
 4. Add an invalid case to `breakages` in `tests/unit/file.test.mjs`.

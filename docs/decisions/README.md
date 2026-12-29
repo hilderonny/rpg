@@ -75,3 +75,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0051](0051-m2b-assumptions.md) | Details of walkability, test run and playing | accepted |
 | [0052](0052-character-looks.md) | A character has one animation per direction | accepted |
 | [0053](0053-ground-and-npcs-later.md) | Kind of ground comes with M7, placed characters with M6 | accepted |
+| [0054](0054-m3-assumptions.md) | Details of characters and their editor | assumption |

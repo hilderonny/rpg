@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  animationText, changeText, colorUseText, countText, exportText, listText, needsExport,
+  animationText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport,
 } from '../../app/ui/texts.js';
 
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -37,4 +37,12 @@ test('tileset editor', () => {
   assert.equal(colorUseText(13), '13 Tiles benutzen diese Farbe und ändern sich mit.');
   assert.equal(animationText(4), 'Vier Tiles im Wechsel, alle 250 ms');
   assert.deepEqual([['A'], ['A', 'B'], ['A', 'B', 'C']].map(listText), ['„A“', '„A“ und „B“', '„A“, „B“ und „C“']);
+});
+
+test('what gets lost with a tile or a tileset', () => {
+  const [worlds, actors] = [[{ name: 'Tal' }], [{ name: 'Held' }]];
+  assert.equal(lossText({ isTile: true, worlds: [], actors: [], looks: 0 }), '');
+  assert.equal(lossText({ isTile: true, worlds, actors: [], looks: 0 }), 'Das Tile liegt in „Tal“. Die Felder dort werden leer.');
+  assert.equal(lossText({ isTile: true, worlds: [], actors, looks: 1 }), 'Das Tile gehört zu „Held“. Die Richtung dort wird leer.');
+  assert.equal(lossText({ isTile: false, worlds: [], actors, looks: 4 }), 'Seine Tiles gehören zu „Held“. Die Richtungen dort werden leer.');
 });

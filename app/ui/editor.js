@@ -1,5 +1,6 @@
 // State of the tileset editor and everything that changes it. Mechanisms: docs/architecture/editor.md
 import { computed, inject, reactive, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
+import { actorsWithChangedAnimation, actorsWithTile, countLooks } from '../domain/actor.js';
 import { MAX_COUNT, USAGES } from '../domain/game.js';
 import { clear, clipRect, copy, mirror, paste, rotate, samePixels } from '../domain/paint.js';
 import {
@@ -8,7 +9,7 @@ import {
 } from '../domain/tileset.js';
 import { worldsWithChangedAnimation, worldsWithTile } from '../domain/world.js';
 import { newId } from './store.js';
-import { listText } from './texts.js';
+import { lossText, namesText } from './texts.js';
 
 /** @typedef {import('../domain/paint.js').Image} Image */
 /** @typedef {import('../domain/paint.js').Rect} Rect */
@@ -47,7 +48,7 @@ export function createEditor(workspace) {
   /** A stroke is being drawn; shortcuts wait. */
   const drawing = ref(false);
   const animation = ref({ startId: '', count: 1 });
-  /** Asked before a change that worlds would show. @type {import('vue').ShallowRef<Question|null>} */
+  /** Asked before a change that worlds or characters would show. @type {import('vue').ShallowRef<Question|null>} */
   const question = shallowRef(null);
 
   const palette = computed(() => trialPalette.value ?? game.value.palette);
@@ -148,15 +149,18 @@ export function createEditor(workspace) {
   // Tiles
 
   /**
-   * Asks first if worlds use what the change removes, or show an animation that it alters.
-   * @param {{ title: string, action: string, used?: string }} texts used: what worlds lose, a sentence starting with their names
+   * Asks first if worlds or characters use what the change removes, or show an animation that it alters.
+   * @param {{ title: string, action: string, used?: string }} texts used: what gets lost, see lossOf
    * @param {(game: Game) => Game} edit
    */
   function changeCarefully({ title, action, used = '' }, edit, then = () => {}) {
-    const altered = worldsWithChangedAnimation(game.value, edit(game.value), tileset.value.id);
+    const after = edit(game.value);
+    const inWorlds = worldsWithChangedAnimation(game.value, after, tileset.value.id);
+    const ofActors = actorsWithChangedAnimation(game.value, after, tileset.value.id);
     const lines = [
       used,
-      altered.length ? `Eine Animation in ${namesOf(altered)} zeigt danach andere Tiles.` : '',
+      inWorlds.length ? `Eine Animation in ${namesText(inWorlds)} zeigt danach andere Tiles.` : '',
+      ofActors.length ? `Eine Animation von ${namesText(ofActors)} zeigt danach andere Tiles.` : '',
     ].filter(Boolean);
     const go = () => {
       question.value = null;
@@ -166,7 +170,14 @@ export function createEditor(workspace) {
     if (lines.length) question.value = { title, lines, action, go };
     else go();
   }
-  const namesOf = (worlds) => listText(worlds.map((world) => world.name));
+  /** What gets empty without a tile, or without the whole tileset; an empty text if nothing does. @param {string} setId @param {string} [id] */
+  const lossOf = (setId, id) =>
+    lossText({
+      isTile: id !== undefined,
+      worlds: worldsWithTile(game.value.worlds, setId, id),
+      actors: actorsWithTile(game.value.actors, setId, id),
+      looks: countLooks(game.value.actors, setId, id),
+    });
 
   function appendTile() {
     const id = newId();
@@ -188,12 +199,11 @@ export function createEditor(workspace) {
     const { id: setId, tiles } = tileset.value;
     const { id } = tile.value;
     const next = tiles[tileIndex.value + 1] ?? tiles[tileIndex.value - 1];
-    const users = worldsWithTile(game.value.worlds, setId, id);
     changeCarefully(
       {
         title: 'Tile löschen?',
         action: 'Löschen',
-        used: users.length ? `Das Tile liegt in ${namesOf(users)}. Die Felder dort werden leer.` : '',
+        used: lossOf(setId, id),
       },
       (now) => removeTile(now, setId, id),
       () => (tileId.value = next.id),
@@ -236,8 +246,7 @@ export function createEditor(workspace) {
     rotate: () => transform(rotate),
     chooseTile: (id) => (tileId.value = id),
     appendTile, copyTile, deleteTile, sortTile, animate, chooseTileset, newTileset,
-    /** Names of the worlds that use it. @param {string} id */
-    usersOfTileset: (id) => namesOf(worldsWithTile(game.value.worlds, id)),
+    lossOf,
     deleteTileset: (id) => change((now) => removeTileset(now, id)),
     renameTileset: (id, name) => change((now) => renameTileset(now, id, name)),
     changeColor: (color) => change((now) => setColor(now, slot.value, color)),

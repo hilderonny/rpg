@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, duplicateActor, lookFor, lookIndexAt,
+  lookOf, placeOnCell, removeActor, renameActor, setLook, setPlayer,
+} from '../../app/domain/actor.js';
+import { createExample } from '../../app/domain/example.js';
+import { createGame } from '../../app/domain/game.js';
+import { duplicateTile, moveTile, removeTile } from '../../app/domain/tileset.js';
+
+const look = (tileId, count = 1, duration = 125) => ({ tilesetId: 's', tileId, count, duration });
+/** Game with characters of these ids. */
+const gameWith = (...ids) => ids.reduce((game, id) => addActor(game, createActor(id, () => id)), createGame('Test', () => 'g'));
+const names = (game) => game.actors.map((actor) => actor.name).join(', ');
+
+test('the first character is the player, also after the player is deleted', () => {
+  const game = gameWith('a', 'b', 'c');
+  assert.deepEqual([game.playerId, setPlayer(game, 'b').playerId], ['a', 'b']);
+  assert.equal(removeActor(game, 'a').playerId, 'b');
+  assert.equal(removeActor(game, 'b').playerId, 'a');
+  assert.equal(removeActor(setPlayer(game, 'c'), 'c').playerId, 'a');
+  assert.equal(removeActor(gameWith('a'), 'a').playerId, null);
+});
+
+test('renaming and duplicating', () => {
+  const game = gameWith('a', 'b');
+  assert.equal(names(renameActor(game, 'a', '  Held ')), 'Held, b');
+  const twice = duplicateActor(setLook(game, 'a', 'down', look('t')), 'a', 'x');
+  assert.equal(names(twice), 'a, a (Kopie), b');
+  assert.deepEqual([twice.actors[1].looks.down.tileId, twice.playerId], ['t', 'a']);
+});
+
+test('what changes nothing returns the same game', () => {
+  const game = setLook(gameWith('a'), 'a', 'down', look('t'));
+  assert.equal(setPlayer(game, 'a'), game);
+  assert.equal(setLook(game, 'a', 'down', look('t')), game);
+  assert.equal(setLook(game, 'a', 'up', null), game);
+  for (const edit of [
+    (now) => setPlayer(now, 'gone'), (now) => setLook(now, 'gone', 'up', null), (now) => removeActor(now, 'gone'),
+    (now) => renameActor(now, 'gone', 'x'), (now) => duplicateActor(now, 'gone', 'x'),
+  ]) assert.equal(edit(game), game);
+});
+
+test('an empty direction looks like "down", else like the first one set', () => {
+  const actorWith = (looks) => ({ id: 'a', name: 'a', looks: { up: null, right: null, down: null, left: null, ...looks } });
+  const shown = (looks) => ['up', 'right', 'down', 'left'].map((direction) => lookOf(actorWith(looks), direction)?.tileId ?? '-').join('');
+  assert.equal(shown({ down: look('d') }), 'dddd');
+  assert.equal(shown({ down: look('d'), up: look('u') }), 'uddd');
+  assert.equal(shown({ up: look('u') }), 'uuuu');
+  assert.equal(shown({ left: look('l'), right: look('r') }), 'lrll');
+  assert.equal(shown({}), '----');
+});
+
+test('a new tile keeps count and duration, an empty direction takes those of "down"', () => {
+  const { actors: [empty] } = gameWith('a');
+  assert.deepEqual(lookFor(empty, 'up', 's', 't', 9), look('t', 1, 125));
+  const actor = { ...empty, looks: { ...empty.looks, down: look('d', 4, 200), left: look('l', 2, 90) } };
+  assert.deepEqual(lookFor(actor, 'up', 's', 't', 9), look('t', 4, 200));
+  assert.deepEqual(lookFor(actor, 'left', 's', 't', 9), look('t', 2, 90));
+  assert.deepEqual(lookFor(actor, 'down', 's', 't', 3), look('t', 3, 200), 'no more than the tiles that follow');
+});
+
+test('standing shows the first tile, a step begins with the second one, single steps alternate', () => {
+  const at = (cell, ...times) => times.map((walked) => lookIndexAt(cell, 5, 20, walked));
+  assert.deepEqual(at(look('t', 4), null, 0, 124, 125, 249), [5, 6, 6, 7, 7]);
+  assert.deepEqual(at(look('t', 4), 250, 375, 500), [8, 5, 6], 'second step with the other foot');
+  assert.deepEqual(at(look('t', 1), null, 0, 125, 1000), [5, 5, 5, 5]);
+  assert.deepEqual([null, 0, 125].map((walked) => lookIndexAt(look('t', 4), 18, 20, walked)), [18, 19, 18], 'end of the tileset');
+});
+
+test('a character stands centred on its footprint, the anchor is the left one of two middle cells', () => {
+  const cell = { cellWidth: 16, cellHeight: 16 };
+  const place = (tileWidth, tileHeight = 32) => {
+    const { x, y, footprint } = placeOnCell({ tileWidth, tileHeight }, cell);
+    return [x, y, footprint.x, footprint.width];
+  };
+  assert.deepEqual(place(8, 8), [4, 8, 0, 16]);
+  assert.deepEqual(place(16), [0, -16, 0, 16]);
+  assert.deepEqual(place(24), [-4, -16, 0, 16]);
+  assert.deepEqual(place(32), [0, -16, 0, 32]);
+  assert.deepEqual(place(48, 48), [-16, -32, -16, 48]);
+  assert.deepEqual(place(64, 64), [-16, -48, -16, 64]);
+});
+
+test('characters that use a tile, or show an altered animation', () => {
+  const game = createExample();
+  const set = 'dorfbewohner';
+  const ids = (actors) => actors.map((actor) => actor.id);
+  assert.deepEqual(ids(actorsWithTile(game.actors, set, 'dorfaelteste')), ['dorfaelteste']);
+  assert.deepEqual(ids(actorsWithTile(game.actors, set)), ['held', 'dorfaelteste']);
+  assert.deepEqual(actorsWithTile(game.actors, set, 'held-down-2'), []);
+  assert.deepEqual([countLooks(game.actors, set), countLooks(game.actors, set, 'held')], [5, 1]);
+  const altered = (after) => ids(actorsWithChangedAnimation(game, after, set));
+  assert.deepEqual(altered(removeTile(game, set, 'held-down-2')), ['held']);
+  assert.deepEqual(altered(moveTile(game, set, 'dorfaelteste', 0)), []);
+  assert.deepEqual(altered(duplicateTile(game, set, 'dorfaelteste', 'x')), []);
+});

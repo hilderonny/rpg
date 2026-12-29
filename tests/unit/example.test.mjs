@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
 import { path, pathEdges } from '../../app/art/world.js';
+import { tilesInTurn } from '../../app/domain/animation.js';
 import { canStep } from '../../app/domain/movement.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 
@@ -22,6 +23,14 @@ test('the example game has both usages and a world to walk on', () => {
   assert.ok(world.layers[0].cells.every((cell) => cell));
   assert.equal(world.blocked[game.start.y * world.width + game.start.x], 0);
   assert.ok(world.blocked.includes(1));
+});
+
+test('the characters show existing tiles, the hero four per direction', () => {
+  const { tiles } = game.tilesets[1];
+  const shown = (actor) => Object.values(actor.looks).map((look) => (look ? tilesInTurn(look, tiles).length : 0));
+  assert.deepEqual(game.actors.map((actor) => [actor.name, shown(actor)]), [['Held', [4, 4, 4, 4]], ['Dorfälteste', [0, 0, 1, 0]]]);
+  assert.equal(game.playerId, game.actors[0].id);
+  assert.deepEqual([tiles.length, tiles[0].id, tiles.at(-1).id], [17, 'held', 'dorfaelteste']);
 });
 
 test('no tile of the example game is empty', () => {

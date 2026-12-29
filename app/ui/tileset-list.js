@@ -1,13 +1,16 @@
 // Left side: all tilesets of the game, sorted by usage.
 import { computed, shallowRef } from '../vendor/vue.esm-browser.prod.js';
-import { isEmpty, trim } from '../domain/paint.js';
-import { tileImage } from '../domain/tileset.js';
-import { MoreMenu, NameDialog, RpgButton, RpgDialog, TilePicture, scaleToFit } from './base.js';
+import { isEmpty } from '../domain/paint.js';
+import { MoreMenu, NameDialog, RpgButton, RpgDialog, TilePicture, signOfTile } from './base.js';
 import { useEditor } from './editor.js';
 import { PixelIcon } from './icons.js';
 import { TilesetDialog, USAGE_NAMES } from './tileset-dialog.js';
 
-const SIZE = 32;
+/** The first painted tile. */
+function signOf(tileset) {
+  const tile = tileset.tiles.find((entry) => !isEmpty(entry));
+  return tile ? signOfTile(tile, tileset) : null;
+}
 
 export const TilesetList = {
   components: { MoreMenu, NameDialog, PixelIcon, RpgButton, RpgDialog, TilePicture, TilesetDialog },
@@ -31,8 +34,8 @@ export const TilesetList = {
       ['Umbenennen', () => (dialog.value = { kind: 'rename', tileset })],
       ['Löschen', () => (dialog.value = { kind: 'delete', tileset })],
     ];
-    const users = computed(() => editor.usersOfTileset(dialog.value.tileset.id));
-    return { editor, dialog, close, groups, menuOf, users };
+    const loss = computed(() => editor.lossOf(dialog.value.tileset.id));
+    return { editor, dialog, close, groups, menuOf, loss };
   },
   template: `
     <nav class="panel tilesets" aria-label="Tilesets">
@@ -55,18 +58,10 @@ export const TilesetList = {
     <NameDialog v-if="dialog?.kind === 'rename'" title="Tileset umbenennen" action="Übernehmen" :start="dialog.tileset.name"
       @close="close" @done="(name) => { editor.renameTileset(dialog.tileset.id, name); close(); }"/>
     <RpgDialog v-if="dialog?.kind === 'delete'" title="Tileset löschen?" @close="close">
-      <p>„{{ dialog.tileset.name }}“ wird mit allen Tiles gelöscht.<template v-if="users"> Seine Tiles liegen in {{ users }}. Die Felder dort werden leer.</template></p>
+      <p>„{{ dialog.tileset.name }}“ wird mit allen Tiles gelöscht. {{ loss }}</p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>
         <RpgButton gold @click="editor.deleteTileset(dialog.tileset.id); close()">Löschen</RpgButton>
       </template>
     </RpgDialog>`,
 };
-
-/** The first painted tile without its empty border. */
-function signOf(tileset) {
-  const tile = tileset.tiles.find((entry) => !isEmpty(entry));
-  if (!tile) return null;
-  const picture = trim(tileImage(tile, tileset));
-  return { ...picture, scale: scaleToFit(picture.width, picture.height, SIZE, SIZE) };
-}

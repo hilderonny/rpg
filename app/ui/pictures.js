@@ -3,7 +3,7 @@ import {
   fire as fireArt, flowers, grass, path, pathEdges, stone, tree as treeArt, water as waterArt,
 } from '../art/world.js';
 import { paint } from '../art/picture.js';
-import { elder as elderArt, hero as heroArt } from '../art/characters.js';
+import { elder as elderArt, hero as heroArt, heroLooks } from '../art/characters.js';
 import { DEFAULT_PALETTE, toRgba } from '../domain/palette.js';
 
 /** @typedef {import('../art/picture.js').Picture} Picture */
@@ -59,6 +59,10 @@ export const water = waterArt.map((step) => toCanvas(step));
 export const tree = toCanvas(treeArt);
 export const hero = toCanvas(heroArt);
 export const elder = toCanvas(elderArt);
+/** Stands in for a player without pictures. */
+export const placeholder = {
+  up: toCanvas(heroLooks.up[0]), right: toCanvas(heroLooks.right[0]), down: hero, left: toCanvas(heroLooks.left[0]),
+};
 
 /** Pictures for the choice of the usage of a tileset. */
 export const worldSign = toCanvas(
@@ -70,6 +74,22 @@ export const characterSign = toCanvas(
     pen.draw(elderArt, 18, 1);
   }),
 );
+
+/** Cell of the stage where the character stands. */
+export const STAGE = Object.freeze({ x: 24 * 16, y: 12 * 16, cellWidth: 16, cellHeight: 16 });
+
+/** Meadow with a path, large enough for any window. */
+export const createStage = () =>
+  toCanvas(
+    paint(48 * 16, 24 * 16, (pen) => {
+      for (let y = 0; y < 24; y++) {
+        for (let x = 0; x < 48; x++) {
+          const meadow = (x * 7 + y * 5) % 11 === 3 ? flowers : grass[(x * 3 + y * 7) % 3];
+          pen.draw(y === 12 ? pathEdges[0] : y === 13 ? pathEdges[1] : meadow, x * 16, y * 16);
+        }
+      }
+    }),
+  );
 
 /** Meadow with a path, a tree and two characters; the middle is free for the tile to preview. */
 export const createScene = () =>

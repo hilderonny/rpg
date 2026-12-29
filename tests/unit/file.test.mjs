@@ -37,9 +37,16 @@ test('the largest world survives, with many different cells', () => {
 
 test('a file of version 1 opens without stamps', () => {
   const file = JSON.parse(encodeGame(content()));
-  const { worlds, start, ...game } = file.game;
+  const { worlds, start, actors, playerId, ...game } = file.game;
   const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null });
+});
+
+test('a file of version 2 opens without characters, its worlds stay', () => {
+  const file = JSON.parse(encodeGame(content()));
+  const { actors, playerId, ...game } = file.game;
+  const old = { ...file, version: 2, game };
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), actors: [], playerId: null });
 });
 
 test('something else is not a game file', () => {
@@ -102,6 +109,17 @@ const breakages = {
   'blocked is neither 0 nor 1': (file) => (file.game.worlds[0].blocked = btoa('\x02'.repeat(28 * 26))),
   'start missing': (file) => delete file.game.start,
   'start outside': (file) => (file.game.start.x = 28),
+  'characters missing': (file) => delete file.game.actors,
+  'duplicate character': (file) => file.game.actors.push(file.game.actors[0]),
+  'character without a name': (file) => (file.game.actors[0].name = ''),
+  'unknown player': (file) => (file.game.playerId = 'other'),
+  'player missing': (file) => (file.game.playerId = null),
+  'player without characters': (file) => (file.game.actors = []),
+  'direction missing': (file) => delete file.game.actors[0].looks.up,
+  'look with a tile of a world tileset': (file) =>
+    Object.assign(file.game.actors[0].looks.up, { tilesetId: 'dorf-und-wald', tileId: 'dorf-1' }),
+  'look with unknown tile': (file) => (file.game.actors[0].looks.down.tileId = 'other'),
+  'look too fast': (file) => (file.game.actors[0].looks.down.duration = 49),
   'start in unknown world': (file) => (file.game.start.worldId = 'other'),
 };
 for (const [name, damage] of Object.entries(breakages)) {

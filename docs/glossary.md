@@ -10,6 +10,8 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Welt | `World` | Welt | One map of tiles; connected by portals |
 | Feld | `Cell` | Feld | One grid position in a world; in a layer: its tile and animation |
 | Figur | `Actor` | Figur | Player character or NPC |
+| Spielfigur | `playerId` | Spielfigur, Stern | The character that the user plays |
+| Blickrichtung | `looks`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
 | Ereignis | `GameEvent` | Ereignis | Trigger, condition, action |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |

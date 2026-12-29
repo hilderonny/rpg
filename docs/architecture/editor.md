@@ -11,7 +11,7 @@
 
 ## Changes
 - Every change goes to the working copy through `change(edit)` of the workspace (`overview.md`).
-- `changeCarefully` asks first if worlds use a tile that is deleted, or show an animation that the change alters.
+- `changeCarefully` asks first if worlds or characters use a tile that is deleted, or show an animation that the change alters.
 - A stroke paints on a copy of the image in `paint-area.js` and becomes one change on release. `drawing` blocks shortcuts meanwhile.
 
 ## Selection

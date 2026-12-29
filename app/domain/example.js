@@ -1,10 +1,10 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
-import { elder, hero } from '../art/characters.js';
+import { elder, heroLooks } from '../art/characters.js';
 import { cut, paint } from '../art/picture.js';
 import {
   cliff, cloud, door, fire, flowers, grass, path, pathEdges, planks, roof, stone, tree, water,
 } from '../art/world.js';
-import { DEFAULT_DURATION } from './game.js';
+import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT } from './palette.js';
 
 /** @typedef {import('../art/picture.js').Picture} Picture */
@@ -14,12 +14,26 @@ export const EXAMPLE_ID = 'beispielspiel';
 const SIZE = 16;
 
 const TILESET_ID = 'dorf-und-wald';
+const CHARACTERS_ID = 'dorfbewohner';
 const WORLD_ID = 'quellental';
 const WIDTH = 28;
 const HEIGHT = 26;
 /** Upper left corners. */
 const TREES = [[10, 2], [20, 3], [13, 4], [20, 11], [0, 4], [2, 15], [8, 17], [13, 14], [20, 19]];
 const CLOUDS = [[1, 1], [14, 4], [19, 12], [5, 13], [12, 20]];
+
+/** @typedef {import('./game.js').Direction} Direction */
+
+/** Order of the hero's tiles. @type {Direction[]} */
+const HERO_ORDER = ['down', 'up', 'right', 'left'];
+/** The first tile keeps the id it had when there was only one. @param {Direction} direction @param {number} index */
+const heroTile = (direction, index) => (direction === 'down' && index === 0 ? 'held' : `held-${direction}-${index + 1}`);
+const ELDER_TILE = 'dorfaelteste';
+
+/** @param {string} tileId @param {number} count @returns {import('./game.js').Cell} */
+const lookAt = (tileId, count) => ({ tilesetId: CHARACTERS_ID, tileId, count, duration: DEFAULT_LOOK_DURATION });
+/** @param {Direction} direction */
+const walking = (direction) => lookAt(heroTile(direction, 0), heroLooks[direction].length);
 
 /** @returns {import('./game.js').Game} */
 export function createExample() {
@@ -40,19 +54,26 @@ export function createExample() {
     tilesets: [
       { id: TILESET_ID, name: 'Dorf und Wald', usage: 'world', tileWidth: SIZE, tileHeight: SIZE, tiles },
       {
-        id: 'dorfbewohner',
+        id: CHARACTERS_ID,
         name: 'Dorfbewohner',
         usage: 'character',
         tileWidth: SIZE,
         tileHeight: 2 * SIZE,
         tiles: [
-          { id: 'held', pixels: standing(hero).pixels },
-          { id: 'dorfaelteste', pixels: standing(elder).pixels },
+          ...HERO_ORDER.flatMap((direction) =>
+            heroLooks[direction].map((picture, index) => ({ id: heroTile(direction, index), pixels: standing(picture).pixels })),
+          ),
+          { id: ELDER_TILE, pixels: standing(elder).pixels },
         ],
       },
     ],
     worlds: [createValley(idOf, treeParts, cloudParts)],
     start: { worldId: WORLD_ID, x: 6, y: 8 },
+    actors: [
+      { id: 'held', name: 'Held', looks: { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') } },
+      { id: 'dorfaelteste', name: 'Dorfälteste', looks: { up: null, right: null, down: lookAt(ELDER_TILE, 1), left: null } },
+    ],
+    playerId: 'held',
   };
 }
 
@@ -138,8 +159,8 @@ function createValley(idOf, treeParts, cloudParts) {
   };
 }
 
-/** Places a figure at the bottom centre of a character tile. @param {Picture} figure */
+/** Places a figure at the bottom centre of a character tile, one row above the edge, so that its shadow shows. @param {Picture} figure */
 const standing = (figure) =>
   paint(SIZE, 2 * SIZE, (pen) =>
-    pen.draw(figure, Math.ceil((SIZE - figure.width) / 2), 2 * SIZE - figure.height),
+    pen.draw(figure, Math.ceil((SIZE - figure.width) / 2), 2 * SIZE - 1 - figure.height),
   );

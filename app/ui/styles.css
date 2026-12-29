@@ -238,6 +238,26 @@ p { margin: 0; }
 .mark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; background: #b7dcf4; box-shadow: 0 0 0 2px var(--ink); }
 .mark.blocked { background: #eda497; }
 
+/* Character editor */
+.cross { flex: 1; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 0; margin: 4px; }
+.look {
+  display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 0; padding: 0 8px; border: 0; background: var(--panel);
+  color: inherit; box-shadow: var(--frame-wide); font: inherit; text-align: left; cursor: pointer; overflow: hidden;
+}
+.look:not(.on):hover { background: #fff7e0; }
+.look.on { background: var(--gold); color: var(--gold-ink); }
+.look.on .muted { color: #7a5518; }
+.look.up { grid-area: 1 / 2; }
+.look.left { grid-area: 2 / 1; }
+.look.right { grid-area: 2 / 3; }
+.look.down { grid-area: 3 / 2; }
+.look .tile { flex: none; box-shadow: 0 0 0 3px var(--ink); }
+.none { flex: none; display: grid; place-items: center; outline: 3px dashed var(--line); outline-offset: -3px; }
+.look-text { min-width: 0; }
+.look-text b { display: block; margin-bottom: 4px; font: 400 25px/1.05 Pixel, sans-serif; letter-spacing: .4px; }
+.stage { grid-area: 2 / 2; width: 100%; height: 100%; box-shadow: var(--frame-wide); }
+.icon.small { flex: none; width: 20px; height: 20px; }
+
 /* Dialogs of the editors */
 .question { margin-top: 20px; }
 .choices { display: flex; gap: 16px; margin: 12px 4px 0; }

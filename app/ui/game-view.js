@@ -130,7 +130,10 @@ export const GameView = {
       // On whole canvas pixels, so that figure and ground do not tremble against each other
       const whole = (value) => Math.round(value * zoom) / zoom;
       const place = placeOf(mover);
-      const figure = { x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing };
+      const figure = {
+        x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing,
+        walked: mover.step ? mover.walked : null,
+      };
       const covered = head.value ? Math.min(head.value.getBoundingClientRect().bottom * ratio, room.height / 2) : 0;
       const size = { width: world.width * cellWidth, height: world.height * cellHeight };
       const middle = { x: figure.x + cellWidth / 2, y: figure.y + cellHeight / 2 };

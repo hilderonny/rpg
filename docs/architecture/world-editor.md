@@ -9,7 +9,7 @@
 | `ui/world-canvas.js` | `drawWorld`, `drawBlocked`: draw the visible cells, for editor and game |
 | `ui/world-state.js` | state and all actions; components get it with `useWorldEditor()` |
 | `ui/world-map.js` | pointer, wheel, space bar, grid and frame |
-| `ui/world-editor.js` | layout; one component per panel beside it |
+| `ui/world-editor.js` | layout; one component per panel beside it; `tile-strip.js` and `cell-settings.js` are shared with the character editor |
 
 ## State
 - Not stored: chosen world, layer and tile, hidden layers, view per world, fading, animation settings of the pen. A choice that no longer exists falls back to the first entry.

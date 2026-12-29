@@ -1,4 +1,5 @@
 // Tilesets, tiles and palette of a game. Every function returns a new game.
+import { emptyLooks } from './actor.js';
 import { cleanName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
 import { createImage } from './paint.js';
@@ -47,11 +48,12 @@ export const renameTileset = (game, id, name) => ({
   tilesets: changeEntry(game.tilesets, id, (tileset) => ({ ...tileset, name: cleanName(name) })),
 });
 
-/** Cells with its tiles become empty. @param {Game} game @param {string} id @returns {Game} */
+/** Cells and looks with its tiles become empty. @param {Game} game @param {string} id @returns {Game} */
 export const removeTileset = (game, id) => ({
   ...game,
   tilesets: game.tilesets.filter((tileset) => tileset.id !== id),
   worlds: emptyCells(game.worlds, id),
+  actors: emptyLooks(game.actors, id),
 });
 
 // Tiles
@@ -68,13 +70,14 @@ export const duplicateTile = (game, tilesetId, tileId, copyId) =>
     tiles.flatMap((tile) => (tile.id === tileId ? [tile, { id: copyId, pixels: tile.pixels }] : [tile])),
   );
 
-/** Cells with the tile become empty. The last tile stays. @param {Game} game @param {string} tilesetId @param {string} tileId @returns {Game} */
+/** Cells and looks with the tile become empty. The last tile stays. @param {Game} game @param {string} tilesetId @param {string} tileId @returns {Game} */
 export const removeTile = (game, tilesetId, tileId) =>
   tilesetOf(game, tilesetId)?.tiles.length === 1
     ? game
     : {
         ...changeTiles(game, tilesetId, (tiles) => tiles.filter((tile) => tile.id !== tileId)),
         worlds: emptyCells(game.worlds, tilesetId, tileId),
+        actors: emptyLooks(game.actors, tilesetId, tileId),
       };
 
 /** @param {Game} game @param {string} tilesetId @param {string} tileId @param {number} gap see moveEntry @returns {Game} */

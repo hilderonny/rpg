@@ -172,7 +172,7 @@ export function createWorldEditor(workspace) {
   }
 
   return reactive({
-    game, worlds, tilesets, palette, world, layer, fitting, tileset, tileIndex, brush, maxCount, grid, fade, room, view,
+    game, worlds, tilesets, palette, world, layer, fitting, tileset, tileIndex, brush, grid, fade, room, view,
     chooseWorld: (id) => (worldId.value = id),
     chooseLayer,
     isWalkability, showWalkability, isBlocking, isPlacing, canPlace, placeStart,
