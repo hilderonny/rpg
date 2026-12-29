@@ -72,4 +72,6 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0048](0048-cells-free-or-blocked.md) | Cells are walkable or blocked, cliffs are events | accepted |
 | [0049](0049-world-editor-pen-only.md) | The world editor has only the pen | accepted |
 | [0050](0050-m2a-assumptions.md) | Details of saving and the world editor | accepted |
-| [0051](0051-m2b-assumptions.md) | Details of walkability, test run and playing | assumption |
+| [0051](0051-m2b-assumptions.md) | Details of walkability, test run and playing | accepted |
+| [0052](0052-character-looks.md) | A character has one animation per direction | accepted |
+| [0053](0053-ground-and-npcs-later.md) | Kind of ground comes with M7, placed characters with M6 | accepted |

@@ -1,6 +1,6 @@
 # 0051 – Details of walkability, test run and playing
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-29
 
 ## Context

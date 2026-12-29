@@ -36,7 +36,7 @@ Editieren und Spielen sind getrennt:
 - (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Laufanimationen von Figuren folgen demselben Prinzip.
 - Jedes Feld ist anfangs begehbar und lässt sich sperren. Klippen sind keine Begehbarkeit, sondern ein Ereignis: Wer ein Klippenfeld betritt, wird um eine festgelegte Anzahl Felder in eine festgelegte Richtung bewegt.
 - Beim Anlegen einer Welt gibt man Breite und Höhe direkt ein, vorbelegt mit 40 × 30 Feldern. Die Feldgröße steht danach fest; zur Auswahl stehen Tilesets mit derselben Tile-Größe.
-- Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit den Figuren (Stufe 3).
+- Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit der Ausrüstung (Stufe 7).
 - Portale zwischen Welten.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Objekte, Baumwipfel, Wolken. Je Ebene: Name, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
@@ -50,7 +50,9 @@ Editieren und Spielen sind getrennt:
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
 - Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte (bei gerader Breite links der Mitte). Welche übrigen Felder andere Figuren blockieren, ist je Figur einstellbar. Hindernisse prüfen sie nicht, eine große Figur kann also in Wände ragen.
-- Definierbare Bewegungsarten wie laufen, springen und schwimmen.
+- Je Blickrichtung ein Tile und eine Tile-Anzahl wie bei Feldern: Beim Gehen läuft die Animation, im Stehen ist das erste Tile zu sehen. Eine leere Richtung sieht aus wie „nach unten“.
+- Eine Figur je Spiel ist die Spielfigur.
+- Definierbare Bewegungsarten: laufen ab Stufe 3, springen und schwimmen mit der Ausrüstung (Stufe 7).
 - Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
 - Man kann mit NPCs interagieren.
 - Interaktionsmöglichkeiten und Dialoge werden im Editor bearbeitet.
@@ -114,11 +116,11 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 | 0 | – | Grundgerüst: Datenmodell, lokale Speicherung, Export und Import |
 | 1 | Tilesets malen, mehrere je nach Verwendung | |
 | 2 | Welt editieren: Tiles platzieren, Eigenschaften, animierte Tiles | Testlauf mit einfacher Platzhalterfigur, auch auf dem Smartphone |
-| 3 | Charakter: Tiles für Blickrichtungen und Bewegungsanimationen | |
+| 3 | Charakter: Tiles für Blickrichtungen und Bewegungsanimationen | Mehrere Figuren anlegen, eine davon spielen |
 | 4 | Interaktionen mit Objekten, zum Beispiel Knöpfe und Türen | Ereignissystem und erster Spielstand; einfache Texte wie Schilder |
 | 5 | Portale zwischen Welten | Portal ist eine Aktion im Ereignissystem |
-| 6 | NPC-Verhalten und ereignisbasierte Dialoge | |
-| 7 | Inventar, Ausrüstung | |
+| 6 | NPC-Verhalten und ereignisbasierte Dialoge | Figuren in Welten setzen |
+| 7 | Inventar, Ausrüstung | Untergrundart, schwimmen, springen |
 | 8 | Spielerlevels, Erfolge | |
 
 Danach, Reihenfolge offen: Quests, Tageszeiten, eigenes Oberflächen-Design je Spiel, einfache KI für Figuren.
