@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M3 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. World and icons come from M2. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.i{width:24px;height:24px}.i.s{width:20px;height:20px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" 236px / 226px minmax(0,1fr) 290px}
+.sign canvas{margin:auto}
+.cross{flex:1;display:grid;grid-template:repeat(3,minmax(0,1fr)) / repeat(3,minmax(0,1fr));gap:18px;margin:4px}
+.look{display:flex;align-items:center;justify-content:center;gap:16px;background:var(--panel);box-shadow:var(--frame-wide)}
+.look.on{background:var(--gold);color:var(--gold-ink)}
+.look.on .muted{color:#7a5518}
+.look .pic{flex:none;background:var(--empty);box-shadow:0 0 0 3px var(--ink)}
+.look .none{display:grid;place-items:center;width:64px;height:128px;outline:3px dashed var(--line);outline-offset:-3px}
+.look h3{margin-bottom:4px}
+.stage{position:relative;overflow:hidden;box-shadow:var(--frame-wide)}
+.stage canvas{position:absolute}
+.fact{display:flex;align-items:center;justify-content:space-between;margin:8px 3px}
+.map canvas{position:absolute}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from '../M2-mockups/scene.js';
+import { hero, elder } from './figures.js';
+import { createApp } from '../../app/vendor/vue.esm-browser.prod.js';
+import { PixelIcon } from '../../app/ui/icons.js';
+import { makeCanvas } from '../../app/ui/pictures.js';
+// The flag marks the start point, so the player character gets a star
+Z.ICONS.star = ['.....##.....', '.....##.....', '....#++#....', '....#++#....', '#####++#####', '.#++++++++#.', '..#++++++#..', '...#++++#...', '..#++++++#..', '..#++##++#..', '.#+##..##+#.', '.##......##.'];
+const { S } = Z, scr = location.hash.slice(1) || 'figuren', isNew = scr === 'neu';
+const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
+const mine = (name) => `<canvas width="12" height="12" class="i s" data-i="${name}"></canvas>`;
+const pictures = { elder, blank: makeCanvas(16, 32, () => {}) };
+for (const [way, list] of Object.entries(hero)) list.forEach((x, n) => (pictures[way + n] = x));
+const pic = (name, k, cls = '') => `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
+const figure = (name, sign, on, player) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign" style="height:40px;overflow:hidden;align-items:end"><canvas data-p="${sign}" data-k="2" style="margin-top:-24px"></canvas></span><span class="entry-name">${name}</span>${player ? mine('star') : ''}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const NAMES = { up: 'Nach oben', left: 'Nach links', right: 'Nach rechts', down: 'Nach unten' };
+const AREAS = { up: '1/2', left: '2/1', right: '2/3', down: '3/2' };
+const look = (way) => {
+  const on = way === 'down';
+  const body = isNew
+    ? on ? [pic('elder', 4, 'pic'), '1 Tile'] : ['<span class="none muted">Leer</span>', 'wie unten']
+    : [pic(way + (on ? 1 : 0), 4, 'pic'), '4 Tiles'];
+  return `<div class="look ${on ? 'on' : ''}" style="grid-area:${AREAS[way]}">${body[0]}<span><h3>${NAMES[way]}</h3><span class="muted">${body[1]}</span></span></div>`;
+};
+const strip = [...Object.keys(NAMES).sort((a, b) => ['down', 'up', 'right', 'left'].indexOf(a) - ['down', 'up', 'right', 'left'].indexOf(b)).flatMap((way) => [0, 1, 2, 3].map((n) => way + n)), 'elder'];
+const chosen = isNew ? 'elder' : 'down0';
+const steps = isNew ? ['elder'] : [0, 1, 2, 3].map((n) => 'down' + n);
+const editor = () => `<main class="desk fixed"><header class="panel row bar"><span class="button">‹ Spiele</span><h2>Beispielspiel</h2><span class="tabs">${button('Welten')}${button('Figuren', 1)}${button('Tilesets')}</span><span class="space"></span>${button('Speichern', 1)}${button('Exportieren')}${button(mine('play') + 'Testen')}</header>
+ <div class="editor-room"><div class="editor"><nav class="panel tilesets"><h3>Figuren</h3>${figure('Held', 'down0', !isNew, 1)}${figure('Dorfälteste', 'elder', isNew)}<span class="button"><PixelIcon name="plus"/>Neue Figur</span><p class="muted" style="margin:18px 4px 0">Die Figur mit dem Stern spielst du selbst.</p></nav>
+ <section class="bench"><div class="cross">${Object.keys(NAMES).map(look).join('')}<div class="stage" id="stage" style="grid-area:2/2"></div></div></section>
+ <section class="panel strip"><div class="row strip-head">${button('Dorfbewohner', 1)}<span class="space"></span><span class="muted">17 Tiles, 16 × 32</span></div><div class="tiles">${strip.map((n) => `<span class="tile-button ${n === chosen ? 'step chosen' : steps.includes(n) ? 'step' : ''}">${pic(n, 2, 'tile')}</span>`).join('')}</div></section>
+ <aside class="panel side"><div><h3>Nach unten</h3><div class="row" style="margin:12px 3px 0;gap:16px"><span style="box-shadow:0 0 0 3px var(--ink)">${pic(chosen, 2.5, 'tile')}</span><span>Dorfbewohner<br><span class="muted">Tile ${isNew ? 17 : 1} von 17</span></span></div></div>
+ <div><div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">${steps.length}</b>${button('+')}</div><div class="steps">${steps.map((n) => pic(n, 2.6, 'tile')).join('')}</div>${isNew ? '' : '<div class="fact"><span>Ein Bild dauert</span><span class="row" style="gap:6px"><span class="field" style="width:64px;margin:3px;text-align:right">125</span>ms</span></div>'}<p class="muted">${isNew ? 'Ab 2 wechselt sich das Tile beim Gehen mit seinen Nachfolgern ab.' : 'Läuft beim Gehen. Im Stehen ist das erste Tile zu sehen.'}</p></div>
+ <div><h3>Spielfigur</h3><p class="muted" style="margin:6px 0 10px">${isNew ? 'Zurzeit spielst du „Held“.' : 'Diese Figur spielst du selbst.'}</p>${isNew ? button(mine('star') + 'Als Spielfigur') : ''}</div></aside></div></div></main>`;
+const html = scr === 'testlauf'
+  ? `<main style="position:absolute;inset:0"><div id="map" style="position:absolute;inset:0"></div><header class="panel row bar" style="position:absolute;left:20px;right:20px;top:18px">${button('‹ Editor')}<h2>Quellental</h2><span class="muted">Testlauf</span><span class="space"></span><span class="muted">Pfeiltasten oder WASD: laufen &nbsp; Esc: zurück</span>${button('Begehbarkeit zeigen')}${button('Von vorn')}</header></main>`
+  : editor();
+createApp({ template: html }).component('PixelIcon', PixelIcon).mount('#a');
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
+all('[data-p]', (e) => { const p = pictures[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+/** World with one figure in a cell, camera at cx, cy in world pixels */
+function map(place, k, cx, cy, who, x, y) {
+  const canvas = makeCanvas(place.clientWidth, place.clientHeight, (g) => {
+    g.imageSmoothingEnabled = false; g.scale(k, k); g.translate(-cx, -cy);
+    g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
+    g.fillStyle = '#10122a40'; g.fillRect(x * S + 2, y * S + 14, 12, 2);
+    g.drawImage(who, x * S, y * S - S);
+    g.drawImage(Z.tops, 0, 0); g.globalAlpha = .5; g.drawImage(Z.clouds, 0, 0);
+  });
+  canvas.style.cssText = 'left:0;top:0'; place.prepend(canvas);
+}
+if (scr === 'testlauf') map(document.getElementById('map'), 5, 40, 58, hero.left[1], 11.5, 9);
+else { const stage = document.getElementById('stage'), k = 4; map(stage, k, 12.5 * S - stage.clientWidth / k / 2, 9.7 * S - stage.clientHeight / k / 2, isNew ? elder : hero.down[1], 12, 9); }
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
