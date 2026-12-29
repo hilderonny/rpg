@@ -71,15 +71,15 @@ test('standing shows the first tile, a step begins with the second one, single s
 test('a character stands centred on its footprint, the anchor is the left one of two middle cells', () => {
   const cell = { cellWidth: 16, cellHeight: 16 };
   const place = (tileWidth, tileHeight = 32) => {
-    const { x, y, footprint } = placeOnCell({ tileWidth, tileHeight }, cell);
-    return [x, y, footprint.x, footprint.width];
+    const { x, y } = placeOnCell({ tileWidth, tileHeight }, cell);
+    return [x, y];
   };
-  assert.deepEqual(place(8, 8), [4, 8, 0, 16]);
-  assert.deepEqual(place(16), [0, -16, 0, 16]);
-  assert.deepEqual(place(24), [-4, -16, 0, 16]);
-  assert.deepEqual(place(32), [0, -16, 0, 32]);
-  assert.deepEqual(place(48, 48), [-16, -32, -16, 48]);
-  assert.deepEqual(place(64, 64), [-16, -48, -16, 64]);
+  assert.deepEqual(place(8, 8), [4, 8]);
+  assert.deepEqual(place(16), [0, -16]);
+  assert.deepEqual(place(24), [-4, -16]);
+  assert.deepEqual(place(32), [0, -16]);
+  assert.deepEqual(place(48, 48), [-16, -32]);
+  assert.deepEqual(place(64, 64), [-16, -48]);
 });
 
 test('characters that use a tile, or show an altered animation', () => {

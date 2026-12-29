@@ -2,6 +2,7 @@
 
 - **Status:** assumption
 - **Date:** 2026-12-29
+- **Note:** there is no automatic shadow any more, see 0055.
 
 ## Context
 The plan M3 left these details open.

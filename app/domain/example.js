@@ -159,7 +159,7 @@ function createValley(idOf, treeParts, cloudParts) {
   };
 }
 
-/** Places a figure at the bottom centre of a character tile, one row above the edge, so that its shadow shows. @param {Picture} figure */
+/** Places a figure at the bottom centre of a character tile, one row above the edge (decision 0054). @param {Picture} figure */
 const standing = (figure) =>
   paint(SIZE, 2 * SIZE, (pen) =>
     pen.draw(figure, Math.ceil((SIZE - figure.width) / 2), 2 * SIZE - 1 - figure.height),

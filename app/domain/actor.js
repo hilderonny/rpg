@@ -108,7 +108,7 @@ export function placeOnCell({ tileWidth, tileHeight }, { cellWidth, cellHeight }
   const cells = Math.max(1, Math.floor(tileWidth / cellWidth));
   const width = cells * cellWidth;
   const left = (1 - Math.ceil(cells / 2)) * cellWidth;
-  return { x: left + Math.floor((width - tileWidth) / 2), y: cellHeight - tileHeight, footprint: { x: left, width } };
+  return { x: left + Math.floor((width - tileWidth) / 2), y: cellHeight - tileHeight };
 }
 
 // Tiles in looks

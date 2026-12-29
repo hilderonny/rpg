@@ -11,19 +11,12 @@ import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 
 /** Around the world and behind empty cells. */
 const DESK = '#262a52';
-const SHADOW = '#10122a40';
 
 /**
  * x, y: upper left corner of the anchor cell in pixels of the world. walked: milliseconds spent walking, null while standing.
  * @typedef {{ x: number, y: number, facing: import('../domain/game.js').Direction, walked: number|null }} Figure
  */
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
-
-/** Shadow on the ground, below a footprint. @param {CanvasRenderingContext2D} context @param {number} left @param {number} bottom @param {number} width @param {number} unit canvas pixels per pixel */
-function drawShadow(context, left, bottom, width, unit) {
-  context.fillStyle = SHADOW;
-  context.fillRect(left + 2 * unit, bottom - 2 * unit, (width - 4) * unit, 2 * unit);
-}
 
 /** For a player without pictures. The feet stand in the cell, the head may reach above it. @param {CanvasRenderingContext2D} context @param {CellSize} cell @param {View} view @param {Figure} figure */
 function drawPlaceholder(context, { cellWidth, cellHeight }, { x, y, zoom }, figure) {
@@ -32,7 +25,6 @@ function drawPlaceholder(context, { cellWidth, cellHeight }, { x, y, zoom }, fig
   const unit = size * zoom;
   const left = Math.round((figure.x + Math.floor((cellWidth - 16 * size) / 2) - x) * zoom);
   const bottom = Math.round((figure.y + cellHeight - y) * zoom);
-  drawShadow(context, left, bottom, 16, unit);
   context.imageSmoothingEnabled = false;
   context.drawImage(
     picture, left + Math.ceil((16 - picture.width) / 2) * unit, bottom - (picture.height + 1) * unit,
@@ -41,7 +33,7 @@ function drawPlaceholder(context, { cellWidth, cellHeight }, { x, y, zoom }, fig
 }
 
 /**
- * A character with its shadow; its pixels are as large as those of the world.
+ * A character; its pixels are as large as those of the world.
  * @param {CanvasRenderingContext2D} context
  * @param {Pick<Game, 'tilesets'|'palette'>} game
  * @param {import('../domain/game.js').Actor|undefined} actor without one, or without any look, the placeholder is drawn
@@ -60,11 +52,10 @@ export function drawActor(context, { tilesets, palette }, actor, cell, view, fig
   const { canvas, indexes } = sheetOf(tileset, palette);
   const index = lookIndexAt(look, /** @type {number} */ (indexes.get(look.tileId)), tiles.length, figure.walked);
   const source = placeOnSheet(tileset, index);
-  const { x, y, footprint } = placeOnCell(tileset, cell);
+  const { x, y } = placeOnCell(tileset, cell);
   const { zoom } = view;
   const left = Math.round((figure.x - view.x) * zoom);
   const top = Math.round((figure.y - view.y) * zoom);
-  drawShadow(context, left + footprint.x * zoom, top + cell.cellHeight * zoom, footprint.width, zoom);
   context.imageSmoothingEnabled = false;
   context.drawImage(
     canvas, source.x, source.y, tileWidth, tileHeight, left + x * zoom, top + y * zoom, tileWidth * zoom, tileHeight * zoom,
