@@ -1,6 +1,6 @@
 # 0054 – Details of characters and their editor
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-29
 - **Note:** there is no automatic shadow any more, see 0055.
 

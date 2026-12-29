@@ -1,0 +1,138 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M4 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. World, icons and hero come from M2 and M3. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.i{width:24px;height:24px}.i.s{width:20px;height:20px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" var(--strip,190px) / 226px minmax(0,1fr) 290px}
+.states{display:flex;gap:18px;margin:4px 4px 20px}
+.state{display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;background:var(--panel);box-shadow:var(--frame-wide)}
+.state.on{background:var(--gold);color:var(--gold-ink)}.state.on .muted{color:#7a5518}
+.state canvas{box-shadow:0 0 0 3px var(--ink);background:var(--empty)}
+.none{width:64px;height:64px}
+.events{flex:1;margin:0 4px 4px;padding:18px 20px}
+.event{margin:14px 0 18px;padding:12px 14px 14px;background:var(--panel-deep)}
+.when{gap:12px}
+.do{gap:12px;margin:10px 0 0 26px}
+.do>b{width:128px}
+.pick{display:inline-flex;align-items:center;gap:12px;margin:3px;padding:7px 12px 9px;background:#fff;box-shadow:var(--frame);white-space:nowrap}
+.pick::after{content:"";border:6px solid transparent;border-top-color:var(--ink);margin-top:6px}
+.text{flex:1;margin:3px;padding:7px 12px 9px;background:#fff;box-shadow:var(--frame)}
+.x{padding:4px 8px;color:var(--muted);font-weight:800}
+.map{box-shadow:var(--frame-wide)}
+.map canvas{inset:auto;width:auto;height:auto}
+.fact{display:flex;align-items:center;justify-content:space-between;margin:12px 3px 0}
+.objects{display:flex;gap:16px;padding:14px 8px}
+.object{width:84px;text-align:center;font-size:14px;padding:8px 0 5px}
+.object canvas,.object .nothing{margin:0 auto 6px;width:48px;height:48px;background-color:var(--empty)}
+.object .nothing{display:grid;place-items:center;font-size:13px}
+.object.on{background:var(--gold);color:var(--gold-ink)}
+.link{display:flex;align-items:center;gap:10px;margin:8px 0;padding:6px 8px;background:var(--panel-deep)}
+.phone{position:absolute;border:14px solid var(--ink);border-radius:46px;overflow:hidden;box-shadow:0 0 0 4px #0d0f2b;background:var(--ink)}
+.phone>canvas{position:absolute}
+.phone .pad{left:24px;bottom:22px}
+.a{position:absolute;right:30px;bottom:52px;width:84px;height:84px;display:grid;place-items:center;background:var(--gold);color:var(--gold-ink);box-shadow:inset 0 -6px 0 var(--gold-deep),var(--frame-wide);font:400 40px/1 Pixel}
+.say{position:absolute;left:20px;right:20px;bottom:20px;padding:16px 20px 18px;font-size:19px}
+.say i{position:absolute;right:18px;bottom:12px;border:8px solid transparent;border-top-color:var(--ink);margin-bottom:-8px}
+.caption{position:absolute;padding:0 4px}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from '../M2-mockups/scene.js';
+import { hero } from '../M3-mockups/figures.js';
+import { O } from './objects.js';
+import { makeCanvas } from '../../app/ui/pictures.js';
+const { S } = Z, scr = location.hash.slice(1) || 'knopf';
+const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
+const mine = (name) => `<canvas width="12" height="12" class="i s" data-i="${name}"></canvas>`;
+const pic = (name, k, cls = '') => `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
+const empty = (cls) => `<span class="none nothing ${cls ?? ''}">Leer</span>`;
+const bar = (tab) => `<header class="panel row bar"><span class="button">‹ Spiele</span><h2>Beispielspiel</h2><span class="tabs">${['Welten', 'Objekte', 'Figuren', 'Tilesets'].map((x) => button(x, x === tab)).join('')}</span><span class="space"></span>${button('Speichern', 1)}${button('Exportieren')}${button(mine('play') + 'Testen')}</header>`;
+const LIST = [['Tür', 'doorShut'], ['Knopf', 'buttonOff'], ['Schild', 'sign'], ['Truhe', 'chestShut'], ['Klippe', 'cliff']];
+Z.T.cliff && (O.cliff = Z.T.cliff);
+const entry = (name, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign">${pic(sign, 2)}</span><span class="entry-name">${name}</span></span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const act = (name, rest) => `<div class="row do"><b>${name}</b>${rest}<span class="x">✕</span></div>`;
+const pick = (text) => `<span class="pick">${text}</span>`;
+const event = (when, acts) => `<div class="event"><div class="row when"><h3>Wenn</h3>${pick(when)}<span class="space"></span><span class="x">✕</span></div>${acts.join('')}<div style="margin:12px 0 0 23px">${button('+ Aktion')}</div></div>`;
+
+function objectEditor() {
+  const cliff = scr === 'klippe';
+  const states = cliff ? [['Normal', 'cliff', 'begehbar']] : [['Aus', 'buttonOff', 'gesperrt'], ['An', 'buttonOn', 'gesperrt']];
+  const strip = ['doorShut', 'doorOpen', 'buttonOff', 'buttonOn', 'sign', 'chestShut', 'chestOpen', 'cliff'];
+  const chosen = states[0][1];
+  return `<main class="desk fixed">${bar('Objekte')}<div class="editor-room"><div class="editor">
+  <nav class="panel tilesets"><h3>Objekte</h3>${LIST.map(([n, p]) => entry(n, p, n === (cliff ? 'Klippe' : 'Knopf'))).join('')}<span class="button">+ Neues Objekt</span><p class="muted" style="margin:18px 4px 0">Einmal bauen, beliebig oft in Welten setzen.</p></nav>
+  <section class="bench"><div class="states">${states.map(([n, p, w], i) => `<div class="state ${i ? '' : 'on'}">${pic(p, 4)}<span><h3>${n}</h3><span class="muted">${w}</span></span></div>`).join('')}<span style="align-self:center">${button('+ Zustand')}</span></div>
+  <div class="panel events"><h3>Ereignisse${cliff ? '' : ' im Zustand „Aus“'}</h3>${cliff
+    ? event('betreten', [act('Figur bewegen', `${pick('nach unten')}<span class="text" style="flex:none;width:58px;text-align:right">1</span><span>Feld</span><span class="space"></span>`)])
+    : event('angesprochen', [act('Text zeigen', '<span class="text">Klick! Irgendwo geht eine Tür auf.</span>'), act('Umschalten', pick('Dieses Objekt') + '<span class="space"></span>'), act('Umschalten', pick('Verbundene Objekte') + '<span class="space"></span>')])}${button('+ Ereignis')}</div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Wiese')}${button('Gegenstände', 1)}<span class="space"></span><span class="muted">8 Tiles, 16 × 16</span></div><div class="tiles"><span class="tile-button tile nothing" style="width:48px;height:48px;display:grid;place-items:center">Leer</span>${strip.map((n) => `<span class="tile-button ${n === chosen ? 'chosen' : ''}">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>
+  <aside class="panel side"><div><h3>Zustand</h3><span class="field">${states[0][0]}</span></div>
+  <div><h3>Aussehen</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${strip.indexOf(chosen) + 1} von 8</span></span></div></div>
+  <div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">1</b>${button('+')}</div>
+  <div><h3 style="margin-bottom:8px">Begehbarkeit</h3>${button('Begehbar', cliff)} ${button('Gesperrt', !cliff)}</div>
+  ${cliff ? '' : '<p class="muted">„Umschalten“ wechselt zum nächsten Zustand, nach dem letzten wieder zum ersten.</p>'}</aside></div></div></main>`;
+}
+const layer = (n, on, feet) => `<div class="entry layer ${on ? 'on' : ''}"><span class="eye">${mine('eye')}</span><span class="entry-button"><span class="entry-name">${n}</span>${feet ? mine('walk') : ''}</span></div>`;
+const PLACED = [['doorShut', 5, 5], ['buttonOff', 9, 7], ['sign', 8, 11], ['chestShut', 14, 11]];
+const worldEditor = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="--strip:166px">
+  <nav class="panel tilesets"><h3>Welten</h3><div class="entry on"><span class="entry-button"><span class="sign">${pic('grass', 2)}</span><span class="entry-name">Quellental</span></span><span class="dots-button"><i></i></span></div><span class="button">+ Neue Welt</span><h3>Ebenen</h3>${layer('Wolken')}${layer('Wipfel')}${layer('Objekte', 0, 1)}${layer('Boden')}<p class="muted layer-note">Objekte liegen immer auf der Ebene mit den Fußspuren.</p></nav>
+  <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit')}${button('Objekte', 1)}<span class="space"></span>${button('−')}<output class="count zoom">200 %</output>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'))}</div><div class="map" id="map"></div></section>
+  <section class="panel strip"><div class="objects"><span class="object"><span class="nothing">Leer</span>Entfernen</span>${LIST.map(([n, p]) => `<span class="object ${n === 'Knopf' ? 'on' : ''}">${pic(p, 3)}${n}</span>`).join('')}</div></section>
+  <aside class="panel side"><div><h3>Dieser Knopf</h3><div class="fact"><span>Beginnt als</span>${pick('Aus')}</div></div>
+  <div><h3>Verbunden mit</h3><div class="link">${pic('doorShut', 2)}<span>Tür</span><span class="space"></span><span class="x">✕</span></div>${button('+ Verbinden')}<p class="muted" style="margin-top:10px">Danach auf ein Objekt in der Welt klicken.</p></div>
+  <div><h3>Text</h3><span class="field" style="font-size:16px">Klick! Irgendwo geht eine Tür auf.</span><p class="muted" style="margin-top:8px">Gilt nur für diesen Knopf. Leer gilt der Text aus „Objekte“.</p></div></aside></div></div></main>`;
+const ARROWS = [null, '↑', null, '←', '', '→', null, '↓', null];
+const pad = `<div class="pad">${ARROWS.map((x) => (x === null ? '<span></span>' : `<b>${x}</b>`)).join('')}</div>`;
+const play = () => `<main class="desk fixed">
+  <div class="phone" id="p1" style="left:70px;top:50px;width:640px;height:340px"><span class="button game-back">‹ Spiele</span>${pad}<span class="a">A</span></div>
+  <div class="phone" id="p2" style="left:70px;top:488px;width:640px;height:340px"><span class="button game-back">‹ Spiele</span><div class="panel say">Klick! Irgendwo geht eine Tür auf.<i></i></div></div>
+  <div class="caption" style="left:90px;top:408px"><h3>1. Vor dem Knopf stehen und A drücken</h3></div>
+  <div class="caption" style="left:90px;top:846px"><h3>2. Der Text erscheint, die Tür ist offen</h3></div>
+  <article class="panel card" style="position:absolute;left:800px;top:64px;width:460px"><canvas id="cover" style="width:100%"></canvas><h2>Beispielspiel</h2><p class="muted">Heute, 20:40 · Spielstand von heute, 21:15</p><div class="row">${button(mine('play') + 'Weiterspielen', 1)}${button('Bearbeiten')}<span class="space"></span>${button('Mehr')}</div></article>
+  <div class="panel" style="position:absolute;left:1116px;top:430px;padding:6px"><div class="menu-list" style="position:static">${['Von vorn beginnen', 'Exportieren', 'Umbenennen', 'Duplizieren', 'Löschen'].map((x, i) => `<div style="padding:9px 14px;${i ? '' : 'background:var(--gold)'}">${x}</div>`).join('')}</div></div>
+  <div class="panel" style="position:absolute;left:800px;top:690px;width:560px;padding:22px 24px"><h3 style="margin-bottom:10px">Spielstand</h3><p>Das Spiel merkt sich von selbst, wo du stehst und welche Türen offen sind. Ein Spielstand je Spiel.</p><p style="margin-top:8px">Am PC: Leertaste oder Eingabe statt A.</p></div></main>`;
+
+document.getElementById('a').innerHTML = scr === 'welt' ? worldEditor() : scr === 'spiel' ? play() : objectEditor();
+O.grass = Z.T.grass[0];
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
+all('[data-p]', (e) => { const p = O[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+/** World with objects; camera at cx, cy in world pixels */
+function scene(w, h, k, cx, cy, placed, who, extra) {
+  return makeCanvas(w, h, (g) => {
+    g.imageSmoothingEnabled = false; g.scale(k, k); g.translate(-cx, -cy);
+    g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
+    for (const [n, x, y] of placed) g.drawImage(O[n], x * S, y * S);
+    if (who) g.drawImage(who[0], who[1] * S, who[2] * S - S);
+    g.drawImage(Z.tops, 0, 0);
+    extra?.(g);
+  });
+}
+const put = (id, canvas) => { canvas.style.cssText = 'left:0;top:0'; document.getElementById(id).prepend(canvas); };
+if (scr === 'welt') {
+  const map = document.getElementById('map');
+  put('map', scene(map.clientWidth, map.clientHeight, 2, 0, 20, PLACED, null, (g) => {
+    g.fillStyle = '#10122a30';
+    for (let x = 0; x <= Z.W; x++) g.fillRect(x * S, 0, .5, Z.H * S);
+    for (let y = 0; y <= Z.H; y++) g.fillRect(0, y * S, Z.W * S, .5);
+    const frame = (x, y, color) => { g.lineWidth = 2.5; g.strokeStyle = '#262a52'; g.strokeRect(x * S - .5, y * S - .5, S + 1, S + 1); g.lineWidth = 1.2; g.strokeStyle = color; g.strokeRect(x * S - .5, y * S - .5, S + 1, S + 1); };
+    for (const [, x, y] of PLACED) frame(x, y, '#ffffff');
+    g.lineWidth = 1; g.strokeStyle = '#fff'; for (let x = 0; x <= 13; x++) g.strokeRect(x * S + .5, 12 * S + .5, S - 1, S - 1);
+    const line = (width, color) => { g.lineWidth = width; g.strokeStyle = color; g.beginPath(); g.moveTo(9 * S, 7.5 * S); g.lineTo(6 * S, 5.6 * S); g.stroke(); };
+    line(4, '#262a52'); line(2, '#ffc64a');
+    frame(9, 7, '#ffc64a');
+  }));
+}
+if (scr === 'spiel') {
+  const at = (door, knob) => [[door, 5, 5], [knob, 9, 7], ['sign', 8, 11], ['chestShut', 14, 11]];
+  const w = 612, h = 312, k = 3;
+  const x = 7.2 * S - w / k / 2, y = 7.6 * S - h / k / 2;
+  put('p1', scene(w, h, k, x, y, at('doorShut', 'buttonOff'), [hero.up[0], 9, 8]));
+  put('p2', scene(w, h, k, x, y + 6, at('doorOpen', 'buttonOn'), [hero.up[0], 9, 8]));
+  const cover = document.getElementById('cover'); cover.width = 352; cover.height = 192;
+  cover.getContext('2d').drawImage(scene(352, 192, 3, 9.5 * S - 58, 7.8 * S - 32, at('doorOpen', 'buttonOn'), [hero.up[0], 9, 8]), 0, 0);
+}
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
