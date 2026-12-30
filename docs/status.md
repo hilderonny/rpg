@@ -11,7 +11,7 @@ _Read at every session start, updated at the end (`/close-session`). Finished de
 | M2b | Walkability, start point, test run, playing on the phone | plans/M2b-walkability-test-run.md | done |
 | M3 | Characters: facing and walking animation | plans/M3-characters.md | done |
 | M4a | Objects with properties and logic | plans/M4a-objects-logic.md | done |
-| M4b | Save | plans/M4b-save.md | planned |
+| M4b | Save | plans/M4b-save.md | done |
 | M5 | Portals: logic block with world, cell, facing | – | idea |
 | M6 | Place characters in worlds, NPC behaviour, event-based dialogues | – | idea |
 | M7 | Inventory, equipment, kind of ground, swimming, jumping | – | idea |
@@ -27,4 +27,4 @@ _Read at every session start, updated at the end (`/close-session`). Finished de
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M4a. Next: M4b: store `Play`. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M4b. 0060, 0062 unconfirmed. After changing `app/`: `npm run precache`.

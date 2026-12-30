@@ -337,11 +337,20 @@ export function beginThings(game, world) {
   return stage.things;
 }
 
+/** @type {WeakMap<Game, Play['worlds']>} */
+const beginnings = new WeakMap();
+/** The objects of all worlds at the beginning, always the same ones for a game. @param {Game} game */
+export function beginWorlds(game) {
+  let worlds = beginnings.get(game);
+  if (!worlds) beginnings.set(game, (worlds = Object.fromEntries(game.worlds.map((world) => [world.id, beginThings(game, world)]))));
+  return worlds;
+}
+
 /** @param {Game} game @param {{ world: World, x: number, y: number }} start @returns {Play} */
 export const beginPlay = (game, start) => ({
   worldId: start.world.id,
   mover: standAt(start),
-  worlds: Object.fromEntries(game.worlds.map((world) => [world.id, beginThings(game, world)])),
+  worlds: beginWorlds(game),
   runs: [],
   text: null,
   rest: 0,
@@ -349,6 +358,19 @@ export const beginPlay = (game, start) => ({
 
 /** @param {Game} game @param {Play} play */
 const stageOf = (game, play) => new Stage(game, /** @type {World} */ (find(game.worlds, play.worldId)), play);
+
+/** @param {Game} game @param {Play} play @param {Point} cell in the world of the play @param {string} [ownId] the object that wants to go there, else the player */
+export const isFreeCell = (game, play, cell, ownId) => stageOf(game, play).isFree(cell, ownId);
+
+/** The player has reached the cell to which it walks; rules that start there have not begun to work. @param {Game} game @param {Play} play @returns {Play} */
+export function finishStep(game, play) {
+  const { mover } = play;
+  if (!mover.step) return play;
+  const stage = stageOf(game, play);
+  stage.play.mover = { ...mover, x: mover.step.x, y: mover.step.y, step: null };
+  stage.arrive(mover);
+  return stage.play;
+}
 
 /**
  * Lets time pass. A direction held on leads from one cell to the next without a pause.

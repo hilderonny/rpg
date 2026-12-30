@@ -83,3 +83,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0059](0059-one-automatic-save.md) | One save per game, written automatically | accepted |
 | [0060](0060-m4a-assumptions.md) | Details of objects and logic blocks | assumption |
 | [0061](0061-all-objects-of-a-template.md) | One block changes all objects of a template | accepted |
+| [0062](0062-m4b-assumptions.md) | Details of the save | assumption |

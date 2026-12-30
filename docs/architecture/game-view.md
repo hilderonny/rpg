@@ -3,6 +3,7 @@
 | File in `app/` | Content |
 |---|---|
 | `domain/play.js` | everything that changes while playing, see [objects.md](objects.md) |
+| `domain/save.js` | `toSave`, `resumePlay`: running game to save and back |
 | `domain/movement.js` | steps and forced movements from cell to cell, in fixed ticks |
 | `domain/actor.js` | which tile the player shows, where it lies on the cell |
 | `domain/controls.js` | wanted direction from keys and the cross |
@@ -20,6 +21,12 @@
 - `Mover.motion` is a movement by a block. It waits for the end of the step, then the keys have no effect until it ends.
 - The button A, Space and Enter call `interact`; with an open text they and every other press only close it.
 - `time` runs with the loop: it stands still while the page is hidden and drives animations and drift.
+
+## Saving (0059)
+- `GameView` emits `progress` each frame; `play-page.js` compares at most once per second with what is stored, and at once when the page is hidden, closed or left. The test run has no listener.
+- `putSave` asks the database for nothing before it writes: while a page closes, no answer arrives.
+- `resumePlay` keeps one rule of the running game: a movement has exactly one run that waits for it. Otherwise the mover would never be free again.
+- An open text is the first run with a "say" block in front; resuming opens it before the first picture.
 
 ## Traps
 - A lost `keyup` makes the figure walk on. `letGo` releases everything on blur, hiding and Meta (macOS).

@@ -6,9 +6,22 @@ import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
 
+/** Of a player who is being moved, while a chest moves too. @returns {import('../../app/domain/game.js').Save} */
+const save = (game) => {
+  const motion = { direction: /** @type {const} */ ('right'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
+  const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn' };
+  return {
+    id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held' }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
+    worlds: { quellental: { 'truhe-1': { x: 14, y: 11, motion, picture: null, isWalkable: true, values: { geoeffnet: true } } } },
+    runs: [
+      { ...run, waitsFor: 'motion', mover: 'truhe-1', rest: [] },
+      { ...run, ruleId: 'other', waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }] },
+    ],
+  };
+};
 const content = () => {
   const game = createExample();
-  return { game, saves: [{ id: 's1', gameId: game.id }] };
+  return { game, saves: [save(game)] };
 };
 const fails = (text, message) =>
   assert.throws(() => decodeGame(text), (error) => error instanceof GameFileError && error.message === message);
@@ -80,6 +93,22 @@ test('only "Setze" can mean all objects of a template', () => {
   }
 });
 
+test('saves of older versions had no content and are dropped', () => {
+  const file = JSON.parse(encodeGame(content()));
+  const old = { ...file, version: 5, saves: [{ id: 's1', gameId: file.game.id }] };
+  old.game.worlds.forEach((world) => delete world.origin);
+  assert.deepEqual(decodeGame(JSON.stringify(old)), { game: createExample(), saves: [] });
+});
+
+test('a save may mean things that no longer exist', () => {
+  const { game, saves: [known] } = content();
+  const gone = {
+    ...known, worldId: 'gone', party: [{ actorId: 'gone' }], worlds: { gone: { gone: { picture: { tilesetId: 'gone', tileId: 'gone', count: 1, duration: 250 }, values: { gone: 3 } } } },
+    runs: [{ ...known.runs[0], worldId: 'gone', placedId: 'gone', rest: [{ ...createBlock('set', 'a'), target: 'gone', property: 'gone', value: true }, { ...createBlock('move', 'b'), target: 'gone' }] }],
+  };
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [/** @type {any} */ (gone)] })).saves, [gone]);
+});
+
 test('a file of version 2 opens without characters, its worlds stay', () => {
   const file = JSON.parse(encodeGame(content()));
   const { actors, playerId, things, ...game } = withoutThings(file.game);
@@ -112,6 +141,26 @@ const breakages = {
   'saves missing': (file) => delete file.saves,
   'save of another game': (file) => (file.saves[0].gameId = 'other'),
   'duplicate save': (file) => file.saves.push(file.saves[0]),
+  'save without a time': (file) => delete file.saves[0].savedAt,
+  'save without a party': (file) => delete file.saves[0].party,
+  'player of a save out of reach': (file) => (file.saves[0].x = 1e7),
+  'player of a save looks nowhere': (file) => (file.saves[0].facing = 'north'),
+  'movement in a save without cells': (file) => (file.saves[0].motion.cellsLeft = 0),
+  'movement in a save too far': (file) => (file.saves[0].motion.progress = 1.1),
+  'movement in a save without time': (file) => (file.saves[0].motion.stepTime = 0),
+  'changes in a save missing': (file) => (file.saves[0].worlds = null),
+  'changes in a save as a list': (file) => (file.saves[0].worlds.quellental = []),
+  'half a place in a save': (file) => delete file.saves[0].worlds.quellental['truhe-1'].y,
+  'walkable in a save is no yes or no': (file) => (file.saves[0].worlds.quellental['truhe-1'].isWalkable = 1),
+  'value in a save is text': (file) => (file.saves[0].worlds.quellental['truhe-1'].values.geoeffnet = 'ja'),
+  'picture in a save too fast': (file) =>
+    (file.saves[0].worlds.quellental['truhe-1'].picture = { tilesetId: 'a', tileId: 'b', count: 1, duration: 1 }),
+  'runs of a save missing': (file) => delete file.saves[0].runs,
+  'the same rule at work twice': (file) => (file.saves[0].runs[1].ruleId = 'wenn'),
+  'run that waits for something else': (file) => (file.saves[0].runs[0].waitsFor = 'text'),
+  'run without anything to do': (file) => (file.saves[0].runs[1].rest = []),
+  'unknown block in a run': (file) => (file.saves[0].runs[1].rest[0].kind = 'goto'),
+  'text of a run too long': (file) => (file.saves[0].runs[1].rest[0].text = 'x'.repeat(201)),
   'game id missing': (file) => delete file.game.id,
   'game id unfit for an address': (file) => (file.game.id = file.saves[0].gameId = '\ud800'),
   'name empty': (file) => (file.game.name = ' '),
@@ -145,6 +194,7 @@ const breakages = {
   'opacity above 100': (file) => (file.game.worlds[0].layers[0].opacity = 101),
   'blocked too short': (file) => (file.game.worlds[0].blocked = btoa('ab')),
   'blocked is neither 0 nor 1': (file) => (file.game.worlds[0].blocked = btoa('\x02'.repeat(28 * 26))),
+  'origin missing': (file) => delete file.game.worlds[0].origin,
   'start missing': (file) => delete file.game.start,
   'start outside': (file) => (file.game.start.x = 28),
   'characters missing': (file) => delete file.game.actors,

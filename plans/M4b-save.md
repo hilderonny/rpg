@@ -64,7 +64,7 @@
 - `docs/architecture/`: `data-model.md`, `game-view.md`, `overview.md` (store). `docs/glossary.md`: Spielstand. `README.md`, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 390x844, matches the mockup
-- [ ] Open the door, close the tab, "Weiterspielen": the door is open; export, delete, import: still open
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 390x844, matches the mockup
+- [x] Open the door, close the tab, "Weiterspielen": the door is open; export, delete, import: still open
+- [x] Docs and `docs/status.md` updated in the same commit

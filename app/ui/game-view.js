@@ -25,25 +25,29 @@ const CROSS = 'cross';
 /** Cells of the cross, row by row. */
 const ARROWS = [null, ['up', '↑'], null, ['left', '←'], ['middle', ''], ['right', '→'], null, ['down', '↓'], null];
 
-/** Emits: leave. It keeps the game and start it began with. */
+/** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
 export const GameView = {
   components: { RpgButton },
-  props: { game: { type: Object, required: true }, start: { type: Object, required: true }, isTest: Boolean },
-  emits: ['leave'],
+  props: {
+    game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
+  },
+  emits: ['leave', 'progress'],
   setup(props, { emit }) {
     const { game, start } = props;
-    const { world } = start;
     const canvas = ref(null);
     const head = ref(null);
     const showsBlocked = ref(false);
     const usesTouch = ref(matchMedia('(pointer: coarse)').matches);
 
-    let play = beginPlay(game, start);
+    /** @type {import('../domain/play.js').Play} */
+    let play = props.resumed ?? beginPlay(game, start);
+    const world = game.worlds.find(({ id }) => id === play.worldId);
     /** Of the text box; empty: there is none. */
-    const text = ref('');
+    const text = ref(play.text ?? '');
     function set(next) {
       play = next;
       text.value = play.text ?? '';
+      emit('progress', play);
     }
     /** The button A. */
     const speak = () => set(interact(game, play));

@@ -7,7 +7,7 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, usage: TilesetUsage, tileWidth: number, tileHeight: number, tiles: Tile[] }} Tileset */
 /** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
-/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[] }} World  layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
+/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[], origin: { x: number, y: number } }} World  origin: the cell that was the upper left one when the world was created, maybe outside now; layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
 /** @typedef {{ worldId: string, x: number, y: number }} Start */
 /** @typedef {'up'|'right'|'down'|'left'} Direction */
 /** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null> }} Actor  a template (decision 0020); looks show tiles of character tilesets */
@@ -26,7 +26,14 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, picture: Cell|null, isWalkable: boolean, properties: Property[], rules: Rule[] }} Thing  an object, as a template (decision 0020) */
 /** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, boolean|number>, rules: Rule[]|null }} Placed  values: only the overridden ones; rules: null = those of the template */
 /** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[] }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
-/** @typedef {{ id: string, gameId: string }} Save  filled from M4 on */
+/** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<import('./play.js').ThingState>} SavedThing */
+/**
+ * party: one member, none without actors. x, y, facing, motion: of the player. All places count from World.origin, so that a world
+ * can grow to the left. worlds: changed objects by world and placed id.
+ * runs: rules at work, never waiting for a text.
+ * @typedef {{ id: string, gameId: string, savedAt: number, party: { actorId: string }[], worldId: string, x: number, y: number, facing: Direction,
+ *   motion: import('./movement.js').Motion|null, worlds: Record<string, Record<string, SavedThing>>, runs: import('./play.js').Run[] }} Save
+ */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
 
@@ -35,6 +42,8 @@ export const MIN_TILE_SIZE = 8;
 export const MAX_TILE_SIZE = 64;
 /** Cells per side of a world. */
 export const MAX_WORLD_SIZE = 200;
+/** How far the origin of a world can be away, or a place in a save from it. */
+export const MAX_DISTANCE = 1_000_000;
 /** Tiles of an animation. */
 export const MAX_COUNT = 16;
 export const MIN_DURATION = 50;

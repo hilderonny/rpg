@@ -13,6 +13,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - A `Placed` refers to its template (`Thing`) and lies inside its world, at most one per cell. It stores only what differs: `values`, `rules`.
 - Ids of rules and blocks are unique within an object. A target or property that is gone is null, never a dead id. The type of `Property.initial` is the type of the property.
 - Only a "Setze" block may mean all objects of a template (`allOf`, 0061).
+- `World.origin` is the cell that was the upper left one at creation; resizing moves it. Places in a save count from it.
 - Limits of logic are constants in `domain/logic.js`.
 - An animation may be longer than the rest of its tileset, after deleting tiles; `domain/animation.js` shortens it when drawing.
 - Domain functions return new objects and get ids through `newId`.
@@ -20,20 +21,24 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 4; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 5; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
 | `games` | `id` | `GameRecord`: game, `modifiedAt` (0 = example as supplied), `exportedAt` |
-| `saves` | `id`, index `gameId` | `Save` |
+| `saves` | `id`, index `gameId` | `Save`: one per game (0059), the latest counts |
 
 The example game is added when the database is created, so a deleted one stays deleted. An upgrade replaces it if it is untouched.
 
+## Save
+- `Save` holds only what differs from the beginning (`beginWorlds`), so changes in the editor count for everything the player has not touched.
+- `file.js` checks ranges and types. References may be dead: `resumePlay` in `save.js` ignores them. A new field of `Play` or `ThingState` that must survive belongs in `toSave`, `resumePlay` and `readSave`.
+
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 5, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 6, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.
 2. Raise `VERSION` and add the step to `MIGRATIONS`.
-3. Stored games in IndexedDB need the same step in `onupgradeneeded` of `storage/db.js`: share the function, as `addThings`, and apply the steps by `oldVersion`.
+3. Stored games in IndexedDB need the same step in `onupgradeneeded` of `storage/db.js`: share the function, as `addOrigins`, and apply the steps by `oldVersion`.
 4. Add an invalid case to `breakages` in `tests/unit/file.test.mjs`.

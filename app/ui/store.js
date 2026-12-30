@@ -3,19 +3,23 @@ import { computed, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { EXAMPLE_ID, createExample } from '../domain/example.js';
 import { decodeGame, encodeGame, fileName } from '../domain/file.js';
 import { copyGame, createGame, renameGame } from '../domain/game.js';
+import { latestSave } from '../domain/save.js';
 import { openDatabase } from '../storage/db.js';
 import { downloadText } from '../storage/files.js';
 
 /** @typedef {import('../storage/db.js').GameRecord} GameRecord */
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').GameWithSaves} GameWithSaves */
+/** @typedef {import('../domain/game.js').Save} Save */
 
 const SAVE_FAILED =
   'Speichern hat nicht geklappt. Vielleicht ist der Speicher des Geräts voll. Exportiere deine Spiele, damit nichts verloren geht.';
 
 /** @type {import('../vendor/vue.esm-browser.prod.js').ShallowRef<GameRecord[]>} */
 const records = shallowRef([]);
-/** Counts changes of `records`, to notice one made while reading the database. */
+/** The save of each game, by its id. @type {import('../vendor/vue.esm-browser.prod.js').ShallowRef<Map<string, Save>>} */
+const saves = shallowRef(new Map());
+/** Counts changes of `records` and `saves`, to notice one made while reading the database. */
 let revision = 0;
 export const ready = ref(false);
 /** The database cannot be opened. */
@@ -30,12 +34,14 @@ export const games = computed(() => [...records.value].sort((a, b) => b.modified
 /** @type {Awaited<ReturnType<typeof openDatabase>>} */
 let db;
 let persistenceAsked = false;
-/** Tells other windows of the app that the database has changed. */
+/** Tells other windows of the app that the database has changed: 'changed', or 'saves' if only those have. */
 const channel = new BroadcastChannel('hilderonny-rpg');
 
 export const newId = () => crypto.randomUUID();
 /** @param {string} id */
 export const findGame = (id) => records.value.find((record) => record.id === id);
+/** @param {string} gameId */
+export const findSave = (gameId) => saves.value.get(gameId);
 
 /** @param {unknown} error */
 function reportSaving(error) {
@@ -56,6 +62,7 @@ export async function start() {
   try {
     db = await openDatabase(exampleRecord);
     records.value = await db.loadGames();
+    receiveSaves(await db.loadAllSaves());
     ready.value = true;
   } catch (error) {
     console.error(error);
@@ -67,7 +74,7 @@ export async function start() {
     now.value = Date.now();
     if (!document.hidden) reload();
   });
-  channel.onmessage = reload;
+  channel.onmessage = ({ data }) => (data === 'saves' ? reloadSaves() : reload());
   setInterval(() => (now.value = Date.now()), 60_000);
 }
 
@@ -75,12 +82,44 @@ export async function start() {
 async function reload() {
   const before = revision;
   try {
-    const loaded = await db.loadGames();
-    if (revision === before) records.value = loaded.map(keepKnown);
-    else await reload();
+    const [loaded, loadedSaves] = await Promise.all([db.loadGames(), db.loadAllSaves()]);
+    if (revision !== before) return await reload();
+    records.value = loaded.map(keepKnown);
+    receiveSaves(loadedSaves);
   } catch (error) {
     reportReading(error);
   }
+}
+
+/** While another window is playing; games are too large to read them every second. */
+async function reloadSaves() {
+  const before = revision;
+  try {
+    const loaded = await db.loadAllSaves();
+    if (revision !== before) return await reloadSaves();
+    receiveSaves(loaded);
+  } catch (error) {
+    reportReading(error);
+  }
+}
+
+/** Unchanged ones stay the same objects. @param {Save[]} loaded */
+function receiveSaves(loaded) {
+  const next = new Map(loaded.map(({ gameId }) => [gameId, /** @type {Save} */ (latestSave(loaded.filter((save) => save.gameId === gameId)))]));
+  for (const [gameId, save] of next) {
+    const known = findSave(gameId);
+    if (known?.id === save.id && known.savedAt === save.savedAt) next.set(gameId, known);
+  }
+  saves.value = next;
+}
+
+/** @param {string} gameId @param {Save|undefined} save */
+function showSave(gameId, save) {
+  revision++;
+  const next = new Map(saves.value);
+  if (save) next.set(gameId, save);
+  else next.delete(gameId);
+  saves.value = next;
 }
 
 /** An unchanged game stays the same object, so that nothing is drawn again. @param {GameRecord} loaded */
@@ -113,10 +152,11 @@ function askForPersistence() {
  * @param {GameWithSaves} content
  * @param {Partial<GameRecord>} [fields]
  */
-async function add({ game, saves }, fields) {
+async function add({ game, saves: added }, fields) {
   const record = { id: game.id, game, modifiedAt: Date.now(), exportedAt: null, ...fields };
   try {
-    await db.putGameWithSaves(record, saves);
+    await db.putGameWithSaves(record, added);
+    showSave(game.id, latestSave(added));
     show(record);
     channel.postMessage('changed');
     askForPersistence();
@@ -172,7 +212,45 @@ export const addGame = (name) => add({ game: createGame(name, newId), saves: [] 
 export const rename = (id, name) =>
   update(id, (stored) => (stored ? { ...stored, game: renameGame(stored.game, name), modifiedAt: timeAfter(stored) } : null));
 
-/** @param {string} id @returns {Promise<import('../domain/game.js').Save[]|null>} null: failed, the user knows */
+/**
+ * Stores the progress of a game, unless it has been deleted in another window. The cards know it at once.
+ * @param {Save} save
+ * @param {boolean} isQuiet without a message if it fails
+ * @returns {Promise<boolean>} false: failed
+ */
+export async function storeSave(save, isQuiet) {
+  const { gameId } = save;
+  if (!findGame(gameId)) return true;
+  const before = findSave(gameId);
+  showSave(gameId, save);
+  try {
+    await db.putSave(save);
+    channel.postMessage('saves');
+    askForPersistence();
+    if (!findGame(gameId)) await db.deleteSaves(gameId); // deleted meanwhile
+    return true;
+  } catch (error) {
+    if (findSave(gameId) === save) showSave(gameId, before);
+    if (isQuiet) console.error(error);
+    else reportSaving(error);
+    return false;
+  }
+}
+
+/** @param {string} gameId @returns {Promise<boolean>} false: failed, the user knows */
+export async function deleteSave(gameId) {
+  try {
+    await db.deleteSaves(gameId);
+    showSave(gameId, undefined);
+    channel.postMessage('saves');
+    return true;
+  } catch (error) {
+    reportSaving(error);
+    return false;
+  }
+}
+
+/** @param {string} id @returns {Promise<Save[]|null>} null: failed, the user knows */
 async function loadSaves(id) {
   try {
     return await db.loadSaves(id);
@@ -184,8 +262,8 @@ async function loadSaves(id) {
 
 /** @param {GameRecord} record */
 export async function duplicate(record) {
-  const saves = await loadSaves(record.id);
-  if (saves) await add(copyGame({ game: record.game, saves }, newId));
+  const own = await loadSaves(record.id);
+  if (own) await add(copyGame({ game: record.game, saves: own }, newId));
 }
 
 /** @param {string} id */
@@ -212,9 +290,9 @@ export async function restoreExample() {
 /** @param {string} id @param {Game} [unsaved] goes into the file instead of the stored game, when storing is not possible */
 export async function exportGame(id, unsaved) {
   const record = findGame(id);
-  const saves = record && (await loadSaves(id));
-  if (!saves) return;
-  downloadText(fileName(record.game), encodeGame({ game: unsaved ?? record.game, saves }));
+  const own = record && (await loadSaves(id));
+  if (!own) return;
+  downloadText(fileName(record.game), encodeGame({ game: unsaved ?? record.game, saves: own }));
   if (unsaved) return;
   await update(id, (stored) => (stored?.modifiedAt === record.modifiedAt ? { ...stored, exportedAt: Date.now() } : null));
 }

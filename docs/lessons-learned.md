@@ -10,3 +10,4 @@ Agenda for the last milestone `LL` (decision 0006). Add a point as soon as a pro
 - Undo, stamps and autosave were built in M1b and removed one milestone later: mockups should show the simplest version first and name every extra as a question (Claude, 2026-12-28).
 - A scripted browser run of the plan's "hurried user" list plus one review found everything in one round in M2a; the review still found a dead end (export after a failed save) that no list named (Claude, 2026-12-28).
 - In M2b the review found four real faults in input handling (lost key and pointer releases) and one silent loss that the "hurried user" list missed; such lists should name overlapping inputs: key plus touch, two keys for one direction, Cmd on macOS (Claude, 2026-12-29).
+- A plan for saved data should ask what each editor operation does to it: the plan M4b listed deletions but not resizing a world, which shifts all places; the review found it (Claude, 2026-12-30).

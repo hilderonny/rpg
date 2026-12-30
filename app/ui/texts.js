@@ -19,6 +19,19 @@ export function changeText(time, now) {
   return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** @param {number} time @param {number} now */
+export function saveText(time, now) {
+  const text = changeText(time, now);
+  return `Spielstand ${daysBetween(time, now) < 2 ? `von ${text.toLowerCase()}` : `vom ${text}`}`;
+}
+
+/** What replacing a game does to the save; empty if there is none. @param {number|undefined} here times of the saves @param {number|undefined} inFile @param {number} now */
+export function replacedSaveText(here, inFile, now) {
+  if (here === undefined && inFile === undefined) return '';
+  const text = (/** @type {number|undefined} */ time) => (time === undefined ? 'kein Spielstand' : saveText(time, now));
+  return `Auf diesem Gerät: ${text(here)}. In der Datei: ${text(inFile)}.`;
+}
+
 /** @param {number|null} time @param {number} now */
 export function exportText(time, now) {
   if (time === null) return 'Noch nie exportiert';

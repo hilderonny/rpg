@@ -4,7 +4,7 @@
 
 | Folder | Content | May import |
 |---|---|---|
-| `app/domain/` | pure logic: game, painting, tilesets, worlds, characters, objects, logic, running game, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
+| `app/domain/` | pure logic: game, painting, tilesets, worlds, characters, objects, logic, running game, save, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
 | `app/art/` | pictures drawn by code as palette slots | `domain/`, `art/` |
 | `app/storage/` | IndexedDB, download and file picker | `domain/` |
 | `app/ui/` | Vue components, styles, landscape | everything |
@@ -16,7 +16,8 @@ The first two rows are tested (`tests/unit/structure.test.mjs`).
 - `app/ui/store.js` owns all records and every action on them. Components never call `db.js`.
 - Records are replaced, never modified (`shallowRef`). Pixel arrays stay plain, so IndexedDB can store them.
 - Every action of the store writes at once. `updateGame` in `db.js` reads and writes in one transaction, and calls `commit()`: without it Chrome drops a write when the page closes right after.
-- Windows inform each other through a `BroadcastChannel` and reload (0039). `modifiedAt` tells versions of a game apart.
+- The store keeps the save of each game beside the records (`findSave`), without touching `modifiedAt`.
+- Windows inform each other through a `BroadcastChannel` and reload (0039); 'saves' reloads only those, as games are large. `modifiedAt` tells versions of a game apart.
 
 ## Working copy (0046)
 - `ui/workspace.js` holds the copy of the open game for all editors (`useWorkspace()`); the rules are in `domain/working-copy.js`. Editors change it only through `change(edit)`.

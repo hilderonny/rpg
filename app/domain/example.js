@@ -167,6 +167,7 @@ function createValley(idOf, treeParts, cloudParts) {
   return {
     id: WORLD_ID, name: 'Quellental', width: WIDTH, height: HEIGHT, cellWidth: SIZE, cellHeight: SIZE,
     layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked, placed: placeThings(),
+    origin: { x: 0, y: 0 },
   };
 }
 

@@ -2,7 +2,7 @@
 import { lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { limitView } from '../domain/camera.js';
-import { beginThings } from '../domain/play.js';
+import { placeOf } from '../domain/movement.js';
 import { placeholder } from './pictures.js';
 import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 
@@ -133,19 +133,20 @@ export function drawScene(context, { game, world, view, figure, things, time }) 
   });
 }
 
-/** Three rows around the start with the objects as they are at the beginning, in the shape of the covers. @param {HTMLCanvasElement} canvas @param {Game} game @param {{ world: World, x: number, y: number }} start */
-export function drawCover(canvas, game, { world, x, y }) {
+/** Three rows around the player at this moment of the game, in the shape of the covers. @param {HTMLCanvasElement} canvas @param {Game} game @param {import('../domain/play.js').Play} play */
+export function drawCover(canvas, game, { worldId, mover, worlds }) {
+  const world = /** @type {World} */ (game.worlds.find(({ id }) => id === worldId));
   const { cellWidth, cellHeight } = world;
   const height = 3 * cellHeight;
   const width = Math.round((height * 88) / 48);
   Object.assign(canvas, { width, height });
-  const figure = { x: x * cellWidth, y: y * cellHeight, facing: /** @type {const} */ ('down'), walked: null };
+  const { x, y } = placeOf(mover, 0);
+  const figure = { x: Math.round(x * cellWidth), y: Math.round(y * cellHeight), facing: mover.facing, walked: null };
   const view = limitView(
     { x: Math.round(figure.x + (cellWidth - width) / 2), y: figure.y + cellHeight - height, zoom: 1 },
     { width, height },
     { width: world.width * cellWidth, height: world.height * cellHeight },
   );
-  drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), {
-    game, world, view, figure, things: Object.values(beginThings(game, world)), time: 0,
-  });
+  const things = Object.values(worlds[worldId]).map((thing) => ({ ...placeOf(thing, 0), picture: thing.picture }));
+  drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, things, time: 0 });
 }

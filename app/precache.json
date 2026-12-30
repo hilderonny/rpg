@@ -16,6 +16,7 @@
   "domain/paint.js",
   "domain/palette.js",
   "domain/play.js",
+  "domain/save.js",
   "domain/start.js",
   "domain/thing.js",
   "domain/tileset.js",

@@ -1,12 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
-import { addActors, addThings, addWorlds } from '../domain/file.js';
+import { addActors, addOrigins, addThings, addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 4;
+const VERSION = 5;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -34,7 +34,8 @@ export async function openDatabase(createFirst) {
       games.add(createFirst());
       return;
     }
-    const upgrade = (game) => [addWorlds, addActors, addThings].slice(oldVersion - 1).reduce((now, step) => step(now), game);
+    /** @type {IDBTransaction} */ (request.transaction).objectStore('saves').clear(); // before 5 they had no content
+    const upgrade = (game) => [addWorlds, addActors, addThings, addOrigins].slice(oldVersion - 1).reduce((now, step) => step(now), game);
     const example = createFirst();
     const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');
     games.openCursor().onsuccess = ({ target }) => {
@@ -53,6 +54,9 @@ export async function openDatabase(createFirst) {
   return {
     /** @returns {Promise<GameRecord[]>} */
     loadGames: () => result(db.transaction('games').objectStore('games').getAll()),
+
+    /** @returns {Promise<Save[]>} of all games */
+    loadAllSaves: () => result(db.transaction('saves').objectStore('saves').getAll()),
 
     /** @param {string} gameId @returns {Promise<Save[]>} */
     loadSaves: (gameId) => result(db.transaction('saves').objectStore('saves').index('gameId').getAll(gameId)),
@@ -86,6 +90,22 @@ export async function openDatabase(createFirst) {
       transaction.objectStore('games').put(record);
       deleteSaves(transaction, record.id, (store) => saves.forEach((save) => store.put(save)));
       return done;
+    },
+
+    /** Asks for nothing first: when the page closes, no answer would come any more and the write would be lost. @param {Save} save */
+    putSave(save) {
+      const transaction = db.transaction('saves', 'readwrite');
+      const done = finished(transaction);
+      transaction.objectStore('saves').put(save);
+      transaction.commit(); // as in updateGame
+      return done;
+    },
+
+    /** @param {string} gameId */
+    deleteSaves(gameId) {
+      const transaction = db.transaction('saves', 'readwrite');
+      deleteSaves(transaction, gameId);
+      return finished(transaction);
     },
 
     /** Deletes the game and its saves. @param {string} id */

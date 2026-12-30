@@ -45,6 +45,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 
 - **Testen** im Editor probiert die offene Welt sofort aus, auch ohne zu speichern. Gelaufen wird mit den Pfeiltasten oder WASD, die Leertaste spricht Objekte an, Esc führt zurück.
 - **Spielen** auf der Karte startet das gespeicherte Spiel, auf Smartphone und Tablet mit einem Steuerkreuz und dem Knopf A. Dorthin kommt es als exportierte Datei.
+- Der **Spielstand** speichert sich beim Spielen von selbst, einer je Spiel. Danach heißt der Knopf **Weiterspielen**; **Von vorn beginnen** steht unter **Mehr**. Änderungen im Editor zerstören den Spielstand nicht, der Testlauf lässt ihn unberührt.
 
 ## Tilesets malen
 
@@ -55,12 +56,12 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - **Animation** zeigt das gewählte Tile im Wechsel mit seinen Nachfolgern. Tiles lassen sich durch Ziehen sortieren.
 
 ## Exportieren und importieren
-- **Exportieren** unter **Mehr** auf der Karte eines Spiels speichert eine Datei `<Name>.rpg.json` mit dem ganzen Spiel und seinen Spielständen. Sie ist Sicherung und Weg auf ein anderes Gerät zugleich.
+- **Exportieren** unter **Mehr** auf der Karte eines Spiels speichert eine Datei `<Name>.rpg.json` mit dem ganzen Spiel und seinem Spielstand. Sie ist Sicherung und Weg auf ein anderes Gerät zugleich.
 - **Spiel importieren** oben auf der Startseite liest sie wieder ein. Gibt es das Spiel schon, fragt die App: ersetzen oder als Kopie anlegen.
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen und Objekte mit eigener Logik benutzen. Als Nächstes kommt der Spielstand, danach Portale zwischen Welten. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen und später weiterspielen. Als Nächstes kommen Portale zwischen Welten. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

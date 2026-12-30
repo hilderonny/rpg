@@ -1,7 +1,13 @@
-// Page for playing a stored game.
+// Page for playing a stored game. It stores the progress by itself (decision 0059).
+import { onBeforeUnmount, onMounted } from '../vendor/vue.esm-browser.prod.js';
+import { beginPlay } from '../domain/play.js';
+import { isSameProgress, resumePlay, toSave } from '../domain/save.js';
 import { startOf } from '../domain/start.js';
 import { GameView } from './game-view.js';
-import { findGame } from './store.js';
+import { findGame, findSave, newId, storeSave } from './store.js';
+
+/** Milliseconds between two saves. */
+const PAUSE = 1000;
 
 export const PlayPage = {
   components: { GameView },
@@ -10,10 +16,47 @@ export const PlayPage = {
     // As stored when playing begins: a change in another window does not disturb the running game
     const game = findGame(props.id)?.game;
     const start = game ? startOf(game) : null;
-    return { game, start, leave: () => (location.hash = '#/') };
+    const leave = () => (location.hash = '#/');
+    if (!game || !start) return { game, start, leave };
+
+    const old = findSave(props.id);
+    const saveId = old?.id ?? newId();
+    const play = (old && resumePlay(game, old)) ?? beginPlay(game, start);
+    let latest = play;
+    const currentSave = () => toSave(game, latest, { id: saveId, savedAt: Date.now() });
+    let stored = currentSave();
+    let checkedAt = performance.now();
+    /** One message is enough; the game goes on. */
+    let hasFailed = false;
+
+    async function store() {
+      checkedAt = performance.now();
+      const save = currentSave();
+      if (isSameProgress(save, stored)) return;
+      const before = stored;
+      stored = save;
+      if (await storeSave(save, hasFailed)) return;
+      hasFailed = true;
+      if (stored === save) stored = before; // the next attempt
+    }
+    function onProgress(next) {
+      latest = next;
+      if (performance.now() - checkedAt >= PAUSE) store();
+    }
+    const onVisibility = () => document.hidden && store();
+    onMounted(() => {
+      document.addEventListener('visibilitychange', onVisibility);
+      addEventListener('pagehide', store);
+    });
+    onBeforeUnmount(() => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      removeEventListener('pagehide', store);
+      store();
+    });
+    return { game, start, play, leave, onProgress };
   },
   template: `
-    <GameView v-if="start" :game="game" :start="start" @leave="leave"/>
+    <GameView v-if="start" :game="game" :start="start" :resumed="play" @leave="leave" @progress="onProgress"/>
     <main v-else class="desk">
       <header class="panel row bar"><a class="button" href="#/">‹ Spiele</a><h2>{{ game ? game.name : 'Spiel nicht gefunden' }}</h2></header>
       <p class="panel hint">{{ game ? 'Zum Spielen braucht es eine Welt.' : 'Dieses Spiel liegt nicht auf diesem Gerät.' }}</p>

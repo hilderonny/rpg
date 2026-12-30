@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  animationText, blocksLossText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport,
+  animationText, blocksLossText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport, replacedSaveText, saveText,
 } from '../../app/ui/texts.js';
 
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -11,6 +11,18 @@ test('last change', () => {
   assert.equal(changeText(at(28, 9, 5), NOW), 'Heute, 09:05');
   assert.equal(changeText(at(27, 23, 59), NOW), 'Gestern, 23:59');
   assert.equal(changeText(at(3, 12), NOW), '3. Dezember 2026');
+});
+
+test('time of a save', () => {
+  assert.equal(saveText(at(28, 9, 5), NOW), 'Spielstand von heute, 09:05');
+  assert.equal(saveText(at(27, 23, 59), NOW), 'Spielstand von gestern, 23:59');
+  assert.equal(saveText(at(3, 12), NOW), 'Spielstand vom 3. Dezember 2026');
+});
+
+test('replacing a game names both saves', () => {
+  assert.equal(replacedSaveText(undefined, undefined, NOW), '');
+  assert.equal(replacedSaveText(at(28, 9), at(27, 9), NOW), 'Auf diesem Gerät: Spielstand von heute, 09:00. In der Datei: Spielstand von gestern, 09:00.');
+  assert.equal(replacedSaveText(at(28, 9), undefined, NOW), 'Auf diesem Gerät: Spielstand von heute, 09:00. In der Datei: kein Spielstand.');
 });
 
 test('last export', () => {

@@ -5,7 +5,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | German term | Identifier | UI label | Meaning |
 |---|---|---|---|
 | Spiel | `Game` | Spiel | Everything built in the editor; exported with its saves |
-| Spielstand | `Save` | Spielstand | Progress of one playthrough |
+| Spielstand | `Save` | Spielstand, Weiterspielen | Progress of a game, one per game, stored while playing |
 | Tileset | `Tileset` | Tileset | Ordered list of painted tiles for worlds or characters |
 | Welt | `World` | Welt | One map of tiles; connected by portals |
 | Feld | `Cell` | Feld | One grid position in a world; in a layer: its tile and animation |

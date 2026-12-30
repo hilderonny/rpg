@@ -1,6 +1,6 @@
 // Game file: one JSON file with the game and its saves (decision 0014).
 import {
-  MAX_COUNT, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
+  MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
 import {
   MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MIN_MOVE_TIME, allBlocks, countBlocks, templateOf,
@@ -14,7 +14,7 @@ import { thingOfTarget } from './thing.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 5;
+export const VERSION = 6;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -25,6 +25,7 @@ export const MIGRATIONS = {
   2: (file) => ({ ...file, game: addActors(file.game) }),
   3: (file) => ({ ...file, game: addThings(file.game) }),
   4: (file) => file, // since 5 a block can mean all objects of a template; older apps must not read that
+  5: (file) => ({ ...file, game: addOrigins(file.game), saves: [] }), // saves had no content
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -35,6 +36,9 @@ export const addActors = (game) => ({ ...game, actors: [], playerId: null });
 
 /** Version 3 to 4, also for stored games: objects are new. @returns {any} */
 export const addThings = (game) => ({ ...game, things: [], worlds: game.worlds.map((world) => ({ ...world, placed: [] })) });
+
+/** Version 5 to 6, also for stored games: places in saves count from the origin. @returns {any} */
+export const addOrigins = (game) => ({ ...game, worlds: game.worlds.map((world) => ({ ...world, origin: { x: 0, y: 0 } })) });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -142,7 +146,7 @@ function readInt(value, min, max) {
  * @template T
  * @param {unknown} value
  * @param {(entry: any) => T} readEntry
- * @param {(entry: T) => string} [keyOf] must be unique in the list
+ * @param {(entry: T, index: number) => string} [keyOf] must be unique in the list
  * @returns {T[]}
  */
 function readList(value, readEntry, keyOf = (entry) => /** @type {any} */ (entry).id) {
@@ -157,7 +161,7 @@ function readContent(file) {
   const game = readGame(file.game);
   const saves = readList(file.saves, (save) => {
     check(save.gameId === game.id);
-    return { id: readId(save.id), gameId: game.id };
+    return readSave(save);
   });
   return { game, saves };
 }
@@ -206,11 +210,11 @@ function readTileset(tileset) {
 /** Tile ids by tileset. @param {import('./game.js').Tileset[]} tilesets @returns {Map<string, Set<string>>} */
 const tileIds = (tilesets) => new Map(tilesets.map((set) => [set.id, new Set(set.tiles.map((tile) => tile.id))]));
 
-/** @param {any} cell @param {Map<string, Set<string>>} tiles that may be shown @returns {Cell} */
+/** @param {any} cell @param {Map<string, Set<string>>|null} tiles that may be shown; null: any, also missing ones @returns {Cell} */
 function readCell({ tilesetId, tileId, count, duration }, tiles) {
-  check(tiles.get(tilesetId)?.has(tileId));
+  check(tiles === null || tiles.get(tilesetId)?.has(tileId));
   return {
-    tilesetId, tileId, count: readInt(count, 1, MAX_COUNT), duration: readInt(duration, MIN_DURATION, MAX_DURATION),
+    tilesetId: readId(tilesetId), tileId: readId(tileId), count: readInt(count, 1, MAX_COUNT), duration: readInt(duration, MIN_DURATION, MAX_DURATION),
   };
 }
 
@@ -248,6 +252,8 @@ function readThings(list, tilesets) {
   return things.map((thing, index) => ({ ...thing, rules: readRules(list[index].rules, { things, thing, world: null, tiles }) }));
 }
 
+const DIRECTIONS = ['up', 'right', 'down', 'left'];
+
 /** Ids with a meaning of their own in blocks. */
 const RESERVED = ['self', 'player', 'picture', 'walkable'];
 
@@ -283,6 +289,7 @@ function readPlaced(list, { width, height }, things, tiles) {
 }
 
 /** @typedef {{ things: any[], thing: any, world: { placed: any[] }|null, tiles: Map<string, Set<string>> }} RuleContext  thing: the object of the rules */
+/** A block of a save may mean something that no longer exists. @typedef {RuleContext|null} BlockContext  null: in a save */
 
 /** @param {any} list @param {RuleContext} context @returns {import('./game.js').Rule[]} */
 function readRules(list, context) {
@@ -305,16 +312,16 @@ function readTrigger({ kind, propertyId }, { thing }) {
   return { kind, propertyId };
 }
 
-/** @param {any} list @param {RuleContext} context @param {number} depth @returns {any[]} */
+/** @param {any} list @param {BlockContext} context @param {number} depth @returns {any[]} */
 function readBlocks(list, context, depth) {
   check(depth <= MAX_DEPTH || list.length === 0);
   return readList(list, (block) => {
     check(Object.hasOwn(BLOCKS, block.kind));
     return { id: readId(block.id), kind: block.kind, ...BLOCKS[block.kind](block, context, depth) };
-  });
+  }, context ? undefined : (_, index) => String(index)); // the text of a save may have the id of another block
 }
 
-/** Fields of each kind of block. @type {Record<string, (block: any, context: RuleContext, depth: number) => object>} */
+/** Fields of each kind of block. @type {Record<string, (block: any, context: BlockContext, depth: number) => object>} */
 const BLOCKS = {
   if: (block, context, depth) => ({
     ...readChoice(block, context, 'compare', ['is', 'atLeast', 'atMost']),
@@ -327,15 +334,19 @@ const BLOCKS = {
     return { text };
   },
   move({ target, direction, count, duration }, context) {
-    check(target === null || target === 'player' || (templateOf(target) === null && thingOfTarget(context.things, context, target)));
-    check(['up', 'right', 'down', 'left'].includes(direction));
-    return { target, direction, count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME) };
+    if (context) check(target === null || target === 'player' || (templateOf(target) === null && thingOfTarget(context.things, context, target)));
+    check(DIRECTIONS.includes(direction));
+    return { target: readReference(target), direction, count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME) };
   },
 };
 
 /** Target, property and value. The word between them ("mode" or "compare") offers more than the first one only for numbers. */
 function readChoice(block, context, word, words) {
   const { target, property, value } = block;
+  if (!context) {
+    check(words.includes(block[word]));
+    return { target: readReference(target), property: readReference(property), [word]: block[word], value: readAnyValue(value) };
+  }
   const thing = thingOfTarget(context.things, context, target);
   check(target === null || (thing && (word === 'mode' || templateOf(target) === null)));
   const type = typeOfProperty(thing, property);
@@ -362,6 +373,7 @@ function readWorld(world, tilesets, things) {
   return {
     id: readId(world.id), name: readText(world.name), width, height, cellWidth, cellHeight, layers,
     characterLayerId: carrier.id, blocked, placed: readPlaced(world.placed, { width, height }, things, pictureTiles(tilesets)),
+    origin: readPoint(world.origin),
   };
 }
 
@@ -391,6 +403,86 @@ function readStart(start, worlds) {
   const world = worlds.find((entry) => entry.id === start.worldId);
   check(world);
   return { worldId: world.id, x: readInt(start.x, 0, world.width - 1), y: readInt(start.y, 0, world.height - 1) };
+}
+
+// Saves: ranges and types are checked, but not whether something still exists; that is up to resumePlay in save.js
+
+/** Of a block: id, template or null. @returns {string|null} */
+function readReference(value) {
+  check(value === null || typeof value === 'string');
+  return value;
+}
+
+/** Of a property of unknown type. @returns {Cell|boolean|number|null} */
+const readAnyValue = (value) =>
+  value === null ? null : typeof value === 'object' ? readCell(value, null) : readValue(value, typeof value);
+
+/** By id. @template T @param {any} value @param {(entry: any) => T} readEntry @returns {Record<string, T>} */
+function readRecord(value, readEntry) {
+  check(value !== null && typeof value === 'object' && !Array.isArray(value));
+  return Object.fromEntries(Object.entries(value).map(([id, entry]) => [readId(id), readEntry(entry)]));
+}
+
+/** @returns {number} */
+function readNumber(value, min, max) {
+  check(typeof value === 'number' && value >= min && value <= max);
+  return value;
+}
+
+/** Origin of a world, or a place that counts from it. @returns {{ x: number, y: number }} */
+const readPoint = ({ x, y }) => ({ x: readInt(x, -MAX_DISTANCE, MAX_DISTANCE), y: readInt(y, -MAX_DISTANCE, MAX_DISTANCE) });
+
+/** @returns {import('./movement.js').Motion} */
+function readMotion({ direction, cellsLeft, progress, stepTime, from }) {
+  check(DIRECTIONS.includes(direction));
+  return {
+    direction,
+    cellsLeft: readInt(cellsLeft, 1, MAX_MOVE),
+    progress: readNumber(progress, 0, 1),
+    stepTime: readNumber(stepTime, MIN_MOVE_TIME / 1000 / MAX_MOVE, MAX_MOVE_TIME / 1000),
+    from: readPoint(from),
+  };
+}
+
+/** @returns {import('./game.js').SavedThing} */
+function readSavedThing(saved) {
+  /** @type {import('./game.js').SavedThing} */
+  const thing = {};
+  if ('x' in saved || 'y' in saved || 'motion' in saved) Object.assign(thing, readPoint(saved));
+  if ('motion' in saved) thing.motion = readMotion(saved.motion);
+  if ('picture' in saved) thing.picture = saved.picture === null ? null : readCell(saved.picture, null);
+  if ('isWalkable' in saved) thing.isWalkable = /** @type {boolean} */ (readValue(saved.isWalkable, 'boolean'));
+  if ('values' in saved) thing.values = readRecord(saved.values, (value) => readValue(value, typeof value));
+  return thing;
+}
+
+/** @returns {import('./play.js').Run} */
+function readRun({ worldId, placedId, ruleId, waitsFor, mover, rest }) {
+  check(waitsFor === null ? mover === null && rest.length > 0 : waitsFor === 'motion');
+  return {
+    worldId: readId(worldId), placedId: readId(placedId), ruleId: readId(ruleId),
+    waitsFor, mover: waitsFor === null ? null : readId(mover), rest: readBlocks(rest, null, 1),
+  };
+}
+
+/** The last moment that a date can show. */
+const MAX_TIME = 8.64e15;
+
+/** @returns {import('./game.js').Save} */
+function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, worlds, runs }) {
+  check(DIRECTIONS.includes(facing));
+  return {
+    id: readId(id),
+    gameId: readId(gameId),
+    savedAt: readInt(savedAt, 0, MAX_TIME),
+    party: readList(party, ({ actorId }) => ({ actorId: readId(actorId) }), ({ actorId }) => actorId),
+    worldId: readId(worldId),
+    ...readPoint({ x, y }),
+    facing,
+    motion: motion === null ? null : readMotion(motion),
+    worlds: readRecord(worlds, (things) => readRecord(things, readSavedThing)),
+    runs: readList(runs, readRun, (run) => [run.worldId, run.placedId, run.ruleId].join()),
+  };
 }
 
 /** In parts, because a call takes only a limited number of arguments. @param {Uint8Array} bytes */

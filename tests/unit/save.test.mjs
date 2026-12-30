@@ -1,0 +1,233 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createExample } from '../../app/domain/example.js';
+import { decodeGame, encodeGame } from '../../app/domain/file.js';
+import { allOf, createBlock } from '../../app/domain/logic.js';
+import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { isSameProgress, latestSave, resumePlay, toSave } from '../../app/domain/save.js';
+import { startOf } from '../../app/domain/start.js';
+import { resizeWorld } from '../../app/domain/world.js';
+import { emptyPictures } from '../../app/domain/thing.js';
+
+/** @typedef {import('../../app/domain/game.js').Game} Game */
+
+const FIELDS = { id: 's1', savedAt: 1_800_000_000_000 };
+const say = (text) => ({ id: `say-${text}`, kind: /** @type {const} */ ('say'), text });
+const move = (target, direction, count, duration) => ({ id: `move-${direction}`, kind: /** @type {const} */ ('move'), target, direction, count, duration });
+const set = (target, property, value) => ({ ...createBlock('set', `set-${property}`), target, property, value });
+
+/** The example game; the button in front of the player, who starts below it, gets these blocks. @returns {Game} */
+function gameWith(...blocks) {
+  const game = createExample();
+  const [world] = game.worlds;
+  const button = world.placed.find(({ id }) => id === 'knopf-1');
+  button.rules = [{ id: 'wenn', trigger: { kind: 'talk' }, blocks: /** @type {any} */ (blocks) }];
+  game.start = { worldId: world.id, x: 9, y: 8 };
+  return game;
+}
+const began = (game) => beginPlay(game, startOf(game));
+function wait(game, play, seconds, wanted = null) {
+  for (let count = Math.round(seconds * 60); count > 0; count--) play = advancePlay(game, play, wanted, 1 / 60);
+  return play;
+}
+/** Turns to the button and presses A. */
+const pressed = (game) => interact(game, wait(game, began(game), 0.1, 'up'));
+/** Through the game file, as after closing the app. */
+function reopened(game, play) {
+  const content = decodeGame(encodeGame({ game, saves: [toSave(game, play, FIELDS)] }));
+  return { game: content.game, play: resumePlay(content.game, content.saves[0]) };
+}
+/** Without what a pause may change: time below a tick and the foot in front. */
+const essence = ({ rest, mover: { walked, ...mover }, ...play }) => ({ ...play, mover });
+const things = (play) => play.worlds.quellental;
+
+test('nothing is stored about what has not changed', () => {
+  const game = gameWith(set('self', 'gedrueckt', true));
+  const save = toSave(game, began(game), FIELDS);
+  assert.deepEqual([save.worlds, save.runs, save.party], [{}, [], [{ actorId: 'held' }]]);
+  assert.deepEqual(toSave(game, pressed(game), FIELDS).worlds, { quellental: { 'knopf-1': { values: { gedrueckt: true } } } });
+  assert.deepEqual(resumePlay(game, save), began(game));
+});
+
+test('an open door is open again', () => {
+  const game = gameWith(set('tuer-1', 'offen', true));
+  const play = pressed(game);
+  assert.equal(things(play)['tuer-1'].isWalkable, true);
+  const later = reopened(game, play);
+  assert.deepEqual(essence(later.play), essence(play));
+  assert.equal(things(later.play)['tuer-1'].picture.tileId, 'tuer-offen');
+});
+
+test('an open text is shown again, then its chain goes on', () => {
+  const game = gameWith(say('eins'), set('self', 'gedrueckt', true), say('zwei'));
+  const later = reopened(game, pressed(game));
+  assert.equal(later.play.text, 'eins');
+  const next = interact(later.game, later.play);
+  assert.deepEqual([next.text, things(next)['knopf-1'].values.gedrueckt], ['zwei', true]);
+  assert.deepEqual([interact(later.game, next).text, interact(later.game, next).runs], [null, []]);
+});
+
+test('a movement of an object goes on where it was, then its chain', () => {
+  const game = gameWith(move('truhe-1', 'right', 3, 6000), say('fertig'));
+  const play = wait(game, pressed(game), 3);
+  const later = reopened(game, play);
+  assert.deepEqual(essence(later.play), essence(play));
+  const [end, other] = [wait(later.game, later.play, 4), wait(game, play, 4)];
+  assert.deepEqual([essence(end), end.text, things(end)['truhe-1'].x], [essence(other), 'fertig', 17]);
+});
+
+test('a movement of the player goes on', () => {
+  const game = gameWith(move('player', 'right', 3, 1500), say('da'));
+  const play = wait(game, pressed(game), 0.7);
+  const later = reopened(game, play);
+  assert.deepEqual(essence(later.play), essence(play));
+  const end = wait(later.game, later.play, 1.5);
+  assert.deepEqual([end.mover.x, end.text], [12, 'da']);
+});
+
+test('a step counts as done, and what waits on its cell happens', () => {
+  const game = gameWith();
+  game.worlds[0].placed.find(({ id }) => id === 'knopf-1').rules = [];
+  Object.assign(game.worlds[0].placed.find(({ id }) => id === 'klippe-10'), { x: 10, y: 8 });
+  const play = wait(game, began(game), 0.1, 'right');
+  assert.equal(play.mover.step.x, 10);
+  const save = toSave(game, play, FIELDS);
+  assert.deepEqual([save.x, save.y, save.facing], [10, 8, 'right']);
+  const later = reopened(game, play);
+  assert.deepEqual([wait(later.game, later.play, 1).mover.x, wait(later.game, later.play, 1).mover.y], [10, 9]);
+});
+
+test('changes in the editor count for what the player has not touched', () => {
+  const game = gameWith(set('self', 'gedrueckt', true));
+  const save = toSave(game, pressed(game), FIELDS);
+  const world = game.worlds[0];
+  const placed = world.placed.map((entry) => (entry.id === 'schild-1' || entry.id === 'knopf-1' ? { ...entry, x: entry.x + 1 } : entry));
+  const play = resumePlay({ ...game, worlds: [{ ...world, placed }] }, save);
+  assert.deepEqual([things(play)['schild-1'].x, things(play)['knopf-1'].x, things(play)['knopf-1'].values.gedrueckt], [9, 10, true]);
+});
+
+/** The game after a chain that touches much and still runs. */
+function busy() {
+  const game = gameWith(
+    set('self', 'gedrueckt', true), set('tuer-1', 'offen', true), set(allOf('schild'), 'picture', game0.things[1].picture),
+    move('truhe-1', 'right', 3, 6000), set('tuer-1', 'offen', false), set('self', 'picture', game0.things[2].picture), say('Ende'),
+  );
+  return { game, save: toSave(game, wait(game, pressed(game), 1), FIELDS) };
+}
+const game0 = createExample();
+
+const losses = {
+  'the world': (game) => ({ ...game, worlds: [{ ...game.worlds[0], id: 'other' }], start: null }),
+  'all worlds': (game) => ({ ...game, worlds: [], start: null }),
+  'all objects': (game) => ({ ...game, worlds: [{ ...game.worlds[0], placed: [] }] }),
+  'the object whose rule runs': (game) => without(game, 'knopf-1'),
+  'the object that moves': (game) => without(game, 'truhe-1'),
+  'the door': (game) => without(game, 'tuer-1'),
+  'all properties': (game) => ({ ...game, things: game.things.map((thing) => ({ ...thing, properties: [] })) }),
+  'the type of the properties': (game) => ({
+    ...game, things: game.things.map((thing) => ({ ...thing, properties: thing.properties.map((entry) => ({ ...entry, initial: 7 })) })),
+  }),
+  'all pictures': (game) => ({ ...emptyPictures(game, 'gegenstaende'), tilesets: game.tilesets.filter(({ id }) => id !== 'gegenstaende') }),
+  'all characters': (game) => ({ ...game, actors: [], playerId: null }),
+  'most of the world': (game) => ({
+    ...game, start: null,
+    worlds: [{ ...game.worlds[0], width: 5, height: 5, blocked: new Uint8Array(25), placed: game.worlds[0].placed.map((entry, x) => ({ ...entry, x: x % 5, y: Math.floor(x / 5) })) }],
+  }),
+};
+const without = (game, id) => ({ ...game, worlds: game.worlds.map((world) => ({ ...world, placed: world.placed.filter((entry) => entry.id !== id) })) });
+
+for (const [name, lose] of Object.entries(losses)) {
+  test(`the game goes on without ${name}`, () => {
+    const { game: old, save } = busy();
+    const game = lose(old);
+    const play = resumePlay(game, save);
+    if (!game.worlds.length) return assert.equal(play, null);
+    const end = interact(game, wait(game, play, 7, 'down'));
+    const tiles = new Set(game.tilesets.flatMap((set) => set.tiles.map(({ id }) => id)));
+    for (const world of game.worlds) {
+      assert.deepEqual(Object.keys(end.worlds[world.id]), world.placed.map(({ id }) => id));
+      for (const { id, thingId } of world.placed) {
+        const state = end.worlds[world.id][id];
+        const { properties } = game.things.find((thing) => thing.id === thingId);
+        assert.ok(state.picture === null || tiles.has(state.picture.tileId), 'picture');
+        assert.deepEqual(Object.entries(state.values).map(([key, value]) => [key, typeof value]), properties.map((entry) => [entry.id, typeof entry.initial]));
+        assert.ok(state.x < world.width && state.y < world.height, 'inside');
+        assert.equal(state.motion, null, 'nothing hangs');
+      }
+    }
+    assert.deepEqual(end.runs, [], 'every chain has ended');
+    assert.ok(end.mover.x < game.worlds[0].width && end.mover.y < game.worlds[0].height);
+  });
+}
+
+test('the player stands at the start if its cell is blocked, taken or outside; everything else is kept', () => {
+  const game = gameWith(set('tuer-1', 'offen', true));
+  const save = toSave(game, wait(game, pressed(game), 0.4, 'right'), FIELDS);
+  assert.notEqual(save.x, 9);
+  const [world] = game.worlds;
+  const at = save.y * world.width + save.x;
+  const blocked = { ...world, blocked: world.blocked.map((value, index) => (index === at ? 1 : value)) };
+  const taken = { ...world, placed: world.placed.map((entry) => (entry.id === 'truhe-1' ? { ...entry, x: save.x, y: save.y } : entry)) };
+  for (const [changed, saved] of [[blocked, save], [taken, save], [world, { ...save, x: 199 }], [world, { ...save, worldId: 'gone' }]]) {
+    const play = resumePlay({ ...game, worlds: [/** @type {any} */ (changed)] }, /** @type {any} */ (saved));
+    assert.deepEqual([play.mover.x, play.mover.y, play.mover.motion, things(play)['tuer-1'].isWalkable], [9, 8, null, true]);
+  }
+});
+
+test('the player stays in an object that has closed around it', () => {
+  const game = gameWith();
+  const [world] = game.worlds;
+  Object.assign(world.placed.find(({ id }) => id === 'tuer-1'), { x: 10, y: 8, rules: [{ id: 'zu', trigger: { kind: 'enter' }, blocks: [set('self', 'walkable', false)] }] });
+  const opened = began(game);
+  opened.worlds = { quellental: { ...things(opened), 'tuer-1': { ...things(opened)['tuer-1'], isWalkable: true } } };
+  const play = wait(game, wait(game, opened, 0.1, 'right'), 0.4);
+  assert.deepEqual([play.mover.x, things(play)['tuer-1'].isWalkable], [10, false]);
+  assert.deepEqual(essence(reopened(game, play).play), essence(play));
+});
+
+test('an object goes on to the cell where the player has come to stand', () => {
+  const game = gameWith(move('klippe-1', 'right', 1, 2000));
+  Object.assign(game.worlds[0].placed.find(({ id }) => id === 'klippe-1'), { x: 9, y: 9 });
+  let play = wait(game, wait(game, pressed(game), 1 / 60, 'right'), 0.4);
+  play = wait(game, wait(game, play, 1 / 60, 'down'), 0.4);
+  assert.deepEqual([play.mover.x, play.mover.y, things(play)['klippe-1'].motion !== null], [10, 9, true]);
+  const later = reopened(game, play);
+  assert.deepEqual(essence(later.play), essence(play));
+  assert.equal(things(wait(later.game, later.play, 2))['klippe-1'].x, 10);
+});
+
+test('player and objects stay where they are when the world grows or shrinks to the left', () => {
+  const game = gameWith(move('truhe-1', 'right', 3, 3000));
+  const play = wait(game, pressed(game), 1.5);
+  const save = toSave(game, play, FIELDS);
+  const { x } = things(play)['truhe-1'];
+  for (const [left, top] of [[5, 2], [-4, -1]]) {
+    const changed = resizeWorld(game, 'quellental', { left, top, right: 0, bottom: 0 });
+    const next = resumePlay(changed, save);
+    assert.deepEqual([next.mover.x, next.mover.y, things(next)['truhe-1'].x, things(next)['truhe-1'].motion.from.x], [9 + left, 8 + top, x + left, 14 + left]);
+    assert.equal(isSameProgress(toSave(changed, next, FIELDS), save), true);
+  }
+});
+
+test('a movement whose way is closed ends, and the chain goes on', () => {
+  const game = gameWith(move('player', 'right', 3, 3000), say('da'));
+  const save = toSave(game, wait(game, pressed(game), 0.5), FIELDS);
+  const [world] = game.worlds;
+  const closed = { ...game, worlds: [{ ...world, blocked: world.blocked.map((value, index) => (index === 8 * world.width + 10 ? 1 : value)) }] };
+  const play = wait(closed, resumePlay(closed, save), 0.1);
+  assert.deepEqual([play.mover.x, play.text], [9, 'da']);
+});
+
+test('without characters the party is empty', () => {
+  const game = { ...gameWith(), actors: [], playerId: null };
+  assert.deepEqual(toSave(game, began(game), FIELDS).party, []);
+});
+
+test('the latest save counts, and the time alone is no progress', () => {
+  const game = gameWith(set('self', 'gedrueckt', true));
+  const [first, second] = [1, 2].map((savedAt) => toSave(game, began(game), { id: 's1', savedAt }));
+  assert.equal(latestSave([first, second]), second);
+  assert.equal(latestSave([]), undefined);
+  assert.equal(isSameProgress(first, second), true);
+  assert.equal(isSameProgress(first, toSave(game, pressed(game), FIELDS)), false);
+});

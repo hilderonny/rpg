@@ -37,7 +37,7 @@ export function createWorld({ name, width, height, cellWidth, cellHeight }, newI
   const layers = ['Boden', 'Objekte', 'Wipfel'].map((layer) => createLayer(layer, width * height, newId));
   return {
     id, name: cleanName(name), width, height, cellWidth, cellHeight, layers, characterLayerId: layers[1].id,
-    blocked: new Uint8Array(width * height), placed: [],
+    blocked: new Uint8Array(width * height), placed: [], origin: { x: 0, y: 0 },
   };
 }
 
@@ -97,6 +97,7 @@ export function resizeWorld(game, id, { left, top, right, bottom }) {
       layers: world.layers.map((layer) => ({ ...layer, cells: move(layer.cells, Array(size).fill(null)) })),
       blocked: move(world.blocked, new Uint8Array(size)),
       placed: shiftPlaced(world, left, top, { width, height }),
+      origin: { x: world.origin.x + left, y: world.origin.y + top },
     })),
     start,
   };
