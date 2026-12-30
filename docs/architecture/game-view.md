@@ -13,6 +13,7 @@
 | `ui/game-scene.js` | `drawScene`: layers, objects, figure, layers above; also the cover of a card. `drawActor`: one character, or a placeholder without a look |
 
 ## State
+- Objects lower on the screen cover the player, except a walkable one that is being entered (`isInFront`).
 - `GameView` keeps the game and start it began with. The test run gets the working copy; games are never modified, so nothing can leak back.
 - During the test run the editors stay mounted, hidden and not `active`; so choice and view are kept.
 - `Mover.x`, `y` stay the cell being left until the step ends. `Play.rest` is time that does not fill a tick; `placeOf` shows it, so movement is smooth at any frame rate.

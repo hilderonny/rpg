@@ -175,7 +175,7 @@ export const GameView = {
 
       const context = canvas.value.getContext('2d', { alpha: false });
       const states = Object.values(play.worlds[world.id]);
-      const things = states.map((thing) => ({ ...placeOf(thing, rest), picture: thing.picture }));
+      const things = states.map((thing) => ({ ...placeOf(thing, rest), picture: thing.picture, isWalkable: thing.isWalkable }));
       drawScene(context, { game, world, view, figure, things, time });
       if (showsBlocked.value) {
         const blocked = world.blocked.slice();

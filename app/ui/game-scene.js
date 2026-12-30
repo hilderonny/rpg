@@ -1,5 +1,5 @@
 // The picture of the running game: layers, figure, layers above. Also for the cards of the start screen.
-import { lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
+import { isInFront, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { limitView } from '../domain/camera.js';
 import { placeOf } from '../domain/movement.js';
@@ -20,6 +20,7 @@ const DESK = '#262a52';
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
 
 /** An object on the map. x, y: its cell, with fractions while it moves. @typedef {{ x: number, y: number, picture: import('../domain/game.js').Cell|null }} Shown */
+/** @typedef {Shown & { isWalkable: boolean }} ShownInGame */
 
 /**
  * A tile that stands on a cell; it may be taller or wider. Its edges lie on whole canvas pixels.
@@ -107,11 +108,11 @@ export function drawActor(context, game, actor, cell, view, figure) {
  * @param {World} options.world
  * @param {View} options.view zoom: canvas pixels per pixel of the world
  * @param {Figure} options.figure of the player
- * @param {Shown[]} options.things
+ * @param {ShownInGame[]} options.things
  * @param {number} options.time milliseconds of the game
  */
 export function drawScene(context, { game, world, view, figure, things, time }) {
-  const player = game.actors.find((actor) => actor.id === game.playerId);
+  const actor = game.actors.find(({ id }) => id === game.playerId);
   context.fillStyle = DESK;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   drawWorld(context, {
@@ -125,9 +126,10 @@ export function drawScene(context, { game, world, view, figure, things, time }) 
     shiftOf: (layer) => driftAt(layer, world, time),
     drawAfter(layer) {
       if (layer.id !== world.characterLayerId) return;
-      const isBehind = (/** @type {Shown} */ thing) => thing.y * world.cellHeight <= figure.y;
+      const player = { x: figure.x / world.cellWidth, y: figure.y / world.cellHeight };
+      const isBehind = (/** @type {ShownInGame} */ thing) => !isInFront(thing, player);
       drawThings(context, game, world, view, things.filter(isBehind), time);
-      drawActor(context, game, player, world, view, figure);
+      drawActor(context, game, actor, world, view, figure);
       drawThings(context, game, world, view, things.filter((thing) => !isBehind(thing)), time);
     },
   });
@@ -157,6 +159,6 @@ export function drawCover(canvas, game, { worldId, mover, worlds }) {
     { width, height },
     { width: world.width * cellWidth, height: world.height * cellHeight },
   );
-  const things = Object.values(worlds[worldId]).map((thing) => ({ ...placeOf(thing, 0), picture: thing.picture }));
+  const things = Object.values(worlds[worldId]).map((thing) => ({ ...placeOf(thing, 0), picture: thing.picture, isWalkable: thing.isWalkable }));
   drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, things, time: 0 });
 }

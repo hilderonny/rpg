@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, duplicateActor, lookFor, lookIndexAt,
+  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, duplicateActor, isInFront, lookFor, lookIndexAt,
   lookOf, placeOnCell, removeActor, renameActor, setLook, setPlayer,
 } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
@@ -94,4 +94,10 @@ test('characters that use a tile, or show an altered animation', () => {
   assert.deepEqual(altered(removeTile(game, set, 'held-down-2')), ['held']);
   assert.deepEqual(altered(moveTile(game, set, 'dorfaelteste', 0)), []);
   assert.deepEqual(altered(duplicateTile(game, set, 'dorfaelteste', 'x')), []);
+});
+
+test('objects below cover the player, but not what it is walking onto', () => {
+  const at = (x, y, isWalkable) => isInFront({ x, y, isWalkable }, { x: 4, y: 6.2 });
+  assert.deepEqual([at(4, 7, true), at(4, 6, true), at(4, 7, false), at(4, 6, false)], [false, false, true, false]);
+  assert.deepEqual([at(4, 8, true), at(5, 7, true)], [true, true], 'others stay in front, for example a tall gate');
 });

@@ -111,6 +111,16 @@ export function placeOnCell({ tileWidth, tileHeight }, { cellWidth, cellHeight }
   return { x: left + Math.floor((width - tileWidth) / 2), y: cellHeight - tileHeight };
 }
 
+/**
+ * Whether an object is drawn over the player: lower on the screen is in front, but nobody walks below what lies on the way.
+ * @param {{ x: number, y: number, isWalkable: boolean }} thing its cell, with fractions while it moves
+ * @param {{ x: number, y: number }} player the same
+ */
+export function isInFront(thing, player) {
+  const isEntered = thing.isWalkable && Math.abs(thing.x - player.x) < 1 && thing.y - player.y < 1;
+  return thing.y > player.y && !isEntered;
+}
+
 // Tiles in looks
 
 /** @param {Actor} actor @param {(look: Cell) => boolean} matches */
