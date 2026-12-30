@@ -167,6 +167,14 @@ test('the story of the chest can be played to its end', () => {
   assert.match(meet(later).text, /^Du hast meine Truhe gefunden/);
 });
 
+test('a chest that was opened before the story existed still ends it', () => {
+  const begin = beginPlay(game, { world: game.worlds[0], x: 14, y: 10 });
+  const { quellental } = begin.worlds;
+  const opened = { ...quellental['truhe-1'], values: { geoeffnet: true } };
+  const play = { ...begin, values: { ...begin.values, hilft: true }, worlds: { ...begin.worlds, quellental: { ...quellental, 'truhe-1': opened } } };
+  assert.equal(perform(play, 'dA').values.truhe, true);
+});
+
 test('every goal is a free cell', () => {
   const rules = [...game.things, ...game.worlds.flatMap(({ placed }) => placed)].flatMap((owner) => owner.rules ?? []);
   const goals = [...allBlocks(rules)].flatMap(({ block }) => (block.kind === 'goto' ? [block] : []));

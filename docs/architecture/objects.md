@@ -27,7 +27,7 @@ A new kind of block: type in `game.js`, `FRESH` in `logic.js`, `BLOCKS` in `file
 ## Running
 - `Play` is plain data. `Stage` works on copies for one call and is thrown away.
 - `Run` is a rule at work: `rest` are the blocks still to do, a branch is put in front of them. `waitsFor` names a text, a movement or time. An open text or question stays the first block of `rest`; `speechOf` reads it for the view, `interact` replaces it by the blocks of the answer. A rule never runs twice at once for an object.
-- `beginPlay` runs the change rules of properties that differ from the template, without texts and movements; so an open door is open in the first picture.
+- `beginPlay` runs the change rules of properties that differ from the template, without texts, movements and changes of the player; so an open door is open in the first picture.
 - Order in a tick: movements end, leave before enter, waiting ends, "repeat" rules start, then the blocks, at last the step of the player. `MAX_BLOCKS_PER_TICK` ends endless chains until the next tick.
 - A text pauses everything and ends the time of the frame, so results do not depend on the frame rate.
 - Entering and leaving count only for the player. Blocks with an empty or missing target are skipped.

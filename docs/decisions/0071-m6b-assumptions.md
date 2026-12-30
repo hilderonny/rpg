@@ -11,6 +11,7 @@ Playing:
 - An answer counts from 200 ms after the question appeared. Whoever closes texts quickly does not answer by accident.
 - While a text or question is open the cross is hidden.
 - The choice goes round: above the first answer comes the last one.
+- Rules that run before the first picture, for placed objects with a value of their own, read the properties of the player character but do not set them.
 - The player begins the game with the "Blickrichtung" of its character.
 
 Editor:

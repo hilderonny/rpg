@@ -72,6 +72,8 @@ export const templateOfPlaced = (game, world, placedId) => templateIn(game, find
 
 /** @param {Templates} game @returns {import('./game.js').Actor|undefined} */
 const playerIn = ({ actors, playerId }) => (playerId ? find(actors, playerId) : undefined);
+/** The player as it begins. @param {Templates} game @param {Point} cell @returns {Mover} */
+const playerAt = (game, cell) => ({ ...standAt(cell), facing: playerIn(game)?.facing ?? 'down' });
 /** What the player character begins with. @param {Templates} game @returns {Play['values']} */
 export const beginValues = (game) => Object.fromEntries((playerIn(game)?.properties ?? []).map(({ id, initial }) => [id, initial]));
 
@@ -669,7 +671,7 @@ export function beginThings(game, world) {
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
   const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, worlds: [world] }, {
-    worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), text: null, passage: null,
+    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), text: null, passage: null,
     hailed: null, pushed: 0, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
@@ -692,7 +694,7 @@ export function beginWorlds(game) {
 /** @param {Game} game @param {{ world: World, x: number, y: number }} start @param {number} [seed] see random.js @returns {Play} */
 export const beginPlay = (game, start, seed = 0) => ({
   worldId: start.world.id,
-  mover: { ...standAt(start), facing: playerIn(game)?.facing ?? 'down' },
+  mover: playerAt(game, start),
   worlds: beginWorlds(game),
   runs: [],
   values: beginValues(game),

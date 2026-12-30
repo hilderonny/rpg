@@ -137,7 +137,7 @@ test('another player gets the properties that the story uses', () => {
 test('without a character the blocks of the story lose their property', () => {
   let game = storyGame();
   for (const id of ['dorfaelteste', 'fischer', 'kind']) game = removeActor(game, id);
-  assert.equal(countPlayerBlocks(game), 4);
+  assert.equal(countPlayerBlocks(game), 5);
   const empty = removeActor(game, 'held');
   assert.equal(countPlayerBlocks(empty), 0);
   assert.equal(/** @type {any} */ (empty.worlds[1].placed[0].rules?.[1].blocks[0]).target, 'player');

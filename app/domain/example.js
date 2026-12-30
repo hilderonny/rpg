@@ -359,7 +359,7 @@ function placeAll() {
       [say('text', 'Der Hebel klemmt noch.')],
     ))),
     place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe! Hinunter geht es schnell, hinauf nur außen herum.'))),
-    place('truhe', 'Truhe 1', 14, 11, whenTalkedTo(ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
+    place('truhe', 'Truhe 1', 14, 11, whenTalkedTo(ifIs('falls', 'player', 'truhe', true, [say('leer', 'Die Truhe ist leer.')], [
       ifIs('hilft', 'player', 'hilft', true,
         [
           set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), set('gefunden', 'player', 'truhe', true),

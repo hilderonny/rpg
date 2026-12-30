@@ -406,3 +406,12 @@ test('without a player character its blocks do nothing', () => {
   const stage = begin(['@S'], { S: { rules: [on('talk', set('player', 'n', 1), when('player', 'n', 1, [say('ja')], [say('nein')]), say('Ende'))] } });
   assert.deepEqual([stage.step('right').press().text, stage.play.values], ['Ende', {}]);
 });
+
+test('the player begins with the direction of its character, also for rules before the first picture', () => {
+  const things = {
+    '@': { isActor: true, facing: 'left', properties: { n: 1 } },
+    S: { properties: { on: false }, values: { on: true }, rules: [onChange('on', when('player', 'facing', 'left', [set('self', 'walkable', true)]), set('player', 'n', 5))] },
+  };
+  const stage = begin(['@S'], things);
+  assert.deepEqual([stage.play.mover.facing, stage.thing('S').isWalkable, stage.play.values], ['left', true, { n: 1 }]);
+});
