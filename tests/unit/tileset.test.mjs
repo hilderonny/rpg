@@ -56,12 +56,13 @@ test('renaming and deleting tilesets', () => {
 test('deleting tiles and tilesets empties the looks that use them', () => {
   const game = createExample();
   const looks = ({ actors }) => actors.map((actor) => Object.keys(actor.looks).filter((direction) => actor.looks[direction]).join(' '));
+  const ALL = 'up right down left';
   const less = removeTile(game, 'dorfbewohner', 'held');
-  assert.deepEqual(looks(less), ['up right left', 'down']);
+  assert.deepEqual(looks(less), ['up right left', ALL, ALL, ALL]);
   assert.equal(less.actors[1], game.actors[1]);
-  assert.deepEqual(looks(removeTile(game, 'dorfbewohner', 'held-down-2')), ['up right down left', 'down']);
+  assert.deepEqual(looks(removeTile(game, 'dorfbewohner', 'held-down-2')), [ALL, ALL, ALL, ALL]);
   const none = removeTileset(game, 'dorfbewohner');
-  assert.deepEqual([looks(none), none.playerId], [['', ''], 'held']);
+  assert.deepEqual([looks(none), none.playerId], [['', '', '', ''], 'held']);
   assert.deepEqual(removeTileset(game, 'dorf-und-wald').actors, game.actors);
 });
 

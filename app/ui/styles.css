@@ -162,6 +162,7 @@ p { margin: 0; }
 
 .bench { grid-area: bench; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bench-bar { gap: 4px; }
+.bench-bar + .cross, .bench-bar + .logic-panel { margin-top: 14px; }
 .paint-space { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; margin: 14px 4px 4px; }
 .paint-sheet {
   position: relative; flex: none;
@@ -331,6 +332,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .block.is-set { --color: #4a8a3a; }
 .block.is-if { --color: #7a55a8; }
 .block.is-move { --color: #b8503c; }
+.block.is-wait { --color: #5d6480; }
 .block.is-goto { --color: #1c7f86; }
 .block:focus { outline: 0; }
 .block:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; z-index: 1; }

@@ -4,9 +4,9 @@ import { limitView, zoomAt } from '../domain/camera.js';
 import { cellOfGoal, goalAt } from '../domain/logic.js';
 import { contains } from '../domain/paint.js';
 import { beginThings } from '../domain/play.js';
-import { solidCells } from '../domain/thing.js';
+import { solidCells } from '../domain/template.js';
 import { RpgButton, RpgDialog } from './base.js';
-import { drawThings } from './game-scene.js';
+import { drawThings, shownOf } from './game-scene.js';
 import { CHOSEN, FADED, FORBIDDEN, ZOOMS, checks, drawFrame, drawGrid, wheelFor } from './map-tools.js';
 import { drawWorld, placeCells } from './world-canvas.js';
 
@@ -35,8 +35,8 @@ export const GoalDialog = {
     const world = computed(() => worlds.find(({ id }) => id === worldId.value) ?? worlds[0]);
     /** The chosen cell, if it is in this world. */
     const chosen = computed(() => (world.value?.id === props.goal.worldId ? cellOfGoal(world.value, props.goal) : null));
-    const things = computed(() => Object.values(beginThings(props.game, world.value)));
-    const solid = computed(() => solidCells(props.game.things, world.value));
+    const things = computed(() => shownOf(props.game, world.value, beginThings(props.game, world.value)));
+    const solid = computed(() => solidCells(props.game, world.value));
     const isFree = ({ x, y }) => {
       const at = y * world.value.width + x;
       return contains(world.value, { x, y }) && !world.value.blocked[at] && !solid.value.has(at);

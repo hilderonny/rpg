@@ -3,8 +3,8 @@
 /** @typedef {import('./paint.js').Point} Point */
 /**
  * A movement that nobody steers, over one or more cells. progress: 0 to 1 within a cell. stepTime: seconds per cell.
- * from: the cell where it began.
- * @typedef {{ direction: Direction, cellsLeft: number, progress: number, stepTime: number, from: Point }} Motion
+ * from: the cell where it began. way: as wanted by the block.
+ * @typedef {{ direction: Direction, way: import('./game.js').Way, cellsLeft: number, progress: number, stepTime: number, from: Point }} Motion
  */
 /** x and y stay the cell that is being left until the next one is reached. @typedef {{ x: number, y: number, motion: Motion|null }} Body */
 /**
@@ -19,6 +19,8 @@ export const STEP_TIME = 0.25;
 /** Fixed time step, so that the result does not depend on the frame rate. */
 export const TICK = 1 / 60;
 export const PRECISION = 1e-6;
+/** Whole time steps, at least one. @param {number} duration milliseconds */
+export const ticksOf = (duration) => Math.max(1, Math.round(duration / 1000 / TICK));
 /** After whole ticks, so that rounding errors do not add up. @param {number} walked */
 const afterTick = (walked) => ((Math.round((walked * 60) / 1000) + 1) * 1000) / 60;
 
@@ -53,13 +55,13 @@ export function tickStep(mover) {
  * Starts a movement; without a way nothing happens.
  * @template {Body} T
  * @param {T} body
- * @param {{ direction: Direction, count: number, duration: number }} move cells, milliseconds in total
+ * @param {{ direction: Direction, way?: import('./game.js').Way, count: number, duration: number }} move cells, milliseconds in total
  * @param {IsFree} isFree
  * @returns {T}
  */
-export const startMotion = (body, { direction, count, duration }, isFree) =>
+export const startMotion = (body, { direction, way = direction, count, duration }, isFree) =>
   isFree(nextCell(body, direction))
-    ? { ...body, motion: { direction, cellsLeft: count, progress: 0, stepTime: duration / 1000 / count, from: { x: body.x, y: body.y } } }
+    ? { ...body, motion: { direction, way, cellsLeft: count, progress: 0, stepTime: duration / 1000 / count, from: { x: body.x, y: body.y } } }
     : body;
 
 /** One tick of a movement; it can lead through several cells. An obstacle ends it. @template {Body} T @param {T} body @param {IsFree} isFree @returns {T} */
@@ -78,13 +80,29 @@ export function tickMotion(body, isFree) {
   return { ...body, x, y, motion: { ...body.motion, cellsLeft, progress } };
 }
 
-/** The player while something else moves it: the legs go on. @param {Mover} mover @returns {Mover} */
+/** Someone who is moved by a block: the legs go on. @template {{ walked: number }} T @param {T} mover @returns {T} */
 export const withWalkingTick = (mover) => ({ ...mover, walked: afterTick(mover.walked) });
 
 /** The cells that a body takes: the one it leaves and the one it enters. @param {Body & { step?: Mover['step'] }} body @returns {Point[]} */
 export function cellsOf(body) {
   if (body.motion) return [body, nextCell(body, body.motion.direction)];
   return body.step ? [body, body.step] : [body];
+}
+
+/** The cell where a body stands or to which it goes. @param {Body & { step?: Mover['step'] }} body @returns {Point} */
+export const goalOf = (body) => /** @type {Point} */ (cellsOf(body).at(-1));
+
+/**
+ * The two directions that lead to another cell, the one with the longer distance first, at the same distance the horizontal one.
+ * @param {Point} from
+ * @param {Point} to
+ * @returns {Direction[]} without those that have no distance
+ */
+export function waysTo(from, to) {
+  const [x, y] = [to.x - from.x, to.y - from.y];
+  /** @type {[Direction, number][]} */
+  const ways = [[x < 0 ? 'left' : 'right', Math.abs(x)], [y < 0 ? 'up' : 'down', Math.abs(y)]];
+  return ways.filter(([, distance]) => distance > 0).sort((a, b) => b[1] - a[1]).map(([way]) => way);
 }
 
 /** A step was started between the two states. @param {Mover} before @param {Mover} after */

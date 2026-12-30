@@ -5,7 +5,8 @@ import { RELEASED, directionAt, press, release, settle, wantedOf } from '../doma
 import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
 import { advancePlay, beginPlay, darknessOf, interact } from '../domain/play.js';
 import { RpgButton } from './base.js';
-import { darken, drawScene } from './game-scene.js';
+import { darken, drawScene, shownOf } from './game-scene.js';
+import { newSeed } from './store.js';
 import { drawBlocked } from './world-canvas.js';
 
 /** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
@@ -40,7 +41,7 @@ export const GameView = {
     const usesTouch = ref(matchMedia('(pointer: coarse)').matches);
 
     /** @type {import('../domain/play.js').Play} */
-    let play = props.resumed ?? beginPlay(game, start);
+    let play = props.resumed ?? beginPlay(game, start, newSeed());
     const worldOf = ({ worldId }) => game.worlds.find(({ id }) => id === worldId);
     /** Of the player; a portal changes it. Shallow as everything of the game. */
     const shownWorld = shallowRef(worldOf(play));
@@ -174,12 +175,11 @@ export const GameView = {
       const view = { x: whole(x), y: whole(y), zoom };
 
       const context = canvas.value.getContext('2d', { alpha: false });
-      const states = Object.values(play.worlds[world.id]);
-      const things = states.map((thing) => ({ ...placeOf(thing, rest), picture: thing.picture, isWalkable: thing.isWalkable }));
-      drawScene(context, { game, world, view, figure, things, time });
+      const states = play.worlds[world.id];
+      drawScene(context, { game, world, view, figure, things: shownOf(game, world, states, rest), time });
       if (showsBlocked.value) {
         const blocked = world.blocked.slice();
-        for (const thing of states) if (!thing.isWalkable) for (const cell of cellsOf(thing)) blocked[cell.y * world.width + cell.x] = 1;
+        for (const thing of Object.values(states)) if (!thing.isWalkable) for (const cell of cellsOf(thing)) blocked[cell.y * world.width + cell.x] = 1;
         drawBlocked(context, { world: { ...world, blocked }, view, scale: zoom });
       }
       darken(context, darknessOf(play));
@@ -204,7 +204,7 @@ export const GameView = {
     return {
       canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
       text, speak,
-      restart: () => set(beginPlay(game, start)),
+      restart: () => set(beginPlay(game, start, newSeed())),
     };
   },
   template: `

@@ -5,17 +5,22 @@ import { ActorList } from './actor-list.js';
 import { ActorSettings } from './actor-settings.js';
 import { ACTOR_EDITOR, createActorEditor } from './actor-state.js';
 import { NameDialog, RpgButton } from './base.js';
+import { BlockSupply, LogicEditor, useSupplyHint } from './logic-editor.js';
+import { LOGIC } from './logic-state.js';
 import { TileStrip } from './tile-strip.js';
 import { useWorkspace } from './workspace.js';
 
 /** Emits: tilesets (the user wants to go to the tileset editor) */
 export const ActorEditor = {
-  components: { ActorCross, ActorList, ActorSettings, NameDialog, RpgButton, TileStrip },
+  components: { ActorCross, ActorList, ActorSettings, BlockSupply, LogicEditor, NameDialog, RpgButton, TileStrip },
   props: { active: Boolean },
   emits: ['tilesets'],
   setup(props) {
     const editor = createActorEditor(useWorkspace());
     provide(ACTOR_EDITOR, editor);
+    provide(LOGIC, editor.logic);
+    watch(() => [props.active, editor.mode], () => editor.logic.cancel());
+    const hint = useSupplyHint(editor.logic, 'In die Logik ziehen. Hierher zurückziehen löscht.');
     const creating = shallowRef(false);
 
     // The clock of the preview runs only while the editor is seen
@@ -28,7 +33,7 @@ export const ActorEditor = {
     }
     const stop = () => cancelAnimationFrame(frame);
     watch(
-      () => props.active,
+      () => props.active && editor.mode === 'looks',
       (isActive) => {
         stop();
         last = 0;
@@ -37,13 +42,29 @@ export const ActorEditor = {
       { immediate: true },
     );
     onBeforeUnmount(stop);
-    return { editor, creating };
+    return { editor, creating, hint };
   },
   template: `
-    <div v-if="editor.actor" class="editor world-editor">
+    <div v-if="editor.actor" class="editor world-editor" :class="{ 'thing-editor': editor.mode === 'logic', tall: editor.mode === 'logic' && editor.isPlayer }">
       <ActorList/>
-      <ActorCross/>
-      <TileStrip :tilesets="editor.tilesets" :tileset="editor.tileset" :palette="editor.palette"
+      <section class="bench" :aria-label="editor.mode === 'looks' ? 'Aussehen' : 'Logik'">
+        <div class="row bench-bar">
+          <RpgButton :gold="editor.mode === 'looks'" :aria-pressed="editor.mode === 'looks'" @click="editor.mode = 'looks'">Aussehen</RpgButton>
+          <RpgButton :gold="editor.mode === 'logic'" :aria-pressed="editor.mode === 'logic'" @click="editor.mode = 'logic'">Logik</RpgButton>
+          <span class="space"></span>
+          <span v-if="editor.mode === 'logic' && !editor.isPlayer" class="muted">Gilt für jede gesetzte Figur „{{ editor.actor.name }}“</span>
+        </div>
+        <ActorCross v-if="editor.mode === 'looks'"/>
+        <div v-else class="panel logic-panel scrolls">
+          <p v-if="editor.isPlayer" class="muted">Die Spielfigur steuerst du selbst.</p>
+          <LogicEditor v-else :key="editor.actor.id"/>
+        </div>
+      </section>
+      <section v-if="editor.mode === 'logic' && !editor.isPlayer" class="panel strip" aria-label="Blöcke" data-supply>
+        <div class="row strip-head"><h3>Blöcke</h3><span class="space"></span><span class="muted">{{ hint }}</span></div>
+        <BlockSupply/>
+      </section>
+      <TileStrip v-else-if="editor.mode === 'looks'" :tilesets="editor.tilesets" :tileset="editor.tileset" :palette="editor.palette"
         :index="editor.shown?.tileset.id === editor.tileset?.id ? editor.shown?.index ?? -1 : -1" :count="editor.shown?.count ?? 0"
         :is-empty="!editor.shown" empty-title="Die Richtung leeren"
         @tileset="editor.chooseTileset" @tile="editor.chooseTile" @empty="editor.clearLook">

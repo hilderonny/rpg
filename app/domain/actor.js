@@ -1,13 +1,15 @@
 // Characters, which picture they show, and where it stands. Every function on a game returns a new one, or the same if nothing changes.
 import { altersAnimation, showsTile, tileIndexAt } from './animation.js';
-import { DEFAULT_LOOK_DURATION, MAX_COUNT, cleanName, copyName } from './game.js';
+import { DEFAULT_LOOK_DURATION, MAX_COUNT, cleanName } from './game.js';
 import { changeEntry } from './list.js';
+import { changeTemplate, removeTemplate, withFields } from './template.js';
 
 /** @typedef {import('./game.js').Actor} Actor */
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {import('./game.js').Direction} Direction */
 /** @typedef {import('./game.js').Game} Game */
 /** @typedef {import('./game.js').NewId} NewId */
+/** @typedef {import('./paint.js').Point} Point */
 
 // As in world.js: a dialog can refer to a character that is gone; then nothing changes.
 
@@ -18,7 +20,8 @@ const actorOf = (game, id) => game.actors.find((actor) => actor.id === id);
 
 /** @param {string} name @param {NewId} newId @returns {Actor} */
 export const createActor = (name, newId) => ({
-  id: newId(), name: cleanName(name), looks: { up: null, right: null, down: null, left: null },
+  id: newId(), name: cleanName(name), looks: { up: null, right: null, down: null, left: null }, facing: 'down', isVisible: true,
+  properties: [], rules: [],
 });
 
 /** The first one becomes the player. @param {Game} game @param {Actor} actor @returns {Game} */
@@ -26,32 +29,18 @@ export const addActor = (game, actor) => ({
   ...game, actors: [...game.actors, actor], playerId: game.playerId ?? actor.id,
 });
 
-/** @param {Game} game @param {string} id @param {string} name @returns {Game} */
-export const renameActor = (game, id, name) =>
-  actorOf(game, id)
-    ? { ...game, actors: changeEntry(game.actors, id, (actor) => ({ ...actor, name: cleanName(name) })) }
-    : game;
-
-/** Puts a copy right behind the original. @param {Game} game @param {string} id @param {string} copyId @returns {Game} */
-export const duplicateActor = (game, id, copyId) =>
-  actorOf(game, id)
-    ? {
-        ...game,
-        actors: game.actors.flatMap((actor) =>
-          actor.id === id ? [actor, { ...actor, id: copyId, name: copyName(actor.name) }] : [actor],
-        ),
-      }
-    : game;
-
-/** After the player the first remaining one is played. @param {Game} game @param {string} id @returns {Game} */
+/** With all placed ones. After the player the first remaining one is played. @param {Game} game @param {string} id @returns {Game} */
 export function removeActor(game, id) {
   if (!actorOf(game, id)) return game;
-  const actors = game.actors.filter((actor) => actor.id !== id);
-  return { ...game, actors, playerId: game.playerId === id ? (actors[0]?.id ?? null) : game.playerId };
+  const next = removeTemplate(game, id);
+  return { ...next, playerId: game.playerId === id ? (next.actors[0]?.id ?? null) : game.playerId };
 }
 
 /** @param {Game} game @param {string} id @returns {Game} */
 export const setPlayer = (game, id) => (actorOf(game, id) && game.playerId !== id ? { ...game, playerId: id } : game);
+
+/** What it begins with. @param {Game} game @param {string} id @param {Partial<Pick<Actor, 'facing'|'isVisible'>>} fields */
+export const editActor = (game, id, fields) => changeTemplate(game, id, (/** @type {Actor} */ actor) => withFields(actor, fields));
 
 // Looks
 
@@ -111,14 +100,23 @@ export function placeOnCell({ tileWidth, tileHeight }, { cellWidth, cellHeight }
   return { x: left + Math.floor((width - tileWidth) / 2), y: cellHeight - tileHeight };
 }
 
+/** Whether someone is stepping onto an object that lies on the way: nobody walks below it. @param {Point} thing its cell, with fractions while it moves @param {Point} figure the same */
+const isEnteredBy = (thing, figure) => Math.abs(thing.x - figure.x) < 1 && thing.y - figure.y < 1 && thing.y > figure.y;
+
 /**
- * Whether an object is drawn over the player: lower on the screen is in front, but nobody walks below what lies on the way.
- * @param {{ x: number, y: number, isWalkable: boolean }} thing its cell, with fractions while it moves
- * @param {{ x: number, y: number }} player the same
+ * Everything on the layer of the characters from back to front: by row, in the same row the later ones of the list in front. An
+ * object that lies on the way comes before whoever steps onto it.
+ * @template {Point & { isWalkable: boolean }} T
+ * @param {T[]} things objects
+ * @param {T[]} figures characters, the player last
+ * @returns {T[]}
  */
-export function isInFront(thing, player) {
-  const isEntered = thing.isWalkable && Math.abs(thing.x - player.x) < 1 && thing.y - player.y < 1;
-  return thing.y > player.y && !isEntered;
+export function inDrawingOrder(things, figures) {
+  const rowOf = (/** @type {T} */ thing) =>
+    thing.isWalkable ? Math.min(thing.y, ...figures.filter((figure) => isEnteredBy(thing, figure)).map(({ y }) => y)) : thing.y;
+  return [...things.map((entry) => ({ entry, row: rowOf(entry) })), ...figures.map((entry) => ({ entry, row: entry.y }))]
+    .sort((a, b) => a.row - b.row)
+    .map(({ entry }) => entry);
 }
 
 // Tiles in looks

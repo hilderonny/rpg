@@ -1,13 +1,13 @@
-// The logic of one object while it is edited: slots, dragging, keys. Shared by the editors of objects and worlds, which each
+// The logic of one object or character while it is edited: slots, dragging, keys. Shared by the editors of objects, characters and worlds, which each
 // provide their own. Mechanisms: docs/architecture/objects.md
 import { computed, inject, nextTick, onScopeDispose, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
-import { lookOf } from '../domain/actor.js';
+import { isActor } from '../domain/game.js';
 import {
   MAX_BLOCKS, addRule, allBlocks, allOf, branchesOf, cellOfGoal, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
   insertBlock, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger, templateOf,
 } from '../domain/logic.js';
-import { thingOfTarget } from '../domain/thing.js';
-import { signOfCell } from './base.js';
+import { countTemplateUses, templateOfTarget } from '../domain/template.js';
+import { signOfCell, signOfTemplate } from './base.js';
 import { newId } from './store.js';
 
 /** @typedef {import('../domain/game.js').Block} Block */
@@ -31,7 +31,7 @@ const SIGN = 24;
 /**
  * @param {object} options
  * @param {import('vue').ComputedRef<Game>} options.game
- * @param {import('vue').ComputedRef<{ thing: import('../domain/game.js').Thing, world: import('../domain/game.js').World|null, rules: Rule[] }|null>} options.owner
+ * @param {import('vue').ComputedRef<{ template: import('../domain/game.js').Template, world: import('../domain/game.js').World|null, rules: Rule[] }|null>} options.owner
  *   world: null for a template; null: no object is chosen
  * @param {(edit: (rules: Rule[]) => Rule[]) => void} options.edit changes the rules of the owner
  * @param {() => string} options.openWorldId of the world editor, where the choice of a goal begins
@@ -46,19 +46,23 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   // What slots show
 
   /** @param {string|null} target */
-  const thingOf = (target) => owner.value && thingOfTarget(game.value.things, owner.value, target);
+  const meantBy = (target) => owner.value && templateOfTarget(game.value, owner.value, target);
   /** @param {import('../domain/game.js').Cell|null|undefined} cell */
   const signOf = (cell) => signOfCell(cell, game.value.tilesets, SIGN);
+  /** Of a template. @param {import('../domain/game.js').Template|null|undefined} template */
+  const signFor = (template) => signOfTemplate(template, game.value.tilesets, SIGN);
+  /** What the owner is called in its own logic. */
+  const selfName = computed(() => (owner.value && isActor(owner.value.template) ? 'Diese Figur' : 'Dieses'));
   /** @param {string|null} target @returns {{ name: string, sign: object|null }|null} null: nothing chosen */
   function describe(target) {
     if (target === 'player') {
       const player = game.value.actors.find(({ id }) => id === game.value.playerId);
-      return { name: 'Spielfigur', sign: signOf(player && lookOf(player, 'down')) };
+      return { name: 'Spielfigur', sign: signFor(player) };
     }
-    const thing = thingOf(target);
-    if (!thing) return null;
+    const template = meantBy(target);
+    if (!template) return null;
     const placed = owner.value?.world?.placed.find(({ id }) => id === target);
-    return { name: templateOf(target) === null ? (placed?.name ?? 'Dieses') : `Alle ${thing.name}`, sign: signOf(thing.picture) };
+    return { name: templateOf(target) === null ? (placed?.name ?? selfName.value) : `Alle ${template.name}`, sign: signFor(template) };
   }
 
   /** @param {import('../domain/game.js').GotoBlock} goal @returns {string} empty: none is chosen */
@@ -69,19 +73,24 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
     return `${world.name}, Feld ${x + 1} / ${y + 1}`;
   }
 
-  /** Targets that mean every object of a template, for a menu. */
-  const groups = computed(() => (game.value?.things ?? []).map(({ id, name }) => [allOf(id), `Alle ${name}`]));
+  /** Targets that mean everything placed of a template, for a menu; the player only if it was placed before it became the player. */
+  const groups = computed(() => {
+    if (!game.value) return [];
+    const { things, actors, playerId } = game.value;
+    const placeable = actors.filter(({ id }) => id !== playerId || countTemplateUses(game.value, id).placed > 0);
+    return [...things, ...placeable].map(({ id, name }) => [allOf(id), `Alle ${name}`]);
+  });
 
   // Changes
 
   /** @param {string} id @param {object} fields */
   const change = (id, fields) => edit((now) => changeBlock(now, id, fields));
   /** @param {Block} block @param {string} target */
-  const setTarget = (block, target) => change(block.id, chooseTarget(block, target, thingOf(target)));
+  const setTarget = (block, target) => change(block.id, chooseTarget(block, target, meantBy(target)));
   /** @param {Block & { target: string|null }} block @param {string} property */
   function setProperty(block, property) {
-    const thing = thingOf(block.target);
-    if (thing) change(block.id, chooseProperty(block, thing, property));
+    const template = meantBy(block.target);
+    if (template) change(block.id, chooseProperty(block, template, property));
   }
 
   /** Focus by position, because the first edit gives every block of a placed object a new id. @param {string} id of a block or rule */
@@ -276,7 +285,7 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   const blockOf = (/** @type {string} */ id) => (id ? findBlock(rules.value, id)?.block : undefined);
 
   return reactive({
-    owner, rules, isFull, root, drag, thingOf, signOf, describe, groups, aim, focus,
+    owner, rules, isFull, root, drag, meantBy, selfName, signOf, describe, groups, aim, focus,
     palette: computed(() => game.value.palette),
     tilesets: computed(() => game.value.tilesets),
     change, setTarget, setProperty, append, remove, onKey, onPress, cancel,

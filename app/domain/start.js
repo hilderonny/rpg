@@ -1,6 +1,6 @@
 // Where a game begins: at the flag, else near the middle of a world.
 import { contains } from './paint.js';
-import { solidCells } from './thing.js';
+import { solidCells } from './template.js';
 
 /** @typedef {import('./game.js').Game} Game */
 /** @typedef {import('./game.js').World} World */
@@ -11,7 +11,7 @@ export function canStartAt(game, worldId, cell) {
   const world = game.worlds.find((entry) => entry.id === worldId);
   if (!world || !contains(world, cell)) return false;
   const at = cell.y * world.width + cell.x;
-  return !world.blocked[at] && !solidCells(game.things, world).has(at);
+  return !world.blocked[at] && !solidCells(game, world).has(at);
 }
 
 /** @param {Game} game @param {string} worldId @param {Point} cell @returns {Game} the same one if nothing changes */
@@ -21,7 +21,7 @@ export function setStart(game, worldId, { x, y }) {
   return { ...game, start: { worldId, x, y } };
 }
 
-/** The free cell nearest to the middle; the middle itself if all are blocked. @param {World} world @param {Set<number>} [solid] cells that objects block @returns {Point} */
+/** The free cell nearest to the middle; the middle itself if all are blocked. @param {World} world @param {Set<number>} [solid] cells that objects and characters block @returns {Point} */
 export function middleOf({ width, height, blocked }, solid = new Set()) {
   let best = { x: Math.floor((width - 1) / 2), y: Math.floor((height - 1) / 2) };
   let least = Infinity;
@@ -39,9 +39,10 @@ export function middleOf({ width, height, blocked }, solid = new Set()) {
  * @param {string} [worldId] world to begin in without a flag, else the first one
  * @returns {{ world: World } & Point | null} null without a world
  */
-export function startOf({ worlds, start, things }, worldId) {
+export function startOf(game, worldId) {
+  const { worlds, start } = game;
   const marked = start && worlds.find((world) => world.id === start.worldId);
   if (marked) return { world: marked, x: start.x, y: start.y };
   const world = worlds.find((entry) => entry.id === worldId) ?? worlds[0];
-  return world ? { world, ...middleOf(world, solidCells(things, world)) } : null;
+  return world ? { world, ...middleOf(world, solidCells(game, world)) } : null;
 }

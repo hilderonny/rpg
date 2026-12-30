@@ -1,8 +1,11 @@
 // State of the character editor and everything that changes it. Mechanisms: docs/architecture/actor-editor.md
 import { computed, inject, reactive, ref } from '../vendor/vue.esm-browser.prod.js';
 import {
-  addActor, createActor, duplicateActor, lookFor, lookOf, removeActor, renameActor, setLook, setPlayer,
+  addActor, createActor, editActor, lookFor, lookOf, removeActor, setLook, setPlayer,
 } from '../domain/actor.js';
+import { countTemplateUses, duplicateTemplate, editRules, renameTemplate } from '../domain/template.js';
+import { createLogic } from './logic-state.js';
+import { propertyActions } from './property-list.js';
 import { newId } from './store.js';
 
 /** @typedef {import('../domain/game.js').Cell} Cell */
@@ -30,6 +33,9 @@ export function createActorEditor(workspace) {
   const tilesets = computed(() => (game.value?.tilesets ?? []).filter(({ usage }) => usage === 'character'));
   const palette = computed(() => game.value.palette);
   const player = computed(() => actors.value.find((entry) => entry.id === game.value.playerId));
+
+  /** @type {import('vue').Ref<'looks'|'logic'>} */
+  const mode = ref('looks');
 
   // Choice; what is not there (any more) falls back to the first entry
 
@@ -98,17 +104,37 @@ export function createActorEditor(workspace) {
   /** @param {string} id */
   function copyActor(id) {
     const copyId = newId();
-    change((now) => duplicateActor(now, id, copyId));
+    change((now) => duplicateTemplate(now, id, copyId));
     chooseActor(copyId);
   }
 
+  // Logic. The player character has none: the user steers it (decision 0069)
+
+  const isPlayer = computed(() => Boolean(actor.value) && actor.value.id === player.value?.id);
+  const logic = createLogic({
+    game,
+    owner: computed(() => (actor.value && !isPlayer.value ? { template: actor.value, world: null, rules: actor.value.rules } : null)),
+    edit(edit) {
+      const { id } = actor.value;
+      change((now) => editRules(now, id, edit));
+    },
+    openWorldId: () => workspace.worldId,
+  });
+
   return reactive({
-    game, actors, tilesets, palette, player, actor, direction, tileset, shown, time,
+    game, mode, logic, isPlayer, actors, tilesets, palette, player, actor, direction, tileset, shown, time,
     show, chooseActor, chooseDirection,
     chooseTileset: (id) => (tilesetId.value = id),
     chooseTile, animate, newActor, copyActor,
     clearLook: () => putLook(null),
-    renameActor: (id, name) => change((now) => renameActor(now, id, name)),
+    renameActor: (id, name) => change((now) => renameTemplate(now, id, name)),
+    /** @param {Parameters<typeof editActor>[2]} fields */
+    edit(fields) {
+      const { id } = actor.value;
+      change((now) => editActor(now, id, fields));
+    },
+    properties: propertyActions(workspace),
+    usesOfActor: (id) => countTemplateUses(game.value, id),
     deleteActor: (id) => change((now) => removeActor(now, id)),
     setPlayer: (id) => change((now) => setPlayer(now, id)),
   });

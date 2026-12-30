@@ -1,4 +1,4 @@
-// The logic of an object and the supply of blocks. State: logic-state.js
+// The logic of an object or a character and the supply of blocks. State: logic-state.js
 import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_BLOCKS } from '../domain/logic.js';
 import { isSamePicture, showsSameTile } from '../domain/thing.js';
@@ -18,7 +18,7 @@ export const LogicEditor = {
     };
     onBeforeUnmount(() => logic.cancel());
     /** Picture of the object that the block means. */
-    const own = computed(() => (logic.picking && logic.thingOf(logic.picking.target)?.picture) ?? null);
+    const own = computed(() => (logic.picking && logic.meantBy(logic.picking.target)?.picture) ?? null);
     function choosePicture(cell) {
       const block = logic.picking;
       logic.pick('');
@@ -70,7 +70,7 @@ export const BlockSupply = {
     <div class="supply">
       <button v-for="[kind, label] in SUPPLY" :key="kind" type="button" class="block" :class="'is-' + kind"
         :disabled="!logic.owner || logic.isFull" @pointerdown="logic.onPress($event, () => newItem(kind))" @click="onClick($event, kind)">{{ label }}</button>
-      <p v-if="logic.isFull" class="muted">Mehr als {{ MAX_BLOCKS }} Blöcke fasst ein Objekt nicht.</p>
+      <p v-if="logic.isFull" class="muted">Mehr als {{ MAX_BLOCKS }} Blöcke passen nicht hinein.</p>
     </div>`,
 };
 

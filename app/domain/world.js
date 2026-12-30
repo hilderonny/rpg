@@ -4,7 +4,7 @@ import { MAX_WORLD_SIZE, cleanName, copyName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
 import { cellOfGoal } from './logic.js';
 import { contains, linePoints } from './paint.js';
-import { countGoals, emptyGoals, shiftPlaced, turnGoals } from './thing.js';
+import { countGoals, emptyGoals, shiftPlaced, turnGoals } from './template.js';
 
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {import('./game.js').Game} Game */

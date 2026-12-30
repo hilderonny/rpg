@@ -8,11 +8,12 @@ import { useLogic } from './logic-state.js';
 
 /** Look of each kind of block: name in the supply, lines with words and slots. */
 export const KINDS = {
-  if: { label: 'Falls … sonst …', lines: [['Falls', TargetSlot, PropertySlot, CompareSlot, ValueSlot]] },
-  set: { label: 'Setze … auf …', lines: [['Setze', TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
-  say: { label: 'Zeige Text', lines: [['Zeige', TextSlot]] },
+  if: { label: 'Falls …', lines: [['Falls', TargetSlot, PropertySlot, CompareSlot, ValueSlot]] },
+  set: { label: 'Setze …', lines: [['Setze', TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
+  say: { label: 'Zeige …', lines: [['Zeige', TextSlot]] },
   move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot]] },
-  goto: { label: 'Öffne Welt …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
+  wait: { label: 'Warte …', lines: [['Warte', DurationSlot]] },
+  goto: { label: 'Öffne …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
 };
 /** Words above the second and further branches. */
 const BETWEEN = { else: 'sonst' };
@@ -76,8 +77,8 @@ export const RuleBlock = {
   setup(props) {
     const logic = useLogic();
     const options = computed(() => [
-      ['talk', 'angesprochen'], ['enter', 'betreten'], ['leave', 'verlassen'],
-      ...(logic.owner?.thing.properties ?? []).map(({ id, name }) => [`change/${id}`, `„${name}“ sich ändert`]),
+      ['talk', 'angesprochen'], ['enter', 'betreten'], ['leave', 'verlassen'], ['repeat', 'Immer wieder'],
+      ...(logic.owner?.template.properties ?? []).map(({ id, name }) => [`change/${id}`, `„${name}“ sich ändert`]),
     ]);
     const value = computed(() => {
       const { kind, propertyId } = props.rule.trigger;
@@ -90,9 +91,9 @@ export const RuleBlock = {
     return { logic, options, value, choose, isHeld: computed(() => logic.drag?.rule?.id === props.rule.id) };
   },
   template: `
-    <div class="block wrap is-when" :class="{ held: isHeld }" tabindex="0" data-rule :data-id="rule.id" aria-label="Block: Wenn"
+    <div class="block wrap is-when" :class="{ held: isHeld }" tabindex="0" data-rule :data-id="rule.id" :aria-label="'Block: ' + (value === 'repeat' ? 'Immer wieder' : 'Wenn')"
       @pointerdown="logic.onPress($event, () => ({ rule, isNew: false }))" @keydown="logic.onKey($event, rule.id)">
-      <div class="block-line"><span>Wenn</span><SlotMenu label="Auslöser" :options="options" :value="value" empty="… sich ändert" @choose="choose"/></div>
+      <div class="block-line"><span v-if="value !== 'repeat'">Wenn</span><SlotMenu label="Auslöser" :options="options" :value="value" empty="… sich ändert" @choose="choose"/></div>
       <BlockList :blocks="rule.blocks" :rule-id="rule.id"/>
     </div>`,
 };

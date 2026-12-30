@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createGame } from '../../app/domain/game.js';
 import { allOf, createBlock, createRule } from '../../app/domain/logic.js';
 import {
-  addProperty, addThing, countCutTargets, countPlacedUses, countPropertyUses, countThingUses, createThing, dropRules, duplicateThing, editPlacedRules,
-  editProperty, editRules, editThing, movePlaced, picturesWithTile, placeThings, removePlaced, removeProperty, removeThing, renamePlaced,
-  setValue, thingsWithChangedAnimation, valueOf,
-} from '../../app/domain/thing.js';
+  addProperty, countCutTargets, countPlacedUses, countPropertyUses, countTemplateUses, dropRules, duplicateTemplate, editPlacedRules, editProperty,
+  editRules, movePlaced, placeTemplate, removePlaced, removeProperty, removeTemplate, renamePlaced, setValue, valueOf,
+} from '../../app/domain/template.js';
+import { addThing, createThing, editThing, picturesWithTile, thingsWithChangedAnimation } from '../../app/domain/thing.js';
 import { moveTile, removeTile, removeTileset } from '../../app/domain/tileset.js';
 import { addWorld, countCutGoals, countLostCells, countWorldGoals, createWorld, duplicateWorld, removeWorld, resizeWorld } from '../../app/domain/world.js';
 
@@ -29,8 +29,8 @@ function start() {
   game = editRules(game, 'tuer', () => [
     { id: 'r', trigger: { kind: 'change', propertyId: 'offen' }, blocks: [set('s', 'self', 'picture', cell('b')), set('t', 'self', 'offen', true)] },
   ]);
-  game = placeThings(game, 'w', 'tuer', row(1, 2), counter('p'));
-  game = placeThings(game, 'w', 'knopf', row(4), counter('q'));
+  game = placeTemplate(game, 'w', 'tuer', row(1, 2), counter('p'));
+  game = placeTemplate(game, 'w', 'knopf', row(4), counter('q'));
   return editPlacedRules(game, 'w', 'q1', () => [{ ...createRule('r'), blocks: [set('x', 'p1', 'offen', true)] }], counter('n'));
 }
 const world = (game) => game.worlds[0];
@@ -40,10 +40,10 @@ const names = (game) => world(game).placed.map(({ name }) => name).join(', ');
 const block = (game) => placed(game, 'q1').rules[0].blocks[0];
 
 test('names count up per template, only free cells inside are filled', () => {
-  const game = placeThings(start(), 'w', 'tuer', row(-1, 9), counter('z'));
+  const game = placeTemplate(start(), 'w', 'tuer', row(-1, 9), counter('z'));
   assert.equal(names(game), 'Tür 1, Tür 2, Knopf 1, Tür 3, Tür 4, Tür 5');
-  assert.equal(placeThings(game, 'w', 'tuer', row(0, 5), counter('y')), game);
-  assert.equal(names(placeThings(removePlaced(start(), 'w', 'p1'), 'w', 'tuer', row(0), counter('z'))), 'Tür 2, Knopf 1, Tür 3');
+  assert.equal(placeTemplate(game, 'w', 'tuer', row(0, 5), counter('y')), game);
+  assert.equal(names(placeTemplate(removePlaced(start(), 'w', 'p1'), 'w', 'tuer', row(0), counter('z'))), 'Tür 2, Knopf 1, Tür 3');
 });
 
 test('placed objects move to free cells and keep a name', () => {
@@ -84,16 +84,16 @@ test('removing a placed object leaves blocks with an empty target, only in its w
 
 test('removing a template removes its placed ones', () => {
   const game = start();
-  assert.deepEqual(countThingUses(game, 'tuer'), { placed: 2, blocks: 1 });
-  const after = removeThing(game, 'tuer');
+  assert.deepEqual(countTemplateUses(game, 'tuer'), { placed: 2, blocks: 1 });
+  const after = removeTemplate(game, 'tuer');
   assert.deepEqual([names(after), block(after).target, block(after).property, after.things.length], ['Knopf 1', null, null, 1]);
 });
 
 test('a block that means all objects of a template follows its deletions', () => {
   const game = editRules(start(), 'knopf', () => [{ ...createRule('a'), blocks: [set('y', allOf('tuer'), 'offen', true)] }]);
   const own = (/** @type {any} */ now) => now.things.find((/** @type {any} */ { id }) => id === 'knopf').rules[0].blocks[0];
-  assert.equal(countThingUses(game, 'tuer').blocks, 2);
-  assert.deepEqual([own(removeThing(game, 'tuer')).target, own(removeThing(game, 'tuer')).property], [null, null]);
+  assert.equal(countTemplateUses(game, 'tuer').blocks, 2);
+  assert.deepEqual([own(removeTemplate(game, 'tuer')).target, own(removeTemplate(game, 'tuer')).property], [null, null]);
   assert.equal(countPropertyUses(game, 'tuer', 'offen').blocks, 4);
   assert.deepEqual([own(removeProperty(game, 'tuer', 'offen')).target, own(removeProperty(game, 'tuer', 'offen')).property], [allOf('tuer'), null]);
   assert.equal(own(removePlaced(game, 'w', 'p1')).target, allOf('tuer'));
@@ -106,7 +106,7 @@ test('removing a property empties slots, triggers and values', () => {
   const [rule] = after.things[0].rules;
   assert.deepEqual([rule.trigger.propertyId, rule.blocks[0].property, rule.blocks[1].property, rule.blocks[1].target], [null, 'picture', null, 'self']);
   assert.deepEqual([block(after).target, block(after).property, block(after).value, placed(after, 'p1').values], ['p1', null, null, {}]);
-  assert.deepEqual(countPropertyUses(duplicateThing(game, 'tuer', 'copy'), 'copy', 'offen'), { blocks: 2, placed: 0 }, 'the copy has its own');
+  assert.deepEqual(countPropertyUses(duplicateTemplate(game, 'tuer', 'copy'), 'copy', 'offen'), { blocks: 2, placed: 0 }, 'the copy has its own');
 });
 
 test('pictures of a removed tile become empty, in templates and blocks', () => {
@@ -136,7 +136,7 @@ function connected() {
   const to = (id, worldId, x, y) => ({ ...createBlock('goto', id), worldId, x, y });
   const rule = (...blocks) => [/** @type {any} */ ({ ...createRule('r'), blocks })];
   let game = addWorld(start(), createWorld({ name: 'Haus', width: 3, height: 3, cellWidth: 8, cellHeight: 8 }, () => counter('l')() && 'h'));
-  game = placeThings(game, 'h', 'knopf', row(1), counter('k'));
+  game = placeTemplate(game, 'h', 'knopf', row(1), counter('k'));
   game = editRules(game, 'knopf', () => rule(to('t', 'h', 0, 0)));
   game = editPlacedRules(game, 'w', 'q1', () => rule(to('a', 'w', 5, 2), to('b', 'h', 2, 2)), counter('n'));
   return editPlacedRules(game, 'h', 'k1', () => rule(to('c', 'h', 1, 1)), counter('n'));

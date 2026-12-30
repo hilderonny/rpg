@@ -4,7 +4,7 @@ import { beginPlay } from '../domain/play.js';
 import { isSameProgress, resumePlay, toSave } from '../domain/save.js';
 import { startOf } from '../domain/start.js';
 import { GameView } from './game-view.js';
-import { findGame, findSave, newId, storeSave } from './store.js';
+import { findGame, findSave, newId, newSeed, storeSave } from './store.js';
 
 /** Milliseconds between two saves. */
 const PAUSE = 1000;
@@ -21,7 +21,7 @@ export const PlayPage = {
 
     const old = findSave(props.id);
     const saveId = old?.id ?? newId();
-    const play = (old && resumePlay(game, old)) ?? beginPlay(game, start);
+    const play = (old && resumePlay(game, old, newSeed())) ?? beginPlay(game, start, newSeed());
     let latest = play;
     const currentSave = () => toSave(game, latest, { id: saveId, savedAt: Date.now() });
     let stored = currentSave();

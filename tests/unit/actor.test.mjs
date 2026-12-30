@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, duplicateActor, isInFront, lookFor, lookIndexAt,
-  lookOf, placeOnCell, removeActor, renameActor, setLook, setPlayer,
+  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, inDrawingOrder, lookFor, lookIndexAt,
+  lookOf, placeOnCell, removeActor, setLook, setPlayer,
 } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { createGame } from '../../app/domain/game.js';
+import { duplicateTemplate, renameTemplate } from '../../app/domain/template.js';
 import { duplicateTile, moveTile, removeTile } from '../../app/domain/tileset.js';
 
 const look = (tileId, count = 1, duration = 125) => ({ tilesetId: 's', tileId, count, duration });
@@ -24,8 +25,8 @@ test('the first character is the player, also after the player is deleted', () =
 
 test('renaming and duplicating', () => {
   const game = gameWith('a', 'b');
-  assert.equal(names(renameActor(game, 'a', '  Held ')), 'Held, b');
-  const twice = duplicateActor(setLook(game, 'a', 'down', look('t')), 'a', 'x');
+  assert.equal(names(renameTemplate(game, 'a', '  Held ')), 'Held, b');
+  const twice = duplicateTemplate(setLook(game, 'a', 'down', look('t')), 'a', 'x');
   assert.equal(names(twice), 'a, a (Kopie), b');
   assert.deepEqual([twice.actors[1].looks.down.tileId, twice.playerId], ['t', 'a']);
 });
@@ -37,7 +38,7 @@ test('what changes nothing returns the same game', () => {
   assert.equal(setLook(game, 'a', 'up', null), game);
   for (const edit of [
     (now) => setPlayer(now, 'gone'), (now) => setLook(now, 'gone', 'up', null), (now) => removeActor(now, 'gone'),
-    (now) => renameActor(now, 'gone', 'x'), (now) => duplicateActor(now, 'gone', 'x'),
+    (now) => renameTemplate(now, 'gone', 'x'), (now) => duplicateTemplate(now, 'gone', 'x'),
   ]) assert.equal(edit(game), game);
 });
 
@@ -87,17 +88,24 @@ test('characters that use a tile, or show an altered animation', () => {
   const set = 'dorfbewohner';
   const ids = (actors) => actors.map((actor) => actor.id);
   assert.deepEqual(ids(actorsWithTile(game.actors, set, 'dorfaelteste')), ['dorfaelteste']);
-  assert.deepEqual(ids(actorsWithTile(game.actors, set)), ['held', 'dorfaelteste']);
+  assert.deepEqual(ids(actorsWithTile(game.actors, set)), ['held', 'dorfaelteste', 'fischer', 'kind']);
   assert.deepEqual(actorsWithTile(game.actors, set, 'held-down-2'), []);
-  assert.deepEqual([countLooks(game.actors, set), countLooks(game.actors, set, 'held')], [5, 1]);
+  assert.deepEqual([countLooks(game.actors, set), countLooks(game.actors, set, 'held')], [16, 1]);
   const altered = (after) => ids(actorsWithChangedAnimation(game, after, set));
   assert.deepEqual(altered(removeTile(game, set, 'held-down-2')), ['held']);
   assert.deepEqual(altered(moveTile(game, set, 'dorfaelteste', 0)), []);
   assert.deepEqual(altered(duplicateTile(game, set, 'dorfaelteste', 'x')), []);
 });
 
-test('objects below cover the player, but not what it is walking onto', () => {
-  const at = (x, y, isWalkable) => isInFront({ x, y, isWalkable }, { x: 4, y: 6.2 });
-  assert.deepEqual([at(4, 7, true), at(4, 6, true), at(4, 7, false), at(4, 6, false)], [false, false, true, false]);
-  assert.deepEqual([at(4, 8, true), at(5, 7, true)], [true, true], 'others stay in front, for example a tall gate');
+test('from back to front: objects below cover a figure, but not what it is walking onto', () => {
+  const figure = { name: 'figure', x: 4, y: 6.2, isWalkable: false };
+  const isBefore = (x, y, isWalkable) => inDrawingOrder([{ name: 'thing', x, y, isWalkable }], [figure])[1].name === 'thing';
+  assert.deepEqual([isBefore(4, 7, true), isBefore(4, 6, true), isBefore(4, 7, false), isBefore(4, 6, false)], [false, false, true, false]);
+  assert.deepEqual([isBefore(4, 8, true), isBefore(5, 7, true)], [true, true], 'others stay in front, for example a tall gate');
+});
+
+test('several figures are sorted by row, the last one of the same row is in front', () => {
+  const at = (name, x, y, isWalkable = false) => ({ name, x, y, isWalkable });
+  const order = inDrawingOrder([at('mat', 1, 3, true), at('chest', 5, 2)], [at('child', 1, 2.5), at('elder', 3, 4), at('player', 2, 2)]);
+  assert.deepEqual(order.map(({ name }) => name), ['chest', 'player', 'mat', 'child', 'elder']);
 });

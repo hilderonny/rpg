@@ -34,12 +34,16 @@ const upright = (head) => {
 };
 const sideStand = [...SIDE, ...SIDE_BODY, ...SIDE_LEGS];
 const right = [sideStand, [...SIDE, ...SIDE_STEPS[0]], sideStand, [...SIDE, ...SIDE_STEPS[1]]];
-const pictures = (list) => list.map((rows) => fromRows(rows, COLORS, WIDTH));
-
-/** @type {Record<import('../domain/game.js').Direction, import('./picture.js').Picture[]>} */
-export const heroLooks = {
-  down: pictures(upright(FRONT)), up: pictures(upright(BACK)), right: pictures(right), left: pictures(right.map(flip)),
-};
+/** The hero in other clothes. @param {Partial<typeof COLORS>} [colors] h: hair, r: shirt, b: trousers @returns {Record<import('../domain/game.js').Direction, import('./picture.js').Picture[]>} */
+function dressed(colors) {
+  const pictures = (/** @type {string[][]} */ list) => list.map((rows) => fromRows(rows, { ...COLORS, ...colors }, WIDTH));
+  return { down: pictures(upright(FRONT)), up: pictures(upright(BACK)), right: pictures(right), left: pictures(right.map(flip)) };
+}
+export const heroLooks = dressed();
+export const fisherLooks = dressed({ h: '#d9a441', r: '#2f8f8a', b: '#5a4a3a' });
+export const childLooks = dressed({ h: '#2b2233', r: '#e0a92e', b: '#7a4fa0' });
+/** From the front she has a picture of her own. */
+export const elderLooks = dressed({ h: COLORS.e, r: COLORS.p, b: COLORS.P });
 export const hero = heroLooks.down[0];
 
 export const elder = fromRows(

@@ -10,28 +10,33 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[], origin: { x: number, y: number } }} World  origin: the cell that was the upper left one when the world was created, maybe outside now; layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
 /** @typedef {{ worldId: string, x: number, y: number }} Start */
 /** @typedef {'up'|'right'|'down'|'left'} Direction */
-/** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null> }} Actor  a template (decision 0020); looks show tiles of character tilesets */
+/** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null>, facing: Direction, isVisible: boolean, properties: Property[], rules: Rule[] }} Actor  a character, as a template (decisions 0020, 0067); looks show tiles of character tilesets; facing, isVisible: at the beginning */
 /** @typedef {{ id: string, name: string, initial: boolean|number }} Property  the type of initial is the type of the property */
-/** @typedef {{ kind: 'talk'|'enter'|'leave' } | { kind: 'change', propertyId: string|null }} Trigger */
+/** repeat: again and again. @typedef {{ kind: 'talk'|'enter'|'leave'|'repeat' } | { kind: 'change', propertyId: string|null }} Trigger */
 /** @typedef {{ id: string, trigger: Trigger, blocks: Block[] }} Rule */
 /**
- * target: 'self', 'player', id of a placed object of the same world, only for 'set' also allOf(template) in logic.js, null = not chosen yet. property: 'picture', 'walkable', id of a
- * property, null = not chosen yet. value: Cell|null for a picture, null without a property, else boolean or number.
+ * target: 'self', 'player', id of a placed object or character of the same world, only for 'set' also allOf(template) in logic.js, null = not
+ * chosen yet. property: 'picture', 'walkable' of objects, 'facing', 'visible' of characters, id of a property, null = not chosen yet.
+ * value: Cell|null for a picture, Direction for 'facing', for 'set' also 'toPlayer', null without a property, else boolean or number.
  * @typedef {{ id: string, kind: 'if', target: string|null, property: string|null, compare: 'is'|'atLeast'|'atMost', value: any, then: Block[], else: Block[] }} IfBlock
  */
 /** @typedef {{ id: string, kind: 'set', target: string|null, property: string|null, mode: 'to'|'by', value: any }} SetBlock */
 /** @typedef {{ id: string, kind: 'say', text: string }} SayBlock */
-/** @typedef {{ id: string, kind: 'move', target: string|null, direction: Direction, count: number, duration: number }} MoveBlock  count: cells, duration: milliseconds for all of them */
+/** toPlayer: only for others than the player. @typedef {Direction|'random'|'toPlayer'} Way */
+/** @typedef {{ id: string, kind: 'move', target: string|null, direction: Way, count: number, duration: number }} MoveBlock  count: cells, duration: milliseconds for all of them */
+/** @typedef {{ id: string, kind: 'wait', duration: number }} WaitBlock  milliseconds */
 /**
  * Opens a world with the player at a place. worldId: null = no goal yet, then x and y are 0. x, y: counted from World.origin of that
  * world, see cellOfGoal in logic.js. direction: where the player looks.
  * @typedef {{ id: string, kind: 'goto', worldId: string|null, x: number, y: number, direction: Direction }} GotoBlock
  */
-/** @typedef {IfBlock|SetBlock|SayBlock|MoveBlock|GotoBlock} Block */
+/** @typedef {IfBlock|SetBlock|SayBlock|MoveBlock|WaitBlock|GotoBlock} Block */
 /** @typedef {{ id: string, name: string, picture: Cell|null, isWalkable: boolean, properties: Property[], rules: Rule[] }} Thing  an object, as a template (decision 0020) */
-/** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, boolean|number>, rules: Rule[]|null }} Placed  values: only the overridden ones; rules: null = those of the template */
+/** @typedef {Thing|Actor} Template  their ids are unique together */
+/** Of a property. @typedef {boolean|number|Direction} Value */
+/** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, Value>, rules: Rule[]|null }} Placed  an object or a character in a world, thingId: its template; values: only the overridden ones; rules: null = those of the template */
 /** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[] }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
-/** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<import('./play.js').ThingState>} SavedThing */
+/** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<Omit<import('./play.js').ThingState, 'walked'>>} SavedThing */
 /**
  * party: one member, none without actors. x, y, facing, motion: of the player. All places count from World.origin, so that a world
  * can grow to the left. worlds: changed objects by world and placed id.
@@ -42,6 +47,11 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
 
+/** @param {Template} template @returns {template is Actor} */
+export const isActor = (template) => 'looks' in template;
+
+/** @type {readonly Direction[]} */
+export const DIRECTIONS = Object.freeze(['up', 'right', 'down', 'left']);
 export const USAGES = Object.freeze(['world', 'character']);
 export const MIN_TILE_SIZE = 8;
 export const MAX_TILE_SIZE = 64;

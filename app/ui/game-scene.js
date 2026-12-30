@@ -1,8 +1,9 @@
 // The picture of the running game: layers, figure, layers above. Also for the cards of the start screen.
-import { isInFront, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
+import { inDrawingOrder, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { limitView } from '../domain/camera.js';
 import { placeOf } from '../domain/movement.js';
+import { isFigure, templateOfPlaced } from '../domain/play.js';
 import { placeholder } from './pictures.js';
 import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 
@@ -18,9 +19,23 @@ const DESK = '#262a52';
  * @typedef {{ x: number, y: number, facing: import('../domain/game.js').Direction, walked: number|null }} Figure
  */
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
+/**
+ * An object or a character on the map. x, y: its cell, with fractions while it moves. facing: only of characters; actor: undefined for a
+ * player without one; walked: as in Figure.
+ * @typedef {{ x: number, y: number, isWalkable: boolean, picture: import('../domain/game.js').Cell|null, facing?: import('../domain/game.js').Direction, actor?: import('../domain/game.js').Actor, walked?: number|null }} Shown
+ */
 
-/** An object on the map. x, y: its cell, with fractions while it moves. @typedef {{ x: number, y: number, picture: import('../domain/game.js').Cell|null }} Shown */
-/** @typedef {Shown & { isWalkable: boolean }} ShownInGame */
+/** Opacity of invisible characters in the editors. */
+const GHOST = 0.4;
+
+/** Everything of a world that is placed, to be drawn. @param {import('../domain/template.js').Templates} game @param {World} world @param {Record<string, import('../domain/play.js').ThingState>} states @param {number} [rest] see placeOf @returns {Shown[]} */
+export const shownOf = (game, world, states, rest = 0) =>
+  Object.entries(states).map(([id, state]) => {
+    const { picture, isWalkable, facing, motion, walked } = state;
+    const shown = { ...placeOf(state, rest), picture, isWalkable };
+    if (!isFigure(state)) return shown;
+    return { ...shown, facing, actor: /** @type {any} */ (templateOfPlaced(game, world, id)), walked: motion ? walked : null };
+  });
 
 /**
  * A tile that stands on a cell; it may be taller or wider. Its edges lie on whole canvas pixels.
@@ -48,12 +63,12 @@ function drawOnCell(context, { tilesets, palette }, shown, cell, view, corner, i
 }
 
 /**
- * Objects by row, the lower ones in front.
+ * Objects and characters, see inDrawingOrder.
  * @param {CanvasRenderingContext2D} context
  * @param {Pick<Game, 'tilesets'|'palette'>} game
  * @param {CellSize} cell
  * @param {View} view zoom: canvas pixels per pixel of the world, for the editor also between whole numbers
- * @param {Shown[]} things
+ * @param {Shown[]} things the player last
  * @param {number} time milliseconds
  * @returns {number} milliseconds until a visible one changes, as drawWorld
  */
@@ -62,10 +77,18 @@ export function drawThings(context, game, cell, view, things, time) {
   const { width, height } = context.canvas;
   // A tile reaches at most 64 pixels beyond its cell
   const isNear = (/** @type {number} */ from, /** @type {number} */ length) => from > -128 && from < length / view.zoom + 128;
+  const near = things.filter(({ x, y }) => isNear(x * cell.cellWidth - view.x, width) && isNear(y * cell.cellHeight - view.y, height));
+  const figures = near.filter(({ facing }) => facing !== undefined);
   let wait = Infinity;
-  for (const { x, y, picture } of things.toSorted((a, b) => a.y - b.y)) {
+  for (const { x, y, picture, facing, actor, walked = null, isWalkable } of inDrawingOrder(near.filter((entry) => entry.facing === undefined), figures)) {
     const corner = { x: whole(x * cell.cellWidth), y: whole(y * cell.cellHeight) };
-    if (!picture || !isNear(corner.x - view.x, width) || !isNear(corner.y - view.y, height)) continue;
+    if (facing) {
+      const opacity = context.globalAlpha;
+      if (isWalkable) context.globalAlpha = opacity * GHOST;
+      drawActor(context, game, actor, cell, view, { ...corner, facing, walked });
+      context.globalAlpha = opacity;
+    }
+    if (!picture) continue;
     drawOnCell(context, game, picture, cell, view, corner, (start, length) => tileIndexAt(picture, start, length, time));
     wait = Math.min(wait, untilNextStep(picture, time));
   }
@@ -108,7 +131,7 @@ export function drawActor(context, game, actor, cell, view, figure) {
  * @param {World} options.world
  * @param {View} options.view zoom: canvas pixels per pixel of the world
  * @param {Figure} options.figure of the player
- * @param {ShownInGame[]} options.things
+ * @param {Shown[]} options.things
  * @param {number} options.time milliseconds of the game
  */
 export function drawScene(context, { game, world, view, figure, things, time }) {
@@ -126,11 +149,10 @@ export function drawScene(context, { game, world, view, figure, things, time }) 
     shiftOf: (layer) => driftAt(layer, world, time),
     drawAfter(layer) {
       if (layer.id !== world.characterLayerId) return;
-      const player = { x: figure.x / world.cellWidth, y: figure.y / world.cellHeight };
-      const isBehind = (/** @type {ShownInGame} */ thing) => !isInFront(thing, player);
-      drawThings(context, game, world, view, things.filter(isBehind), time);
-      drawActor(context, game, actor, world, view, figure);
-      drawThings(context, game, world, view, things.filter((thing) => !isBehind(thing)), time);
+      const { facing, walked } = figure;
+      const player = { x: figure.x / world.cellWidth, y: figure.y / world.cellHeight, isWalkable: false, picture: null, facing, walked, actor };
+      const visible = things.filter((entry) => entry.facing === undefined || !entry.isWalkable);
+      drawThings(context, game, world, view, [...visible, player], time);
     },
   });
 }
@@ -159,6 +181,7 @@ export function drawCover(canvas, game, { worldId, mover, worlds }) {
     { width, height },
     { width: world.width * cellWidth, height: world.height * cellHeight },
   );
-  const things = Object.values(worlds[worldId]).map((thing) => ({ ...placeOf(thing, 0), picture: thing.picture, isWalkable: thing.isWalkable }));
+  // Everybody stands still in a picture
+  const things = shownOf(game, world, worlds[worldId]).map((entry) => ({ ...entry, walked: null }));
   drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, things, time: 0 });
 }

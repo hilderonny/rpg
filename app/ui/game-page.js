@@ -82,7 +82,7 @@ export const GamePage = {
       </header>
       <template v-if="workspace.game">
         <div v-if="opened.worlds" v-show="isWide && place === 'worlds'" class="editor-room">
-          <WorldEditor :active="isWide && !test && place === 'worlds'" @tilesets="place = 'tilesets'" @things="place = 'things'"/>
+          <WorldEditor :active="isWide && !test && place === 'worlds'" @tilesets="place = 'tilesets'" @things="place = 'things'" @actors="place = 'actors'"/>
         </div>
         <div v-if="opened.things" v-show="isWide && place === 'things'" class="editor-room">
           <ThingEditor :active="isWide && !test && place === 'things'" @tilesets="place = 'tilesets'"/>

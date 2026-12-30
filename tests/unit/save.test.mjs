@@ -17,10 +17,11 @@ const move = (target, direction, count, duration) => ({ id: `move-${direction}`,
 const goto = (worldId, x, y) => ({ ...createBlock('goto', `goto-${worldId}`), worldId, x, y, direction: /** @type {const} */ ('up') });
 const set = (target, property, value) => ({ ...createBlock('set', `set-${property}`), target, property, value });
 
-/** The example game; the button in front of the player, who starts below it, gets these blocks. @returns {Game} */
+/** The example game without its characters; the button in front of the player, who starts below it, gets these blocks. @returns {Game} */
 function gameWith(...blocks) {
   const game = createExample();
   const [world] = game.worlds;
+  world.placed = world.placed.filter(({ thingId }) => !game.actors.some(({ id }) => id === thingId));
   const button = world.placed.find(({ id }) => id === 'knopf-1');
   button.rules = [{ id: 'wenn', trigger: { kind: 'talk' }, blocks: /** @type {any} */ (blocks) }];
   game.start = { worldId: world.id, x: 9, y: 8 };

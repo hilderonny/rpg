@@ -102,8 +102,7 @@ export const ActorCross = {
     return { editor, cross, canvas, cards };
   },
   template: `
-    <section class="bench" aria-label="Blickrichtungen">
-      <div ref="cross" class="cross">
+      <div ref="cross" class="cross" aria-label="Blickrichtungen">
         <button v-for="card in cards" :key="card.direction" type="button" class="look" :class="[card.direction, { on: card.isOn }]"
           :aria-pressed="card.isOn" @click="editor.chooseDirection(card.direction)">
           <TilePicture v-if="card.shown" :pixels="card.tile.pixels" :width="card.shown.tileset.tileWidth"
@@ -112,6 +111,5 @@ export const ActorCross = {
           <span class="look-text"><b>{{ card.name }}</b><span class="muted">{{ card.note }}</span></span>
         </button>
         <canvas ref="canvas" class="stage" :aria-label="editor.actor.name + ' beim Gehen'"></canvas>
-      </div>
-    </section>`,
+      </div>`,
 };

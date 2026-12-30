@@ -8,8 +8,8 @@ import {
 
 /** Of a player who is being moved, while a chest moves too. @returns {import('../../app/domain/game.js').Save} */
 const save = (game) => {
-  const motion = { direction: /** @type {const} */ ('right'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
-  const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn', follows: false };
+  const motion = { direction: /** @type {const} */ ('right'), way: /** @type {const} */ ('toPlayer'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
+  const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn', follows: false, repeats: false, ticks: 0 };
   return {
     id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held' }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
     worlds: { quellental: { 'truhe-1': { x: 14, y: 11, motion, picture: null, isWalkable: true, values: { geoeffnet: true } } } },
@@ -59,15 +59,26 @@ test('a file of version 1 opens without stamps', () => {
 
 /** Before version 4 neither game nor worlds knew objects. */
 const withoutThings = ({ things, ...game }) => ({ ...game, worlds: game.worlds.map(({ placed, ...world }) => world) });
+/** Before version 8 characters could not be placed and had no logic. */
+const withPlainActors = (game) => ({
+  ...game,
+  actors: game.actors.map(({ facing, isVisible, properties, rules, ...actor }) => actor),
+  worlds: game.worlds.map((world) => ({ ...world, placed: world.placed.filter(({ thingId }) => !game.actors.some(({ id }) => id === thingId)) })),
+});
 /** The example game as it is after opening such a file. */
+const withNewActors = () => {
+  const game = withPlainActors(createExample());
+  return { ...game, actors: game.actors.map((actor) => ({ ...actor, facing: 'down', isVisible: true, properties: [], rules: [] })) };
+};
+/** The same before version 4. */
 const emptied = () => {
-  const game = createExample();
+  const game = withNewActors();
   return { ...game, things: [], worlds: game.worlds.map((world) => ({ ...world, placed: [] })) };
 };
 
 test('a file of version 3 opens without objects, everything else stays', () => {
   const file = JSON.parse(encodeGame(content()));
-  const old = { ...file, version: 3, game: withoutThings(file.game) };
+  const old = { ...file, version: 3, game: withoutThings(withPlainActors(file.game)) };
   assert.deepEqual(decodeGame(JSON.stringify(old)).game, emptied());
 });
 
@@ -79,6 +90,22 @@ test('incomplete blocks and overridden values survive', () => {
     { id: 'r', trigger: { kind: 'change', propertyId: null }, blocks: [createBlock('if', 'a'), { ...createBlock('set', 'b'), target: null }, createBlock('say', 'c'), createBlock('goto', 'd')] },
   ];
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+});
+
+test('everything new about characters survives', () => {
+  const { game, saves: [known] } = content();
+  const [, elder, , child] = game.actors;
+  Object.assign(elder, { facing: 'left', isVisible: false });
+  Object.assign(game.worlds[0].placed.find(({ id }) => id === 'kind-1'), { values: { facing: 'up', visible: false, folgt: true } });
+  const block = (kind, id, fields) => ({ ...createBlock(kind, id), ...fields });
+  child.rules = [{ id: 'r', trigger: { kind: 'repeat' }, blocks: /** @type {any} */ ([
+    block('set', 'a', { target: allOf('fischer'), property: 'facing', value: 'toPlayer' }), block('set', 'b', { target: 'self', property: 'visible', value: false }),
+    block('if', 'c', { target: 'self', property: 'facing', value: 'up' }), block('move', 'd', { target: 'self', direction: 'random' }),
+    block('move', 'e', { target: 'self', direction: 'toPlayer' }), block('wait', 'f', { duration: 600_000 }),
+  ]) }];
+  known.worlds.quellental['kind-1'] = { x: 3, y: 9, motion: { ...known.motion, way: 'random' }, facing: 'left', isWalkable: true };
+  known.runs.push({ ...known.runs[0], placedId: 'fischer-1', ruleId: 'immer', repeats: true, waitsFor: 'time', mover: null, ticks: 36_000, rest: [] });
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [known] })), { game, saves: [known] });
 });
 
 test('only "Setze" can mean all objects of a template', () => {
@@ -94,19 +121,42 @@ test('only "Setze" can mean all objects of a template', () => {
   }
 });
 
+/** Takes away what is new in version 8. */
+function asBefore8(file) {
+  file.game = withPlainActors(file.game);
+  const [known] = file.saves;
+  delete known.motion.way;
+  delete known.worlds.quellental['truhe-1'].motion.way;
+  for (const run of known.runs) for (const field of ['repeats', 'ticks']) delete run[field];
+}
+/** Before version 8 every movement had a fixed direction. */
+const withFixedWays = (known) => {
+  const motion = { ...known.motion, way: known.motion.direction };
+  return { ...known, motion, worlds: { quellental: { 'truhe-1': { ...known.worlds.quellental['truhe-1'], motion } } } };
+};
+
 test('saves of older versions had no content and are dropped', () => {
   const file = JSON.parse(encodeGame(content()));
-  const old = { ...file, version: 5, saves: [{ id: 's1', gameId: file.game.id }] };
+  const old = { ...file, version: 5, game: withPlainActors(file.game), saves: [{ id: 's1', gameId: file.game.id }] };
   old.game.worlds.forEach((world) => delete world.origin);
-  assert.deepEqual(decodeGame(JSON.stringify(old)), { game: createExample(), saves: [] });
+  assert.deepEqual(decodeGame(JSON.stringify(old)), { game: withNewActors(), saves: [] });
 });
 
 test('rules at work in a file of version 6 stay in their world', () => {
   const original = content();
   const file = JSON.parse(encodeGame(original));
+  asBefore8(file);
   file.saves[0].runs.forEach((run) => delete run.follows);
-  const runs = original.saves[0].runs.map((run) => ({ ...run, follows: false }));
-  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 6 })), { ...original, saves: [{ ...original.saves[0], runs }] });
+  const [known] = original.saves;
+  const expected = { game: withNewActors(), saves: [{ ...withFixedWays(known), runs: known.runs.map((run) => ({ ...run, follows: false })) }] };
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 6 })), expected);
+});
+
+test('a file of version 7 opens with characters that do nothing, its save goes on', () => {
+  const original = content();
+  const file = JSON.parse(encodeGame(original));
+  asBefore8(file);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 7 })), { game: withNewActors(), saves: [withFixedWays(original.saves[0])] });
 });
 
 test('goals count from the origin of their world', () => {
@@ -158,7 +208,31 @@ test('there is a migration for every older version', () => {
 /** The way into the house. */
 const goalOf = (file) => file.game.worlds[0].placed[0].rules[0].blocks[0];
 
+/** Rules of the child: it follows, and answers. */
+const childOf = (file) => file.game.actors[3];
+const placedChild = (file) => file.game.worlds[0].placed.find(({ id }) => id === 'kind-1');
+
 const breakages = {
+  'character that looks nowhere': (file) => (file.game.actors[1].facing = 'toPlayer'),
+  'character that is visible or not': (file) => delete file.game.actors[1].isVisible,
+  'character without properties': (file) => delete file.game.actors[1].properties,
+  'character without rules': (file) => delete file.game.actors[1].rules,
+  'character with the id of an object': (file) => (file.game.actors[1].id = 'tuer'),
+  'property named like a fixed one': (file) => childOf(file).properties.push({ id: 'visible', name: 'x', initial: true }),
+  'picture of a character': (file) => (childOf(file).rules[0].blocks[0].property = 'picture'),
+  'object that looks somewhere': (file) => Object.assign(file.game.things[2].rules[0].blocks[0], { property: 'facing', value: 'up' }),
+  'object with an overridden direction': (file) => (file.game.worlds[0].placed[0].values.facing = 'up'),
+  'direction in the values unknown': (file) => (placedChild(file).values.facing = 'toPlayer'),
+  'direction in a block unknown': (file) => Object.assign(childOf(file).rules[1].blocks[0].then[0], { property: 'facing', value: 'random' }),
+  'direction compared with the player': (file) => Object.assign(childOf(file).rules[0].blocks[0], { property: 'facing', value: 'toPlayer' }),
+  'player that walks to itself': (file) => Object.assign(childOf(file).rules[0].blocks[0].then[0], { target: 'player' }),
+  'waiting too short': (file) => (file.game.actors[2].rules[0].blocks[1].duration = 49),
+  'waiting too long': (file) => (file.game.actors[2].rules[0].blocks[1].duration = 600_001),
+  'movement in a save without a way': (file) => delete file.saves[0].motion.way,
+  'facing in a save': (file) => (file.saves[0].worlds.quellental['truhe-1'].facing = 'toPlayer'),
+  'run that says not whether it repeats': (file) => delete file.saves[0].runs[0].repeats,
+  'run that waits without time': (file) => Object.assign(file.saves[0].runs[0], { waitsFor: 'time', mover: null }),
+  'time of a run that does not wait': (file) => (file.saves[0].runs[0].ticks = 3),
   'version missing': (file) => delete file.version,
   'game missing': (file) => delete file.game,
   'saves missing': (file) => delete file.saves,

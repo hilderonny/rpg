@@ -1,5 +1,5 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
-import { elder, heroLooks } from '../art/characters.js';
+import { childLooks, elder, elderLooks, fisherLooks, heroLooks } from '../art/characters.js';
 import { cut, paint } from '../art/picture.js';
 import {
   buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
@@ -55,6 +55,16 @@ const lookAt = (tileId, count) => ({ tilesetId: CHARACTERS_ID, tileId, count, du
 /** @param {Direction} direction */
 const walking = (direction) => lookAt(heroTile(direction, 0), heroLooks[direction].length);
 
+/** Tiles behind those of the hero and the elder, by the beginning of their ids. @type {[string, typeof heroLooks, Direction[]][]} */
+const MORE_LOOKS = [
+  ['aelteste', elderLooks, ['up', 'right', 'left']], ['fischer', fisherLooks, HERO_ORDER], ['kind', childLooks, HERO_ORDER],
+];
+/** @param {string} name @returns {Record<Direction, import('./game.js').Cell>} */
+const looksOf = (name) => {
+  const look = (/** @type {Direction} */ direction) => lookAt(`${name}-${direction}-1`, heroLooks[direction].length);
+  return { up: look('up'), right: look('right'), down: look('down'), left: look('left') };
+};
+
 /** @returns {import('./game.js').Game} */
 export function createExample() {
   const single = [
@@ -89,15 +99,17 @@ export function createExample() {
             heroLooks[direction].map((picture, index) => ({ id: heroTile(direction, index), pixels: standing(picture).pixels })),
           ),
           { id: ELDER_TILE, pixels: standing(elder).pixels },
+          ...MORE_LOOKS.flatMap(([name, looks, directions]) =>
+            directions.flatMap((direction) =>
+              looks[direction].map((picture, index) => ({ id: `${name}-${direction}-${index + 1}`, pixels: standing(picture).pixels })),
+            ),
+          ),
         ],
       },
     ],
     worlds: [createValley(idOf, treeParts, cloudParts), createHouse(idOf)],
     start: { worldId: WORLD_ID, x: 6, y: 8 },
-    actors: [
-      { id: 'held', name: 'Held', looks: { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') } },
-      { id: 'dorfaelteste', name: 'Dorfälteste', looks: { up: null, right: null, down: lookAt(ELDER_TILE, 1), left: null } },
-    ],
+    actors: createActors(),
     playerId: 'held',
     things: createThings(),
   };
@@ -185,7 +197,7 @@ function createValley(idOf, treeParts, cloudParts) {
 
   return {
     id: WORLD_ID, name: 'Quellental', width: WIDTH, height: HEIGHT, cellWidth: SIZE, cellHeight: SIZE,
-    layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked, placed: placeThings(),
+    layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked, placed: placeAll(),
     origin: { x: 0, y: 0 },
   };
 }
@@ -230,6 +242,9 @@ const standing = (figure) =>
 const showing = (tileId) => ({ tilesetId: THINGS_ID, tileId, count: 1, duration: DEFAULT_DURATION });
 /** Blocks; the ids are unique within an object. */
 const set = (id, target, property, value) => ({ id, kind: /** @type {const} */ ('set'), target, property, mode: /** @type {const} */ ('to'), value });
+/** @param {string} id @param {string} target @param {import('./game.js').Way} direction @param {number} count @param {number} duration @returns {import('./game.js').MoveBlock} */
+const move = (id, target, direction, count, duration) => ({ id, kind: 'move', target, direction, count, duration });
+const wait = (id, duration) => ({ id, kind: /** @type {const} */ ('wait'), duration });
 const say = (id, text) => ({ id, kind: /** @type {const} */ ('say'), text });
 const ifIs = (id, target, property, value, then, otherwise) => ({
   id, kind: /** @type {const} */ ('if'), target, property, compare: /** @type {const} */ ('is'), value, then, else: otherwise,
@@ -238,6 +253,8 @@ const ifIs = (id, target, property, value, then, otherwise) => ({
 const open = (id, worldId, x, y, direction) => ({ id, kind: 'goto', worldId, x, y, direction });
 /** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
 const whenTalkedTo = (...blocks) => [{ id: 'wenn', trigger: { kind: 'talk' }, blocks }];
+/** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
+const again = (...blocks) => [{ id: 'immer', trigger: { kind: 'repeat' }, blocks }];
 /** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
 const whenEntered = (...blocks) => [{ id: 'betreten', trigger: { kind: 'enter' }, blocks }];
 
@@ -284,17 +301,43 @@ const createThings = () => [
     id: 'klippe', name: 'Klippe', picture: showing('klippe'), isWalkable: true, properties: [],
     rules: [{
       id: 'wenn', trigger: { kind: 'enter' },
-      blocks: [{ id: 'springen', kind: 'move', target: 'player', direction: 'down', count: 1, duration: 250 }],
+      blocks: [move('springen', 'player', 'down', 1, 250)],
     }],
   },
   { id: 'fussmatte', name: 'Fußmatte', picture: showing('fussmatte'), isWalkable: true, properties: [], rules: [] },
 ];
 
+/** The hero, and three who show what can be built: a path, wandering and following. @returns {import('./game.js').Actor[]} */
+function createActors() {
+  /** @returns {import('./game.js').Actor} */
+  const actor = (id, name, looks, rules = [], properties = []) => ({ id, name, looks, facing: 'down', isVisible: true, properties, rules });
+  return [
+    actor('held', 'Held', { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') }),
+    actor('dorfaelteste', 'Dorfälteste', { ...looksOf('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
+      ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
+      ...whenTalkedTo(say('text', 'Guten Tag! Ich vertrete mir nur ein wenig die Beine.')),
+    ]),
+    actor('fischer', 'Fischer', looksOf('fischer'), [
+      ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(say('text', 'Heute beißt nichts an.')),
+    ]),
+    actor('kind', 'Kind', looksOf('kind'), [
+      ...again(ifIs('falls', 'self', 'folgt', true, [move('folgen', 'self', 'toPlayer', 1, 300)], [])),
+      ...whenTalkedTo(ifIs('gefragt', 'self', 'folgt', true,
+        [set('bleiben', 'self', 'folgt', false), say('halt', 'Gut, ich warte hier.')],
+        [set('mitgehen', 'self', 'folgt', true), say('los', 'Au ja, ich komme mit!')],
+      )),
+    ], [{ id: 'folgt', name: 'folgt', initial: false }]),
+  ];
+}
+
+/** @param {string} actorId @param {string} name @param {number} x @param {number} y @returns {import('./game.js').Placed} */
+const settle = (actorId, name, x, y) => ({ id: `${actorId}-1`, thingId: actorId, name, x, y, values: {}, rules: null });
+
 /** @param {string} thingId @param {string} name ends with a number @param {number} x @param {number} y @param {import('./game.js').Rule[]|null} [rules] @returns {import('./game.js').Placed} */
 const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
 
-/** The button frees the lever, the lever opens the door, the door leads into the house. @returns {import('./game.js').Placed[]} */
-function placeThings() {
+/** The button frees the lever, the lever opens the door, the door leads into the house. The characters are on their way. @returns {import('./game.js').Placed[]} */
+function placeAll() {
   return [
     place('tuer', 'Tür 1', 5, 5, [...whenEntered(open('hinein', HOUSE_ID, 4, 6, 'up')), ...doorRules()]),
     place('knopf', 'Knopf 1', 9, 7, whenTalkedTo(
@@ -308,5 +351,6 @@ function placeThings() {
     place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe! Hinunter geht es schnell, hinauf nur außen herum.'))),
     place('truhe', 'Truhe 1', 14, 11),
     ...Array.from({ length: 14 }, (_, x) => place('klippe', `Klippe ${x + 1}`, x, 12)),
+    settle('dorfaelteste', 'Dorfälteste', 9, 9), settle('fischer', 'Fischer', 17, 8), settle('kind', 'Kind', 3, 9),
   ];
 }

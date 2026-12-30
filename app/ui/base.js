@@ -1,5 +1,7 @@
 // Basic components of the interface; their look is in styles.css.
 import { onBeforeUnmount, onMounted, ref, watchEffect } from '../vendor/vue.esm-browser.prod.js';
+import { lookOf } from '../domain/actor.js';
+import { isActor } from '../domain/game.js';
 import { isEmpty, trim } from '../domain/paint.js';
 import { tileImage } from '../domain/tileset.js';
 import { putPicture } from './pictures.js';
@@ -128,10 +130,20 @@ export const TilePicture = {
 
 const SIGN = 32;
 /** A painted tile without its empty border, as a small picture for a list: props of TilePicture, null if it is empty. */
-export function signOfTile(tile, tileset) {
+export function signOfTile(tile, tileset, size = SIGN) {
   if (isEmpty(tile)) return null;
   const picture = trim(tileImage(tile, tileset));
-  return { ...picture, scale: scaleToFit(picture.width, picture.height, SIGN, SIGN) };
+  return { ...picture, scale: scaleToFit(picture.width, picture.height, size, size) };
+}
+
+/** Of an object or a character, which shows how it looks downwards. @param {import('../domain/game.js').Template|null|undefined} template @param {import('../domain/game.js').Tileset[]} tilesets */
+export function signOfTemplate(template, tilesets, size = SIGN) {
+  if (!template) return null;
+  if (!isActor(template)) return signOfCell(template.picture, tilesets, size);
+  const look = lookOf(template, 'down');
+  const tileset = look && tilesets.find((entry) => entry.id === look.tilesetId);
+  const tile = tileset?.tiles.find((entry) => entry.id === look?.tileId);
+  return tileset && tile ? signOfTile(tile, tileset, size) : null;
 }
 
 /** The whole tile of a cell in a square of this size; null without a tile. @param {import('../domain/game.js').Cell|null|undefined} cell @param {import('../domain/game.js').Tileset[]} tilesets */

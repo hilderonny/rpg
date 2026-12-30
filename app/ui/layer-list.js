@@ -16,7 +16,7 @@ export const LayerList = {
     const layers = computed(() => editor.world.layers.toReversed());
     const carries = (layer) => layer.id === editor.world.characterLayerId;
 
-    /** Objects have no layer to choose. */
+    /** Objects and characters have no layer to choose. */
     const isOn = (layer) => editor.mode !== 'things' && layer.id === editor.layer.id;
 
     /** Painted layers only after a question. */
@@ -56,7 +56,7 @@ export const LayerList = {
       </div>
     </div>
     <RpgButton title="Neue Ebene über der gewählten" @click="dialog = { kind: 'new' }"><PixelIcon name="plus"/>Ebene</RpgButton>
-    <p v-if="editor.mode === 'things'" class="muted layer-note">Objekte liegen immer auf der Ebene mit den Fußspuren.</p>
+    <p v-if="editor.mode === 'things'" class="muted layer-note">Objekte und Figuren sind immer auf der Ebene mit den Fußspuren.</p>
     <p v-else class="muted layer-note">Oben in der Liste liegt auch im Spiel oben. Auf der Ebene mit den Fußspuren laufen die Figuren.</p>
 
     <NameDialog v-if="dialog?.kind === 'new'" title="Neue Ebene" action="Anlegen"

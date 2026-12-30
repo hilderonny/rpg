@@ -6,6 +6,7 @@ import { tilesInTurn } from '../../app/domain/animation.js';
 import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
 import { allBlocks } from '../../app/domain/logic.js';
 import { canStartAt } from '../../app/domain/start.js';
+import { solidCells } from '../../app/domain/template.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 
 const game = createExample();
@@ -30,9 +31,11 @@ test('the example game has both usages and a world to walk on', () => {
 test('the characters show existing tiles, the hero four per direction', () => {
   const { tiles } = game.tilesets[2];
   const shown = (actor) => Object.values(actor.looks).map((look) => (look ? tilesInTurn(look, tiles).length : 0));
-  assert.deepEqual(game.actors.map((actor) => [actor.name, shown(actor)]), [['Held', [4, 4, 4, 4]], ['Dorfälteste', [0, 0, 1, 0]]]);
+  assert.deepEqual(game.actors.map((actor) => [actor.name, shown(actor)]), [
+    ['Held', [4, 4, 4, 4]], ['Dorfälteste', [4, 4, 1, 4]], ['Fischer', [4, 4, 4, 4]], ['Kind', [4, 4, 4, 4]],
+  ]);
   assert.equal(game.playerId, game.actors[0].id);
-  assert.deepEqual([tiles.length, tiles[0].id, tiles.at(-1).id], [17, 'held', 'dorfaelteste']);
+  assert.deepEqual([tiles.length, tiles[0].id, tiles[16].id], [61, 'held', 'dorfaelteste']);
 });
 
 test('no tile of the example game is empty', () => {
@@ -45,7 +48,8 @@ test('every cell of the path can be reached from the start', () => {
   const pictures = [path, ...pathEdges].map(({ pixels }) => pixels.join());
   const ids = new Set(game.tilesets[0].tiles.filter(({ pixels }) => pictures.includes(pixels.join())).map((tile) => tile.id));
   const reached = new Set([game.start.y * world.width + game.start.x]);
-  const closed = new Set(world.placed.filter(({ thingId }) => thingId !== 'klippe').map(({ x, y }) => y * world.width + x));
+  const things = new Set(game.things.flatMap(({ id }) => (id === 'klippe' ? [] : [id])));
+  const closed = new Set(world.placed.filter(({ thingId }) => things.has(thingId)).map(({ x, y }) => y * world.width + x));
   for (const at of reached) {
     const x = at % world.width;
     for (const next of [at - world.width, at + world.width, x > 0 ? at - 1 : -1, x < world.width - 1 ? at + 1 : -1]) {
@@ -55,6 +59,53 @@ test('every cell of the path can be reached from the start', () => {
   const cells = world.layers[0].cells.flatMap((cell, at) => (ids.has(cell.tileId) ? [at] : []));
   assert.ok(cells.length > 50);
   assert.deepEqual(cells.filter((at) => !reached.has(at)), []);
+});
+
+test('characters stand on free cells, block no way and cannot lock anybody in', () => {
+  const [world] = game.worlds;
+  const isFree = (at) => world.blocked[at] === 0 && !objects.has(at);
+  const objects = solidCells({ ...game, actors: game.actors.map((actor) => ({ ...actor, isVisible: false })) }, world);
+  const cells = world.placed.filter(({ thingId }) => game.actors.some(({ id }) => id === thingId)).map(({ x, y }) => y * world.width + x);
+  assert.equal(cells.length, 3);
+  assert.ok(cells.every(isFree));
+  /** Neighbours by row and column. */
+  const around = (at) => [at - world.width, at + world.width, ...(at % world.width ? [at - 1] : []), ...((at + 1) % world.width ? [at + 1] : [])];
+  const reachable = (closed) => {
+    const seen = new Set([game.start.y * world.width + game.start.x]);
+    for (const at of seen) for (const next of around(at)) if (isFree(next) && !closed.includes(next)) seen.add(next);
+    return seen;
+  };
+  // Where the player can go without them it can go with them, wherever the elder stands on its path
+  const all = reachable([]).size;
+  for (let step = 0; step <= 4; step++) assert.equal(reachable([cells[0] + step, ...cells.slice(1)]).size, all - 3);
+  const [pond, house] = [8 * world.width + 18, 6 * world.width + 5];
+  assert.ok(reachable(cells).has(pond) && reachable(cells).has(house));
+});
+
+test('the characters do what they are there for', () => {
+  let play = beginPlay(game, { world: game.worlds[0], x: 3, y: 10 }, 5);
+  const wait = (seconds, wanted = null) => {
+    for (let tick = 0; tick < seconds * 60; tick++) play = advancePlay(game, play, wanted, 1 / 60);
+  };
+  const cellOf = (id) => [play.worlds.quellental[id].x, play.worlds.quellental[id].y].join();
+  const fishing = new Set();
+  const pacing = new Set();
+  for (let count = 0; count < 100; count++) {
+    wait(0.2);
+    fishing.add(cellOf('fischer-1'));
+    pacing.add(cellOf('dorfaelteste-1'));
+  }
+  assert.ok(fishing.size > 3);
+  assert.deepEqual([...pacing].sort(), ['10,9', '11,9', '12,9', '13,9', '9,9']);
+  assert.equal(cellOf('kind-1'), '3,9');
+  wait(0.1, 'up');
+  play = interact(game, play);
+  assert.equal(play.text, 'Au ja, ich komme mit!');
+  play = interact(game, play);
+  wait(2, 'right');
+  wait(2);
+  const [x, y] = cellOf('kind-1').split(',').map(Number);
+  assert.equal(Math.abs(play.mover.x - x) + Math.abs(play.mover.y - y), 1);
 });
 
 /** Goes cell by cell and speaks, 'A' is the button. */

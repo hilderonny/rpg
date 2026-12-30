@@ -6,12 +6,13 @@ import { beginThings } from '../domain/play.js';
 import { findBlock } from '../domain/logic.js';
 import { canStartAt, setStart } from '../domain/start.js';
 import {
-  countPlacedUses, dropRules, editPlacedRules, movePlaced, placeThings, placedAt, removePlaced, renamePlaced, setValue,
-} from '../domain/thing.js';
+  countPlacedUses, dropRules, editPlacedRules, movePlaced, placeTemplate, placedAt, removePlaced, renamePlaced, setValue, templateById,
+} from '../domain/template.js';
 import {
   addLayer, addWorld, countWorldGoals, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
   removeWorld, renameWorld, resizeWorld,
 } from '../domain/world.js';
+import { shownOf } from './game-scene.js';
 import { createLogic } from './logic-state.js';
 import { ZOOMS } from './map-tools.js';
 import { newId } from './store.js';
@@ -88,34 +89,48 @@ export function createWorldEditor(workspace) {
     isPlacing.value = false;
   }
 
-  // Objects
+  // Objects and characters
 
   const things = computed(() => game.value?.things ?? []);
+  const actors = computed(() => game.value?.actors ?? []);
   const placedList = computed(() => world.value?.placed ?? []);
   /** As the game begins with them, for the map. */
-  const shownThings = computed(() =>
-    world.value ? Object.values(beginThings({ things: things.value }, { ...world.value, placed: placedList.value })) : [],
-  );
-  /** Tab below the map. @type {import('vue').Ref<'things'|'blocks'>} */
+  const shownThings = computed(() => {
+    if (!world.value) return [];
+    const templates = { things: things.value, actors: actors.value };
+    const shownWorld = { ...world.value, placed: placedList.value };
+    return shownOf(templates, shownWorld, beginThings(templates, shownWorld));
+  });
+  /** Tab below the map. @type {import('vue').Ref<'things'|'actors'|'blocks'>} */
   const tab = ref('things');
-  /** Template that a click places; NOTHING removes. */
-  const thingId = ref('');
-  const thingBrush = computed(() =>
-    thingId.value === NOTHING ? null : (things.value.find(({ id }) => id === thingId.value) ?? things.value[0]),
+  /** Templates of the open tab. The player character is always there already. */
+  const placeable = computed(() => {
+    if (tab.value === 'blocks') return [];
+    return tab.value === 'things' ? things.value : actors.value.filter(({ id }) => id !== game.value.playerId);
+  });
+  /** By tab: id of the template that a click places; NOTHING removes. */
+  const templateIds = ref({ things: '', actors: '', blocks: '' });
+  const isRemoving = computed(() => templateIds.value[tab.value] === NOTHING);
+  const placing = computed(() =>
+    isRemoving.value ? undefined : (placeable.value.find(({ id }) => id === templateIds.value[tab.value]) ?? placeable.value[0]),
   );
-  /** Chosen object by world. */
+  /** @param {string} id */
+  const chooseTemplate = (id) => (templateIds.value = { ...templateIds.value, [tab.value]: id });
+  /** Chosen object or character by world. */
   const placedIds = ref({});
   const placed = computed(() => placedList.value.find(({ id }) => id === placedIds.value[world.value.id]) ?? null);
-  const placedThing = computed(() => things.value.find(({ id }) => id === placed.value?.thingId) ?? null);
+  /** @param {import('../domain/game.js').Placed} entry */
+  const templateOf = (entry) => templateById(game.value, entry.thingId);
+  const placedTemplate = computed(() => (placed.value && templateOf(placed.value)) ?? null);
   /** @param {string} id */
   const choosePlaced = (id) => (placedIds.value = { ...placedIds.value, [world.value.id]: id });
   /** Asked before something else gets lost with it. @type {import('vue').ShallowRef<{ placed: import('../domain/game.js').Placed, worldId: string, blocks: number }|null>} */
   const removal = shallowRef(null);
 
-  /** The object whose logic is edited. */
+  /** Whose logic is edited. */
   const logicOwner = computed(() =>
-    placed.value && placedThing.value
-      ? { thing: placedThing.value, world: world.value, rules: placed.value.rules ?? placedThing.value.rules }
+    placed.value && placedTemplate.value
+      ? { template: placedTemplate.value, world: world.value, rules: placed.value.rules ?? placedTemplate.value.rules }
       : null,
   );
   const logic = createLogic({
@@ -143,10 +158,10 @@ export function createWorldEditor(workspace) {
 
   /** @param {import('../domain/paint.js').Point[]} points */
   function placeAt(points) {
-    const [inWorld, brushId] = [world.value.id, thingBrush.value?.id];
-    if (!brushId || tab.value !== 'things') return;
+    const [inWorld, templateId] = [world.value.id, placing.value?.id];
+    if (!templateId) return;
     const before = placedList.value.length;
-    change((now) => placeThings(now, inWorld, brushId, points, newId));
+    change((now) => placeTemplate(now, inWorld, templateId, points, newId));
     if (placedList.value.length > before) choosePlaced(/** @type {any} */ (placedList.value.at(-1)).id);
   }
   /** Asks if it has its own logic or if blocks of others mean it. @param {import('../domain/game.js').Placed} entry */
@@ -267,9 +282,7 @@ export function createWorldEditor(workspace) {
       if (tileId.value !== NOTHING) tileId.value = '';
     },
     chooseTile: (id) => (tileId.value = id),
-    things, shownThings, tab, thingBrush, placed, placedThing, choosePlaced, placeAt, askRemoval, removal, remove, logic, aimed, aimAt,
-    isRemoving: computed(() => thingId.value === NOTHING && tab.value === 'things'),
-    chooseThing: (id) => (thingId.value = id),
+    shownThings, tab, placeable, placing, chooseTemplate, isRemoving, placed, templateOf, placedTemplate, choosePlaced, placeAt, askRemoval, removal, remove, logic, aimed, aimAt,
     placedAt: (cell) => placedAt(world.value, cell),
     movePlaced: (id, cell) => change((now) => movePlaced(now, world.value.id, id, cell)),
     renamePlaced: (name) => changePlaced((now, inWorld, id) => renamePlaced(now, inWorld, id, name)),

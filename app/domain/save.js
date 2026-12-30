@@ -3,16 +3,17 @@
 import { cellOfGoal, mapBlocks, typeOfProperty, withoutGoal, withoutProperty } from './logic.js';
 import { cellsOf, nextCell } from './movement.js';
 import { contains } from './paint.js';
-import { beginPlay, beginWorlds, finishPassage, finishStep, isFreeCell, isHere } from './play.js';
+import { beginPlay, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
 import { startOf } from './start.js';
-import { countGoals, isSamePicture, thingOfTarget } from './thing.js';
+import { countGoals, templateById, templateOfTarget } from './template.js';
+import { isSamePicture } from './thing.js';
 
 /** @typedef {import('./game.js').Block} Block */
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {import('./game.js').Game} Game */
 /** @typedef {import('./game.js').Save} Save */
 /** @typedef {import('./game.js').SavedThing} SavedThing */
-/** @typedef {import('./game.js').Thing} Thing */
+/** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').World} World */
 /** @typedef {import('./play.js').Play} Play */
 /** @typedef {import('./play.js').Run} Run */
@@ -86,7 +87,7 @@ export function toSave(game, play, { id, savedAt }) {
 function differenceOf(state, before, origin, isAtPlayer) {
   const isAround = isAtPlayer && !state.isWalkable;
   if (state === before && !isAround) return null;
-  const { picture, isWalkable, values } = state;
+  const { picture, isWalkable, facing, values } = state;
   const { x, y, motion } = shifted(state, origin, -1);
   /** @type {SavedThing} */
   const saved = {};
@@ -94,6 +95,7 @@ function differenceOf(state, before, origin, isAtPlayer) {
   if (motion || !isSamePlace(state, before)) Object.assign(saved, { x, y });
   if (motion) saved.motion = motion;
   if (!isSamePicture(picture, before.picture)) saved.picture = picture;
+  if (facing !== before.facing) saved.facing = facing;
   if (isAround || isWalkable !== before.isWalkable) saved.isWalkable = isWalkable;
   const changed = Object.entries(values).filter(([key, value]) => value !== before.values[key]);
   if (changed.length) saved.values = Object.fromEntries(changed);
@@ -113,12 +115,13 @@ const withText = (runs, text) =>
  * The game may have changed since: what the save says about something missing is ignored.
  * @param {Game} game
  * @param {Save} save
+ * @param {number} [seed] see random.js
  * @returns {Play|null} null without a world
  */
-export function resumePlay(game, save) {
+export function resumePlay(game, save, seed = 0) {
   const start = startOf(game);
   if (!start) return null;
-  let play = beginPlay(game, start);
+  let play = beginPlay(game, start, seed);
   play.worlds = Object.fromEntries(
     game.worlds.map((world) => [world.id, withChanges(game, world, play.worlds[world.id], own(save.worlds, world.id) ?? {})]),
   );
@@ -135,10 +138,13 @@ export function resumePlay(game, save) {
   play.runs = save.runs.flatMap((run) => {
     const world = game.worlds.find(({ id }) => id === run.worldId);
     const placed = world?.placed.find(({ id }) => id === run.placedId);
-    const thing = game.things.find(({ id }) => id === placed?.thingId);
-    return world && thing ? [{ ...run, rest: mapBlocks(run.rest, (block) => usable(game, { thing, world }, block)) }] : [];
+    const template = templateById(game, placed?.thingId);
+    if (!world || !placed || !template) return [];
+    // Only a rule that is still there can start again
+    if (run.repeats && !(placed.rules ?? template.rules).some(({ id, trigger }) => id === run.ruleId && trigger.kind === 'repeat')) return [];
+    return [{ ...run, rest: mapBlocks(run.rest, (block) => usable(game, { template, world }, block)) }];
   });
-  return withOpenText(withPairedMotions(game, play));
+  return withOpenText(game, withPairedMotions(game, play));
 }
 
 /** @param {Game} game @param {World} world @param {Record<string, ThingState>} states @param {Record<string, SavedThing>} saved */
@@ -146,21 +152,22 @@ const withChanges = (game, world, states, saved) =>
   Object.fromEntries(
     world.placed.map(({ id, thingId }) => {
       const changes = own(saved, id);
-      const thing = /** @type {Thing} */ (changes && game.things.find((entry) => entry.id === thingId));
-      return [id, changes ? withChange(game, world, thing, states[id], changes) : states[id]];
+      const template = /** @type {Template} */ (changes && templateById(game, thingId));
+      return [id, changes ? withChange(game, world, template, states[id], changes) : states[id]];
     }),
   );
 
-/** @param {Game} game @param {World} world @param {Thing} thing @param {ThingState} state @param {SavedThing} saved @returns {ThingState} */
-function withChange(game, world, thing, state, { x, y, motion, picture, isWalkable, values = {} }) {
+/** @param {Game} game @param {World} world @param {Template} template @param {ThingState} state @param {SavedThing} saved @returns {ThingState} */
+function withChange(game, world, template, state, { x, y, motion, picture, isWalkable, facing, values = {} }) {
   const next = { ...state, values: { ...state.values } };
   if (x !== undefined && y !== undefined) {
     const body = shifted({ x, y, motion: motion ?? null }, world.origin, 1);
     if (contains(world, body)) Object.assign(next, body);
   }
-  if (picture !== undefined && hasTile(game, picture)) next.picture = picture;
+  if (picture !== undefined && !isFigure(next) && hasTile(game, picture)) next.picture = picture;
   if (isWalkable !== undefined) next.isWalkable = isWalkable;
-  for (const { id, initial } of thing.properties) {
+  if (facing !== undefined && isFigure(next)) next.facing = facing;
+  for (const { id, initial } of template.properties) {
     const value = own(values, id);
     if (value !== undefined && typeof value === typeof initial) next.values[id] = value;
   }
@@ -172,16 +179,20 @@ const hasTile = ({ tilesets }, picture) =>
   picture === null ||
   tilesets.some(({ id, usage, tiles }) => id === picture.tilesetId && usage === 'world' && tiles.some((tile) => tile.id === picture.tileId));
 
-/** As if the editor had cleaned the block when it changed the game. @param {Game} game @param {{ thing: Thing, world: World }} owner @param {Block} block @returns {Block} */
+/** As if the editor had cleaned the block when it changed the game. @param {Game} game @param {{ template: Template, world: World }} owner @param {Block} block @returns {Block} */
 function usable(game, owner, block) {
   if (block.kind === 'goto') {
     const world = game.worlds.find(({ id }) => id === block.worldId);
     return world && contains(world, cellOfGoal(world, block)) ? block : withoutGoal(block);
   }
   if (!('property' in block)) return block;
-  const type = typeOfProperty(thingOfTarget(game.things, owner, block.target), block.property);
+  const type = typeOfProperty(templateOfTarget(game, owner, block.target), block.property);
   if (type === 'picture' && (block.value === null || typeof block.value === 'object')) {
     return hasTile(game, block.value) ? block : { ...block, value: null };
+  }
+  if (type === 'direction') {
+    const isFitting = typeof block.value === 'string' && (block.kind === 'set' ? block.mode === 'to' : block.compare === 'is' && block.value !== 'toPlayer');
+    return isFitting ? block : withoutProperty(block);
   }
   const isWord = type === 'number' || (block.kind === 'if' ? block.compare === 'is' : block.mode === 'to');
   return type !== null && typeof block.value === type && isWord ? block : withoutProperty(block);
@@ -202,7 +213,7 @@ function withPairedMotions(game, play) {
       body?.motion && !going[inWorld].has(mover) &&
       isFreeCell(game, { ...play, worldId: inWorld, worlds: { [inWorld]: {} } }, nextCell(body, body.motion.direction));
     if (isGoing) going[inWorld].add(mover);
-    return isGoing ? run : { ...run, waitsFor: null, mover: null };
+    return isGoing ? run : { ...run, waitsFor: null, mover: null, ticks: 0 };
   });
   const settle = (/** @type {Record<string, ThingState>} */ things, /** @type {Set<string>} */ movers) =>
     Object.fromEntries(Object.entries(things).map(([id, state]) => [id, state.motion && !movers.has(id) ? { ...state, motion: null } : state]));
@@ -214,10 +225,10 @@ function withPairedMotions(game, play) {
   };
 }
 
-/** @param {Play} play @returns {Play} */
-function withOpenText(play) {
+/** @param {Game} game @param {Play} play @returns {Play} */
+function withOpenText(game, play) {
   const [run, ...others] = play.runs;
   const [block, ...rest] = run?.rest ?? [];
-  if (block?.kind !== 'say' || block.text.trim() === '' || run.waitsFor !== null || !isHere(play, run)) return play;
+  if (block?.kind !== 'say' || block.text.trim() === '' || run.waitsFor !== null || !isHere(play, run) || isRestingRun(game, play, run)) return play;
   return { ...play, text: block.text, runs: [{ ...run, waitsFor: 'text', rest }, ...others] };
 }

@@ -51,7 +51,7 @@ export const WorldMap = {
         last = points.at(-1);
       };
     }
-    /** Only what begins on a free cell places objects; a placed one is chosen and follows the pointer. */
+    /** Only what begins on a free cell places something; what is placed is chosen and follows the pointer. */
     function thingStroke(start) {
       const placed = editor.placedAt(start);
       if (!placed) {
@@ -312,10 +312,10 @@ export const WorldMap = {
         @pointerdown="onDown" @pointermove="onMove" @pointerleave="hover = null" @pointerup="onEnd" @pointercancel="onEnd"
         @lostpointercapture="onEnd" @mousedown.middle.prevent></canvas>
       <div v-if="editor.aimed" class="panel map-note">
-        <span>Klicke auf das Objekt, um das es geht. &nbsp; Esc: abbrechen</span>
-        <RpgButton @click="editor.aimAt('self')">Dieses</RpgButton>
+        <span>Klicke auf das Objekt oder die Figur. &nbsp; Esc: abbrechen</span>
+        <RpgButton @click="editor.aimAt('self')">{{ editor.logic.selfName }}</RpgButton>
         <RpgButton v-if="!('property' in editor.aimed)" @click="editor.aimAt('player')">Spielfigur</RpgButton>
-        <SlotMenu v-if="editor.aimed.kind === 'set'" label="Alle Objekte einer Vorlage" empty="Alle …" :options="editor.logic.groups" @choose="editor.aimAt"/>
+        <SlotMenu v-if="editor.aimed.kind === 'set'" label="Alle einer Vorlage" empty="Alle …" :options="editor.logic.groups" @choose="editor.aimAt"/>
       </div>
     </div>`,
 };

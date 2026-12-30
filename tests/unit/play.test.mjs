@@ -1,52 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allOf, createBlock } from '../../app/domain/logic.js';
+import { allOf } from '../../app/domain/logic.js';
 import { placeOf } from '../../app/domain/movement.js';
 import { PASSAGE_TICKS, advancePlay, beginPlay, darknessOf, interact } from '../../app/domain/play.js';
+import { begin, goto, move, on, onChange, picture, say, set, when } from './stage.mjs';
 
-const picture = (tileId) => ({ tilesetId: 's', tileId, count: 1, duration: 250 });
-const set = (target, property, value, mode = 'to') => ({ ...createBlock('set', 'x'), target, property, value, mode });
-const when = (target, property, value, then, otherwise = [], compare = 'is') => ({ ...createBlock('if', 'x'), target, property, value, compare, then, else: otherwise });
-const say = (text) => ({ id: 'x', kind: 'say', text });
-const move = (target, direction, count = 1, duration = 250 * count) => ({ id: 'x', kind: 'move', target, direction, count, duration });
-const goto = (worldId, x, y, direction = 'down') => ({ ...createBlock('goto', 'x'), worldId, x, y, direction });
-const on = (kind, ...blocks) => ({ id: `${kind}-${Math.round(blocks.length)}`, trigger: { kind }, blocks });
-const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`, trigger: { kind: 'change', propertyId }, blocks });
-
-/**
- * Rows of a map: '#' blocked, '@' player, other letters an object each, described in `things`:
- * { isWalkable, properties: { name: initial }, values, rules }
- */
-function begin(rows, things = {}, more = []) {
-  const width = rows[0].length;
-  const letters = [...rows.join('')];
-  const at = (index) => ({ x: index % width, y: Math.floor(index / width) });
-  const templates = Object.entries(things).map(([id, { isWalkable = false, properties = {}, rules = [] }]) => ({
-    id, name: id, picture: picture(id), isWalkable, rules,
-    properties: Object.entries(properties).map(([name, initial]) => ({ id: name, name, initial })),
-  }));
-  const placed = letters.flatMap((letter, index) =>
-    things[letter] ? [{ id: letter, thingId: letter, name: letter, ...at(index), values: things[letter].values ?? {}, rules: null }] : [],
-  );
-  placed.push(...more);
-  const world = { id: 'w', width, height: rows.length, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)), placed };
-  const game = { worlds: [world], things: templates };
-  let play = beginPlay(game, { world, ...at(letters.indexOf('@')) });
-  return {
-    world,
-    get play() { return play; },
-    get at() { return [play.mover.x, play.mover.y]; },
-    get text() { return play.text; },
-    thing: (id) => play.worlds.w[id],
-    /** Holds a direction, or nothing, for some seconds. */
-    wait(seconds, wanted = null, frame = 1 / 60) {
-      for (let count = Math.round(seconds / frame); count > 0; count--) play = advancePlay(game, play, wanted, frame);
-      return this;
-    },
-    step(direction) { return this.wait(1 / 60, direction).wait(0.4); },
-    press() { play = interact(game, play); return this; },
-  };
-}
 const door = {
   properties: { open: false },
   rules: [onChange('open', when('self', 'open', true, [set('self', 'picture', picture('o')), set('self', 'walkable', true)], [set('self', 'walkable', false)]))],
@@ -241,7 +199,7 @@ function travel(maps, things) {
     if (letters.includes('@')) start = { world, ...at(letters.indexOf('@')) };
     return world;
   });
-  const game = { worlds, things: templates };
+  const game = { worlds, things: templates, actors: [] };
   let play = beginPlay(game, start);
   return {
     worlds,

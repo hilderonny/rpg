@@ -38,6 +38,8 @@ let persistenceAsked = false;
 const channel = new BroadcastChannel('hilderonny-rpg');
 
 export const newId = () => crypto.randomUUID();
+/** Beginning of the chance in a game, see domain/random.js. */
+export const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 /** @param {string} id */
 export const findGame = (id) => records.value.find((record) => record.id === id);
 /** @param {string} gameId */

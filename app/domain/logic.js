@@ -1,16 +1,19 @@
-// Logic of objects: rules with nested blocks (decision 0056). Every function returns new rules, or the same if nothing changes.
+// Logic of objects and characters: rules with nested blocks (decision 0056). Every function returns new rules, or the same if nothing changes.
+import { isActor } from './game.js';
 import { mapSame } from './list.js';
 
 /** @typedef {import('./game.js').Block} Block */
 /** @typedef {import('./game.js').Rule} Rule */
-/** @typedef {import('./game.js').Thing} Thing */
+/** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').NewId} NewId */
 /** @typedef {{ ruleId: string, parentId: string|null, branch: 'then'|'else'|null, index: number }} Place  index: gap in the list as it is now, 0 = before the first block */
-/** @typedef {'picture'|'boolean'|'number'} ValueType */
+/** @typedef {'picture'|'direction'|'boolean'|'number'} ValueType */
 
 export const MAX_MOVE = 200;
 export const MIN_MOVE_TIME = 50;
 export const MAX_MOVE_TIME = 600_000;
+export const MIN_WAIT = 50;
+export const MAX_WAIT = 600_000;
 export const MAX_TEXT = 200;
 export const MAX_NUMBER = 999_999;
 export const MAX_DEPTH = 8;
@@ -23,6 +26,7 @@ const FRESH = {
   set: () => ({ target: 'self', property: null, mode: 'to', value: null }),
   say: () => ({ text: '' }),
   move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250 }),
+  wait: () => ({ duration: 1000 }),
   goto: () => ({ worldId: null, x: 0, y: 0, direction: 'down' }),
 };
 
@@ -35,8 +39,8 @@ export const createRule = (id) => ({ id, trigger: { kind: 'talk' }, blocks: [] }
 // Targets
 
 const ALL = 'all:';
-/** The target "every placed object of a template" in the world of the rule. @param {string} thingId */
-export const allOf = (thingId) => ALL + thingId;
+/** The target "every placed object or character of a template" in the world of the rule. @param {string} templateId */
+export const allOf = (templateId) => ALL + templateId;
 /** Id of the template, null for other targets. @param {string|null} target */
 export const templateOf = (target) => (target?.startsWith(ALL) ? target.slice(ALL.length) : null);
 
@@ -178,12 +182,21 @@ export const copyRules = (rules, newId) =>
 
 // Properties
 
-/** @param {Thing|undefined|null} thing @param {string|null} property @returns {ValueType|null} null: the object has no such property */
-export function typeOfProperty(thing, property) {
-  if (!thing || property === null) return null;
-  if (property === 'picture') return 'picture';
-  if (property === 'walkable') return 'boolean';
-  const own = thing.properties.find(({ id }) => id === property);
+/** Properties that every object or every character has. @type {{ thing: Record<string, ValueType>, actor: Record<string, ValueType> }} */
+const FIXED = { thing: { picture: 'picture', walkable: 'boolean' }, actor: { facing: 'direction', visible: 'boolean' } };
+export const FIXED_IDS = Object.freeze(Object.values(FIXED).flatMap((types) => Object.keys(types)));
+
+/** @param {Template} template */
+const fixedOf = (template) => FIXED[isActor(template) ? 'actor' : 'thing'];
+/** @param {Template} template */
+export const fixedIdsOf = (template) => Object.keys(fixedOf(template));
+
+/** @param {Template|undefined|null} template @param {string|null} property @returns {ValueType|null} null: it has no such property */
+export function typeOfProperty(template, property) {
+  if (!template || property === null) return null;
+  const fixed = fixedOf(template);
+  if (Object.hasOwn(fixed, property)) return fixed[property];
+  const own = template.properties.find(({ id }) => id === property);
   return own ? /** @type {ValueType} */ (typeof own.initial) : null;
 }
 
@@ -197,23 +210,25 @@ const PLAIN = { if: { compare: 'is' }, set: { mode: 'to' } };
 /**
  * Fields of a block after choosing a property: with a value that fits.
  * @param {Block} block
- * @param {Thing} thing of the target
+ * @param {Template} template of the target
  * @param {string} property
  */
-export function chooseProperty(block, thing, property) {
-  const type = typeOfProperty(thing, property);
-  const value = { picture: thing.picture, boolean: true, number: 0 }[/** @type {ValueType} */ (type)];
+export function chooseProperty(block, template, property) {
+  const type = typeOfProperty(template, property);
+  const picture = isActor(template) ? null : template.picture;
+  const value = { picture, direction: 'down', boolean: true, number: 0 }[/** @type {ValueType} */ (type)];
   return { property, value, ...PLAIN[/** @type {'if'|'set'} */ (block.kind)] };
 }
 
 /**
- * Fields of a block after choosing a target: the property stays if the new target has it too.
+ * Fields of a block after choosing a target: the property stays if the new target has it too. The player cannot walk to itself.
  * @param {Block} block
  * @param {string} target
- * @param {Thing|null} thing of the target, null for the player
+ * @param {Template|null} template of the target, null for the player
  */
-export function chooseTarget(block, target, thing) {
-  if (!('property' in block) || typeOfProperty(thing, block.property) !== null) return { target };
+export function chooseTarget(block, target, template) {
+  if (block.kind === 'move' && target === 'player' && block.direction === 'toPlayer') return { target, direction: 'down' };
+  if (!('property' in block) || typeOfProperty(template, block.property) !== null) return { target };
   const { property, value, ...rest } = /** @type {any} */ (withoutProperty(block));
   return { target, property, value, ...('compare' in rest ? { compare: rest.compare } : { mode: rest.mode }) };
 }

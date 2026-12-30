@@ -10,8 +10,8 @@ const worldOf = (...rows) => ({
 });
 /** A walk without objects; the play keeps the time that fills no tick, here beside the mover. */
 function advance(world, { rest = 0, ...mover }, wanted, seconds) {
-  const play = { worldId: 'w', mover, worlds: { w: {} }, runs: [], text: null, passage: null, rest };
-  const next = advancePlay({ things: [], worlds: [world] }, play, wanted, seconds);
+  const play = { worldId: 'w', mover, worlds: { w: {} }, runs: [], text: null, passage: null, hailed: null, seed: 0, rest };
+  const next = advancePlay({ things: [], actors: [], worlds: [world] }, play, wanted, seconds);
   return { ...next.mover, rest: next.rest };
 }
 const still = ({ rest, ...mover }) => mover;

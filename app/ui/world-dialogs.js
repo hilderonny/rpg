@@ -1,6 +1,6 @@
 import { computed, reactive } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_TILE_SIZE } from '../domain/game.js';
-import { countCutTargets } from '../domain/thing.js';
+import { countCutTargets } from '../domain/template.js';
 import { countCutGoals, countLostCells, losesStart } from '../domain/world.js';
 import { RpgButton, RpgDialog } from './base.js';
 import { blocksLossText, countText } from './texts.js';

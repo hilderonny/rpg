@@ -1,6 +1,6 @@
 // Left side: the objects of the game.
 import { computed, shallowRef } from '../vendor/vue.esm-browser.prod.js';
-import { MoreMenu, NameDialog, RpgButton, RpgDialog, TilePicture, signOfCell } from './base.js';
+import { MoreMenu, NameDialog, RpgButton, RpgDialog, TilePicture, signOfTemplate } from './base.js';
 import { PixelIcon } from './icons.js';
 import { blocksLossText, countText } from './texts.js';
 import { useThingEditor } from './thing-state.js';
@@ -17,7 +17,7 @@ export const ThingList = {
       ['Duplizieren', () => editor.copyThing(thing.id)],
       ['Löschen', () => (dialog.value = { kind: 'delete', thing, uses: editor.usesOfThing(thing.id) })],
     ];
-    const entries = computed(() => editor.things.map((thing) => ({ thing, sign: signOfCell(thing.picture, editor.tilesets) })));
+    const entries = computed(() => editor.things.map((thing) => ({ thing, sign: signOfTemplate(thing, editor.tilesets) })));
     return { editor, dialog, close, menuOf, entries, countText, blocksLossText };
   },
   template: `

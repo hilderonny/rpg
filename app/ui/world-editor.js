@@ -16,11 +16,11 @@ import { WorldList } from './world-list.js';
 import { WorldMap } from './world-map.js';
 import { WORLD_EDITOR, createWorldEditor } from './world-state.js';
 
-/** Emits: tilesets, things (the user wants to go to that editor) */
+/** Emits: tilesets, things, actors (the user wants to go to that editor) */
 export const WorldEditor = {
   components: { LayerList, PixelIcon, PlacedSettings, RpgButton, ThingStrip, TileChoice, TileSettings, WalkabilitySettings, WorldDialog, WorldList, WorldMap },
   props: { active: Boolean },
-  emits: ['tilesets', 'things'],
+  emits: ['tilesets', 'things', 'actors'],
   setup() {
     const editor = createWorldEditor(useWorkspace());
     provide(WORLD_EDITOR, editor);
@@ -40,7 +40,7 @@ export const WorldEditor = {
           <RpgButton :gold="editor.mode === 'tiles'" :aria-pressed="editor.mode === 'tiles'" @click="editor.showMode('tiles')">Tiles</RpgButton>
           <RpgButton :gold="editor.isWalkability" :aria-pressed="editor.isWalkability" title="Festlegen, wo Figuren laufen können"
             @click="editor.showMode('walkability')">Begehbarkeit</RpgButton>
-          <RpgButton :gold="editor.mode === 'things'" :aria-pressed="editor.mode === 'things'" title="Türen, Knöpfe und anderes setzen"
+          <RpgButton :gold="editor.mode === 'things'" :aria-pressed="editor.mode === 'things'" title="Türen, Knöpfe und Figuren setzen"
             @click="editor.showMode('things')">Objekte</RpgButton>
           <span class="space"></span>
           <RpgButton title="Verkleinern (Strg und Mausrad)" aria-label="Verkleinern" :disabled="editor.view.zoom === ZOOMS[0]" @click="editor.zoom(-1)">−</RpgButton>
@@ -54,7 +54,7 @@ export const WorldEditor = {
         <WorldMap :active="active"/>
       </section>
       <TileChoice v-show="editor.mode === 'tiles'"/>
-      <ThingStrip v-if="editor.mode === 'things'" @things="$emit('things')"/>
+      <ThingStrip v-if="editor.mode === 'things'" @things="$emit('things')" @actors="$emit('actors')"/>
       <PlacedSettings v-if="editor.mode === 'things'"/>
       <WalkabilitySettings v-else-if="editor.isWalkability"/>
       <TileSettings v-else/>
