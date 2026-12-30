@@ -131,6 +131,16 @@ test('a wall ends a way for good, someone in the way does not', () => {
   assert.equal(begin(['F..T', '@...'], { F: rules(), T: {} }).wait(1).text, 'da', 'an object ends it');
 });
 
+test('followers never take the last free cell beside the player', () => {
+  const follow = figure(on('repeat', move('self', 'toPlayer', 1, 100)));
+  const stage = begin(['A...B', '.....', '..@..', '.....', 'C.D.E'], { A: follow, B: follow, C: follow, D: follow, E: follow }).wait(3);
+  const [x, y] = stage.at;
+  const beside = ['A', 'B', 'C', 'D', 'E'].filter((id) => Math.abs(place(stage, id)[0] - x) + Math.abs(place(stage, id)[1] - y) === 1);
+  assert.equal(beside.length, 3);
+  const deadEnd = begin(['F..@#'], { F: follow }).wait(2);
+  assert.deepEqual([place(deadEnd, 'F'), deadEnd.thing('F').facing], [[1, 0], 'right']);
+});
+
 test('two characters never share a cell, nor one with the player', () => {
   const wander = figure(on('repeat', move('self', 'random', 2, 200)));
   const follow = figure(on('repeat', move('self', 'toPlayer', 1, 150)));

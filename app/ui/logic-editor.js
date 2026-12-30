@@ -63,13 +63,14 @@ const SUPPLY = [['when', 'Wenn …'], ...Object.entries(KINDS).map(([kind, { lab
 export const BlockSupply = {
   setup() {
     const logic = useLogic();
-    const onClick = (event, kind) => logic.wasDragged(event) || logic.append(newItem(kind));
-    return { logic, onClick, newItem, SUPPLY, MAX_BLOCKS };
+    const itemOf = (kind) => newItem(kind, logic);
+    const onClick = (event, kind) => logic.wasDragged(event) || logic.append(itemOf(kind));
+    return { logic, onClick, itemOf, SUPPLY, MAX_BLOCKS };
   },
   template: `
     <div class="supply">
       <button v-for="[kind, label] in SUPPLY" :key="kind" type="button" class="block" :class="'is-' + kind"
-        :disabled="!logic.owner || logic.isFull" @pointerdown="logic.onPress($event, () => newItem(kind))" @click="onClick($event, kind)">{{ label }}</button>
+        :disabled="!logic.owner || logic.isFull" @pointerdown="logic.onPress($event, () => itemOf(kind))" @click="onClick($event, kind)">{{ label }}</button>
       <p v-if="logic.isFull" class="muted">Mehr als {{ MAX_BLOCKS }} Blöcke passen nicht hinein.</p>
     </div>`,
 };

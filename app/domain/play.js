@@ -297,8 +297,16 @@ class Stage {
     }
     if (way !== 'toPlayer') return { direction: way, isClosed: false };
     const ways = waysTo(body, goalOf(mover));
-    const open = ways.find(isFree);
+    const open = ways.find((direction) => isFree(direction) && this.leavesWayOut(nextCell(body, direction)));
     return { direction: open ?? ways[0] ?? null, isClosed: open === undefined };
+  }
+
+  /** Whoever goes to the player never takes the last free cell beside it: followers must not lock it in. @param {Point} taken */
+  leavesWayOut(taken) {
+    const goal = goalOf(this.play.mover);
+    const around = DIRECTIONS.map((direction) => nextCell(goal, direction));
+    const isTaken = ({ x, y }) => x === taken.x && y === taken.y;
+    return !around.some(isTaken) || around.some((cell) => !isTaken(cell) && this.isFree(cell));
   }
 
   /** A character looks to the player. @param {string} worldId @param {string} id */

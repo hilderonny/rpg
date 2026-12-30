@@ -307,9 +307,12 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
 /** Ids of rules and blocks from top to bottom. @param {Rule[]} rules */
 const idsOf = (rules) => rules.flatMap((rule) => [rule.id, ...[...allBlocks([rule])].map(({ block }) => block.id)]);
 
-/** @param {Block['kind']|'when'} kind @returns {Item} */
-export const newItem = (kind) =>
-  kind === 'when' ? { rule: createRule(newId()), isNew: true } : { block: createBlock(kind, newId()), isNew: true };
+/** In the logic of a character "Bewege" means the character itself, else the player (decision 0060). @param {Block['kind']|'when'} kind @param {Logic} logic @returns {Item} */
+export function newItem(kind, { owner }) {
+  if (kind === 'when') return { rule: createRule(newId()), isNew: true };
+  const block = createBlock(kind, newId());
+  return { block: block.kind === 'move' && owner && isActor(owner.template) ? { ...block, target: 'self' } : block, isNew: true };
+}
 
 /** Vertical distance to an element, 0 inside. @param {Element} element @param {number} y */
 function distanceTo(element, y) {
