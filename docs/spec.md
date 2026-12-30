@@ -59,7 +59,11 @@ Editieren und Spielen sind getrennt:
 - Interaktionsmöglichkeiten und Dialoge werden im Editor bearbeitet.
 - (V) Ein Feld fasst höchstens eine Figur; das Zielfeld wird beim Losgehen belegt. Springen überquert Felder.
 - Später soll eine einfache KI einen NPC oder Charakter steuern können. (V) Eingabe, Bewegungsablauf und KI steuern Figuren deshalb über dieselben wenigen Aktionen: gehen, drehen, interagieren, warten.
-- (V) Bewegungsabläufe: stehen, umherstreifen, Weg ablaufen, folgen.
+- Bewegungsabläufe wie Umherstreifen, Weg ablaufen und Folgen entstehen aus Logikblöcken, die sich immer wieder wiederholen. Feste Muster gibt es nicht.
+- Figuren setzt man wie Objekte in Welten. Sie laufen nicht durcheinander hindurch; wer einen festen Weg abläuft, wartet, bis das Feld frei ist.
+- Angesprochene Figuren drehen sich zur Spielfigur, am Text steht ihr Name.
+- Fragen haben Antworten mit je eigenen Blöcken.
+- Die Eigenschaften der Spielfigur gelten in allen Welten. Sie merken sich den Stand der Geschichte.
 
 ### Interaktionen und Ereignisse
 - Objekte wie Knöpfe und Türen reagieren auf den Spieler; Dialoge sind ereignisbasiert.
@@ -67,9 +71,9 @@ Editieren und Spielen sind getrennt:
 
 | Teil | Beispiele |
 |---|---|
-| Auslöser | ansprechen, betreten, verlassen, Eigenschaft ändert sich, Zeit abgelaufen |
+| Auslöser | ansprechen, betreten, verlassen, Eigenschaft ändert sich, immer wieder |
 | Bedingung | Eigenschaft hat einen Wert, Gegenstand im Besitz, Level erreicht |
-| Aktion | Text zeigen, Figur oder Objekt bewegen, Eigenschaft setzen, Auswahl, Welt wechseln, Gegenstand geben |
+| Aktion | Text zeigen, Figur oder Objekt bewegen, warten, Eigenschaft setzen, Frage mit Antworten, Welt wechseln, Gegenstand geben |
 
 - Die Logik entsteht aus eigenen Blöcken, die man zieht und verschachtelt, mit dem Komfort von Blockly. Ein anderes Objekt wählt man direkt im Block durch Anklicken in der Welt.
 - Objekte haben Eigenschaften statt fester Zustände: Bild, begehbar und eigene (Ja/Nein oder Zahl). Ein Knopf schaltet um, indem sein Tile getauscht wird.

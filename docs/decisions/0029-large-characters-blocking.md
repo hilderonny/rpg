@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** not built with M6, see 0067.
 
 ## Context
 0026 left open what the cells besides the anchor do.
