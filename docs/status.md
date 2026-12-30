@@ -21,6 +21,7 @@ _Read at the start of every session, updated at the end (`/close-session`). Fini
 | M11 | Edit the UI design per game | – | idea |
 | M12 | Simple AI steers an NPC or character | – | idea |
 | M13 | Link the project from hilderonny.github.io (separate session) | – | idea |
+| M14 | Tileset editor: Ctrl+V pastes an image in original size as a movable selection, from the top left, colours to the nearest palette slot, palette unchanged | – | idea |
 | LL | Lessons learned: compare with the template, carry improvements back (agenda: `docs/lessons-learned.md`) | – | idea |
 
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
