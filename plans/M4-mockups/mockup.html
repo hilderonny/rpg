@@ -5,13 +5,8 @@
 body{width:1440px;height:900px;overflow:hidden}
 .desk.fixed{height:900px}
 .i{width:24px;height:24px}.i.s{width:20px;height:20px}
-.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" var(--strip,190px) / 226px minmax(0,1fr) 290px}
-.states{display:flex;gap:18px;margin:4px 4px 20px}
-.state{display:flex;align-items:center;gap:14px;padding:12px 18px 12px 14px;background:var(--panel);box-shadow:var(--frame-wide)}
-.state.on{background:var(--gold);color:var(--gold-ink)}.state.on .muted{color:#7a5518}
-.state canvas{box-shadow:0 0 0 3px var(--ink);background:var(--empty)}
-.none{width:64px;height:64px}
-.logic{flex:1;margin:0 4px 4px;padding:18px 20px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" var(--strip,158px) / 226px minmax(0,1fr) 290px}
+.logic{flex:1;margin:4px;padding:16px 20px}
 .block{position:relative;width:max-content;max-width:100%;padding:5px 10px 6px;background:var(--c);color:#fff;box-shadow:var(--frame);margin:3px;font-weight:800}
 .block>.line{display:flex;align-items:center;gap:7px;min-height:36px;white-space:nowrap}
 .block::after{content:"";position:absolute;z-index:1;left:22px;bottom:-9px;width:20px;height:6px;background:var(--c);box-shadow:0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
@@ -24,13 +19,22 @@ body{width:1440px;height:900px;overflow:hidden}
 .slot{display:inline-flex;align-items:center;gap:7px;padding:3px 9px 4px;background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink);font-weight:700}
 .slot.drop::after{content:"";border:5px solid transparent;border-top-color:var(--ink);margin-top:5px}
 .slot.aim{margin:0 5px;background:var(--gold);box-shadow:0 0 0 2px var(--ink),0 0 0 6px #fff,0 0 0 8px var(--ink)}
-.plus-b{display:inline-block;margin:8px 3px 2px;padding:3px 12px 5px;color:var(--muted);outline:2px dashed var(--line);font-weight:700}
+.end{height:14px;margin:9px 3px 2px;outline:2px dashed var(--line)}
+.end.big{height:44px;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.drop-here{height:8px;margin:4px 3px 8px;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.supply{display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px 10px;padding:10px 0}
+.supply .block::after{display:none}
+.held{position:absolute;z-index:5;transform:rotate(-2deg);filter:drop-shadow(8px 10px 0 #10122a40)}
+.held .block::after{display:none}
+.hand{position:absolute;z-index:6}
+.prop{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.prop>span:first-child{flex:1}
 .map{box-shadow:var(--frame-wide)}
 .map .note{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:9px 16px;white-space:nowrap}
 .map canvas{inset:auto;width:auto;height:auto}
 .fact{display:flex;align-items:center;justify-content:space-between;margin:12px 3px 0}
-.objects{display:flex;gap:16px;padding:14px 8px}
-.object{width:84px;text-align:center;font-size:14px;padding:8px 0 5px}
+.objects{display:flex;gap:10px;padding:4px 0}
+.object{width:84px;text-align:center;font-size:14px;padding:5px 0 3px}
 .object canvas,.object .nothing{margin:0 auto 6px;width:48px;height:48px;background-color:var(--empty)}
 .object .nothing{display:grid;place-items:center;font-size:13px}
 .object.on{background:var(--gold);color:var(--gold-ink)}
@@ -60,42 +64,43 @@ Z.T.cliff && (O.cliff = Z.T.cliff);
 const entry = (name, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign">${pic(sign, 2)}</span><span class="entry-name">${name}</span></span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
 const slot = (text, art, cls = 'drop') => `<span class="slot ${cls}">${art ? pic(art, 1.5) : ''}${text}</span>`;
 const line = (...parts) => `<div class="line">${parts.join('')}</div>`;
-const plus = '<span class="plus-b">+ Block</span>';
-const body = (list) => `<div class="body">${list.join('')}${plus}</div>`;
+const body = (list) => `<div class="body">${list.join('')}<div class="end"></div></div>`;
 const when = (what, list) => `<div class="block wrap when">${line('Wenn', slot(what))}${body(list)}</div>`;
 const say = (text) => `<div class="block say-b">${line('Zeige', slot(text, null, ''))}</div>`;
-const set = (who, art, state, cls) => `<div class="block set">${line('Setze', slot(who, art, cls), 'auf', slot(state))}</div>`;
+/** value: text, or { art } for a picture */
+const value = (v) => (v.art ? slot('', v.art) : slot(v));
+const set = (who, art, name, v, cls) => `<div class="block set">${line('Setze', slot(who, art, cls), slot(name), 'auf', value(v))}</div>`;
 const move = (way, n) => `<div class="block move">${line('Bewege Figur', slot(n, null, ''), 'Feld', slot(way))}</div>`;
-const when_if = (who, art, state, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), 'ist', slot(state))}${body(yes)}${line('sonst')}${body(no)}</div>`;
+const when_if = (who, art, name, v, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), slot(name), 'ist', value(v))}${body(yes)}${line('sonst')}${body(no)}</div>`;
+const bare = (cls, ...parts) => `<div class="block ${cls}">${line(...parts)}</div>`;
+const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls … sonst …'], ['set', 'Setze … auf …'], ['say-b', 'Zeige Text'], ['move', 'Bewege Figur']].map(([c, t]) => bare(c, t)).join('')}</div>`;
+const prop = (name, v, own) => `<div class="prop"><span>${name}</span>${slot(v)}${own ? '<span class="x" style="padding:0 2px">✕</span>' : ''}</div>`;
 
 function objectEditor() {
   const cliff = scr === 'klippe';
-  const states = cliff ? [['Normal', 'cliff', 'begehbar']] : [['Aus', 'buttonOff', 'gesperrt'], ['An', 'buttonOn', 'gesperrt']];
-  const strip = ['doorShut', 'doorOpen', 'buttonOff', 'buttonOn', 'leverOff', 'leverOn', 'sign', 'chestShut', 'chestOpen', 'cliff'];
-  const chosen = states[0][1];
+  const chosen = cliff ? 'cliff' : 'doorShut';
   return `<main class="desk fixed">${bar('Objekte')}<div class="editor-room"><div class="editor">
-  <nav class="panel tilesets"><h3>Objekte</h3>${LIST.map(([n, p]) => entry(n, p, n === (cliff ? 'Klippe' : 'Knopf'))).join('')}<span class="button">+ Neues Objekt</span><p class="muted" style="margin:18px 4px 0">Einmal bauen, beliebig oft in Welten setzen.</p></nav>
-  <section class="bench"><div class="states">${states.map(([n, p, w], i) => `<div class="state ${i ? '' : 'on'}">${pic(p, 4)}<span><h3>${n}</h3><span class="muted">${w}</span></span></div>`).join('')}<span style="align-self:center">${button('+ Zustand')}</span></div>
-  <div class="panel logic"><h3>Logik</h3><p class="muted" style="margin:6px 0 14px">Gilt für ${cliff ? 'jede Klippe' : 'jeden Knopf'}, solange du beim gesetzten Objekt nichts Eigenes baust.</p><div style="width:460px">${cliff ? when('betreten', [move('nach unten', 1)]) : when('angesprochen', [set('Dieses Objekt', 'buttonOff', 'An')])}</div><div style="margin-top:12px">${button('+ Wenn')}</div></div></section>
-  <section class="panel strip"><div class="row strip-head">${button('Wiese')}${button('Gegenstände', 1)}<span class="space"></span><span class="muted">10 Tiles, 16 × 16</span></div><div class="tiles"><span class="tile-button tile nothing" style="width:48px;height:48px;display:grid;place-items:center">Leer</span>${strip.map((n) => `<span class="tile-button ${n === chosen ? 'chosen' : ''}">${pic(n, 3, 'tile')}</span>`).join('')}</div></section>
-  <aside class="panel side"><div><h3>Zustand</h3><span class="field">${states[0][0]}</span></div>
-  <div><h3>Aussehen</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${strip.indexOf(chosen) + 1} von 10</span></span></div></div>
+  <nav class="panel tilesets"><h3>Objekte</h3>${LIST.map(([n, p]) => entry(n, p, n === (cliff ? 'Klippe' : 'Tür'))).join('')}<span class="button">+ Neues Objekt</span><p class="muted" style="margin:18px 4px 0">Einmal bauen, beliebig oft in Welten setzen.</p></nav>
+  <section class="bench"><div class="panel logic"><h3>Logik</h3><p class="muted" style="margin:6px 0 14px">Gilt für jede ${cliff ? 'Klippe' : 'Tür'}, solange du beim gesetzten Objekt nichts Eigenes baust.</p><div style="width:460px">${cliff
+    ? when('betreten', [move('nach unten', 1)])
+    : when('„offen“ sich ändert', [when_if('Dieses', 'doorShut', 'offen', 'ja', [set('Dieses', 'doorShut', 'Bild', { art: 'doorOpen' }), set('Dieses', 'doorShut', 'begehbar', 'ja')], [set('Dieses', 'doorShut', 'Bild', { art: 'doorShut' }), set('Dieses', 'doorShut', 'begehbar', 'nein')])])}</div></div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Blöcke', 1)}${button('Wiese')}${button('Gegenstände')}<span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
+  <aside class="panel side"><div><h3>Bild</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${cliff ? 10 : 1} von 10</span></span></div></div>
   <div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">1</b>${button('+')}</div>
-  <div><h3 style="margin-bottom:8px">Begehbarkeit</h3>${button('Begehbar', cliff)} ${button('Gesperrt', !cliff)}</div>
-</aside></div></div></main>`;
+  <div><h3>Eigenschaften</h3>${prop('begehbar', cliff ? 'ja' : 'nein')}${cliff ? '' : prop('offen', 'nein', 1)}<div style="margin-top:14px">${button('+ Eigenschaft')}</div><p class="muted" style="margin-top:12px">Eigene Eigenschaften sind Ja/Nein oder eine Zahl. Hier steht, womit das Objekt beginnt.</p></div></aside></div></div></main>`;
 }
 const layer = (n, on, feet) => `<div class="entry layer ${on ? 'on' : ''}"><span class="eye">${mine('eye')}</span><span class="entry-button"><span class="entry-name">${n}</span>${feet ? mine('walk') : ''}</span></div>`;
 const PLACED = [['doorShut', 5, 5], ['buttonOff', 9, 7], ['sign', 8, 11], ['chestShut', 14, 11], ['leverOff', 13, 7]];
-const worldEditor = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="--strip:166px;grid-template-columns:226px minmax(0,1fr) 420px">
+const worldEditor = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="--strip:158px;grid-template-columns:226px minmax(0,1fr) 452px">
   <nav class="panel tilesets"><h3>Welten</h3><div class="entry on"><span class="entry-button"><span class="sign">${pic('grass', 2)}</span><span class="entry-name">Quellental</span></span><span class="dots-button"><i></i></span></div><span class="button">+ Neue Welt</span><h3>Ebenen</h3>${layer('Wolken')}${layer('Wipfel')}${layer('Objekte', 0, 1)}${layer('Boden')}<p class="muted layer-note">Objekte liegen immer auf der Ebene mit den Fußspuren.</p></nav>
   <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit')}${button('Objekte', 1)}<span class="space"></span>${button('−')}<output class="count zoom">200 %</output>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'))}</div><div class="map" id="map">${scr === 'ziel' ? '<div class="panel note">Klicke auf das Objekt, das sich ändern soll. &nbsp; Esc: abbrechen</div>' : ''}</div></section>
-  <section class="panel strip"><div class="objects"><span class="object"><span class="nothing">Leer</span>Entfernen</span>${LIST.map(([n, p]) => `<span class="object ${n === (scr === 'falls' ? 'Hebel' : 'Knopf') ? 'on' : ''}">${pic(p, 3)}${n}</span>`).join('')}</div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Objekte', scr === 'setzen')}${button('Blöcke', scr !== 'setzen')}<span class="space"></span><span class="muted">${scr === 'setzen' ? 'Anklicken und in die Welt setzen' : 'In die Logik ziehen'}</span></div>${scr === 'setzen' ? `<div class="objects"><span class="object"><span class="nothing">Leer</span>Entfernen</span>${LIST.map(([n, p]) => `<span class="object ${n === (scr === 'falls' ? 'Hebel' : 'Knopf') ? 'on' : ''}">${pic(p, 3)}${n}</span>`).join('')}</div>` : supply}</section>
   <aside class="panel side" style="gap:16px"><div class="row">${pic(scr === 'falls' ? 'leverOff' : 'buttonOff', 3, 'tile')}<span class="field" style="margin:3px 3px 3px 8px">${scr === 'falls' ? 'Hebel 1' : 'Knopf 1'}</span></div>
-  <div class="fact" style="margin:0 3px"><span>Beginnt als</span>${slot('Aus')}</div>
+  <div><h3>Eigenschaften</h3>${scr === 'falls' ? '<p class="muted" style="margin-top:6px">Keine eigenen</p>' : prop('gedrückt', 'nein')}</div>
   <div><h3 style="margin-bottom:12px">Logik</h3>${scr === 'falls'
-    ? when('angesprochen', [when_if('Knopf 1', 'buttonOn', 'An', [set('Tür 1', 'doorShut', 'Offen'), set('Dieses Objekt', 'leverOff', 'An')], [say('Der Hebel klemmt noch.')])])
-    : when('angesprochen', [set('Dieses Objekt', 'buttonOff', 'An'), scr === 'ziel' ? set('Objekt wählen', null, '…', 'aim') : set('Tür 1', 'doorShut', 'Offen'), say('Klick! Irgendwo geht eine Tür auf.')])}<div style="margin-top:12px">${button('+ Wenn')}</div></div>
-  <div><p class="muted">Eigene Logik, gilt nur für dieses Objekt.</p><div style="margin-top:6px">${button('Zurück zur Vorlage')}</div></div></aside></div></div></main>`;
+    ? when('angesprochen', [when_if('Knopf 1', 'buttonOff', 'gedrückt', 'ja', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), set('Tür 1', 'doorShut', 'offen', 'ja')], [say('Der Hebel klemmt noch.')])])
+    : when('angesprochen', [set('Dieses', 'buttonOff', 'gedrückt', 'ja'), set('Dieses', 'buttonOff', 'Bild', { art: 'buttonOn' }), scr === 'ziel' ? set('Objekt wählen', null, '…', '…', 'aim') : scr === 'welt' ? '<div class="drop-here"></div>' : '', say('Klick! Irgendwo geht eine Tür auf.')])}</div>
+  <div><p class="muted">Eigene Logik, gilt nur für dieses Objekt.</p><div style="margin-top:6px">${button('Zurück zur Vorlage')}</div></div></aside></div></div>${scr === 'welt' ? `<div class="held" style="left:860px;top:470px">${set('Tür 1', 'doorShut', 'offen', 'ja')}</div>` : ''}</main>`;
 const ARROWS = [null, '↑', null, '←', '', '→', null, '↓', null];
 const pad = `<div class="pad">${ARROWS.map((x) => (x === null ? '<span></span>' : `<b>${x}</b>`)).join('')}</div>`;
 const play = () => `<main class="desk fixed">
@@ -108,7 +113,7 @@ const play = () => `<main class="desk fixed">
   <div class="panel" style="position:absolute;left:800px;top:690px;width:560px;padding:22px 24px"><h3 style="margin-bottom:10px">Spielstand</h3><p>Das Spiel merkt sich von selbst, wo du stehst und welche Türen offen sind. Ein Spielstand je Spiel.</p><p style="margin-top:8px">Am PC: Leertaste oder Eingabe statt A.</p></div></main>`;
 
 await document.fonts.load('700 7px Text');
-document.getElementById('a').innerHTML = ['welt', 'ziel', 'falls'].includes(scr) ? worldEditor() : scr === 'spiel' ? play() : objectEditor();
+document.getElementById('a').innerHTML = ['welt', 'ziel', 'falls', 'setzen'].includes(scr) ? worldEditor() : scr === 'spiel' ? play() : objectEditor();
 O.grass = Z.T.grass[0];
 const all = (q, f) => document.querySelectorAll(q).forEach(f);
 all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
@@ -125,7 +130,7 @@ function scene(w, h, k, cx, cy, placed, who, extra) {
   });
 }
 const put = (id, canvas) => { canvas.style.cssText = 'left:0;top:0'; document.getElementById(id).prepend(canvas); };
-if (['welt', 'ziel', 'falls'].includes(scr)) {
+if (['welt', 'ziel', 'falls', 'setzen'].includes(scr)) {
   const map = document.getElementById('map');
   put('map', scene(map.clientWidth, map.clientHeight, 2, 0, 20, PLACED, null, (g) => {
     g.fillStyle = '#10122a30';
