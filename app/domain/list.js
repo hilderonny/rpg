@@ -11,3 +11,9 @@ export function moveEntry(list, id, gap) {
   others.splice(gap > from ? gap - 1 : gap, 0, list[from]);
   return others;
 }
+
+/** Like map, but the same list if no entry changes; null drops the entry. @template T @param {T[]} list @param {(entry: T) => T|null} change @returns {T[]} */
+export function mapSame(list, change) {
+  const next = list.map(change);
+  return next.every((entry, index) => entry === list[index]) ? list : /** @type {T[]} */ (next.filter((entry) => entry !== null));
+}

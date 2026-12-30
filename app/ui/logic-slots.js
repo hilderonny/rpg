@@ -1,0 +1,167 @@
+// The white fields inside the blocks.
+import { computed } from '../vendor/vue.esm-browser.prod.js';
+import { MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MIN_MOVE_TIME, typeOfProperty } from '../domain/logic.js';
+import { TilePicture } from './base.js';
+import { useLogic } from './logic-state.js';
+
+const YES_NO = [[true, 'ja'], [false, 'nein']];
+const EMPTY = '…';
+
+/** A menu that is as wide as its choice: the real one lies invisibly on top. options: [value, text][]. Emits: choose(value) */
+export const SlotMenu = {
+  components: { TilePicture },
+  props: {
+    options: { type: Array, required: true }, value: { default: undefined }, label: { type: String, required: true },
+    /** Shown if no option is chosen. */
+    empty: { type: String, default: EMPTY },
+    sign: { type: Object, default: null }, palette: { type: Array, default: () => [] },
+  },
+  emits: ['choose'],
+  setup(props, { emit }) {
+    const at = computed(() => props.options.findIndex(([value]) => value === props.value));
+    function choose(event) {
+      const [value] = props.options[event.target.value];
+      event.target.value = String(at.value); // the stored value decides what is shown
+      emit('choose', value);
+    }
+    return { at, choose };
+  },
+  template: `
+    <span class="slot menu-slot" :class="{ missing: at < 0 }">
+      <TilePicture v-if="sign" v-bind="sign" :palette="palette"/>{{ options[at]?.[1] ?? empty }}
+      <select :aria-label="label" :value="String(at)" @change="choose">
+        <option v-if="at < 0" value="-1" disabled>{{ empty }}</option>
+        <option v-for="([, text], index) in options" :key="index" :value="String(index)">{{ text }}</option>
+      </select>
+    </span>`,
+};
+
+/** A whole number within limits. Emits: choose(value) */
+export const SlotNumber = {
+  props: { value: { type: Number, required: true }, min: { type: Number, required: true }, max: { type: Number, required: true }, label: { type: String, required: true } },
+  emits: ['choose'],
+  setup(props, { emit }) {
+    function choose(event) {
+      const typed = event.target.value.trim() === '' ? NaN : Math.round(Number(event.target.value));
+      const value = Number.isFinite(typed) ? Math.max(props.min, Math.min(props.max, typed)) : props.value;
+      event.target.value = String(value);
+      emit('choose', value);
+    }
+    return { choose };
+  },
+  template: `
+    <input type="number" class="slot number-slot" :min="min" :max="max" :value="value" :aria-label="label"
+      :style="{ width: Math.max(2, String(value).length) + 3 + 'ch' }" @change="choose" @keydown.enter="$event.target.blur()">`,
+};
+
+const BLOCK = { block: { type: Object, required: true } };
+
+export const TargetSlot = {
+  components: { SlotMenu, TilePicture },
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const shown = computed(() => logic.describe(props.block.target));
+    /** Without a world to click in: only the object itself, and the player where it can be meant. */
+    const options = computed(() => [['self', 'Dieses'], ...('property' in props.block ? [] : [['player', 'Spielfigur']])]);
+    const isAimed = computed(() => logic.aimedId === props.block.id);
+    const aim = (event) => logic.wasDragged(event) || logic.aim(props.block.id);
+    return { logic, shown, options, isAimed, aim };
+  },
+  template: `
+    <button v-if="logic.aim" type="button" class="slot" :class="{ aimed: isAimed, missing: !shown }" title="In der Welt anklicken" @click="aim">
+      <template v-if="shown && !isAimed"><TilePicture v-if="shown.sign" v-bind="shown.sign" :palette="logic.palette"/>{{ shown.name }}</template>
+      <template v-else>Objekt wählen</template>
+    </button>
+    <SlotMenu v-else label="Wer" :options="options" :value="block.target" :sign="shown?.sign" :palette="logic.palette"
+      empty="Objekt wählen" @choose="(target) => logic.setTarget(block, target)"/>`,
+};
+
+export const PropertySlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const options = computed(() => {
+      const thing = logic.thingOf(props.block.target);
+      return thing ? [['picture', 'Bild'], ['walkable', 'begehbar'], ...thing.properties.map(({ id, name }) => [id, name])] : [];
+    });
+    return { logic, options };
+  },
+  template: `<SlotMenu label="Eigenschaft" :options="options" :value="block.property" @choose="(property) => logic.setProperty(block, property)"/>`,
+};
+
+/** The type of the chosen property. */
+const useType = (props, logic) => computed(() => typeOfProperty(logic.thingOf(props.block.target), props.block.property));
+
+/** A fixed word, for numbers a menu. key: field of the block */
+const wordSlot = (key, word, options, label) => ({
+  components: { SlotMenu },
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    return { logic, type: useType(props, logic), key, word, options, label };
+  },
+  template: `
+    <SlotMenu v-if="type === 'number'" :label="label" :options="options" :value="block[key]" @choose="(value) => logic.change(block.id, { [key]: value })"/>
+    <template v-else>{{ word }}</template>`,
+});
+export const CompareSlot = wordSlot('compare', 'ist', [['is', 'ist'], ['atLeast', 'mindestens'], ['atMost', 'höchstens']], 'Vergleich');
+export const ModeSlot = wordSlot('mode', 'auf', [['to', 'auf'], ['by', 'um']], 'Auf einen Wert oder um einen Wert');
+
+export const ValueSlot = {
+  components: { SlotMenu, SlotNumber, TilePicture },
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const sign = computed(() => logic.signOf(props.block.value));
+    const pick = (event) => logic.wasDragged(event) || logic.pick(props.block.id);
+    const set = (value) => logic.change(props.block.id, { value });
+    return { logic, type: useType(props, logic), sign, pick, set, YES_NO, EMPTY, MAX_NUMBER };
+  },
+  template: `
+    <button v-if="type === 'picture'" type="button" class="slot menu-slot" title="Bild wählen" @click="pick">
+      <TilePicture v-if="sign" v-bind="sign" :palette="logic.palette"/><template v-else>Leer</template>
+    </button>
+    <SlotMenu v-else-if="type === 'boolean'" label="Wert" :options="YES_NO" :value="block.value" @choose="set"/>
+    <SlotNumber v-else-if="type === 'number'" label="Wert" :value="block.value" :min="-MAX_NUMBER" :max="MAX_NUMBER" @choose="set"/>
+    <span v-else class="slot missing">{{ EMPTY }}</span>`,
+};
+
+/** Grows with its text: the copy behind it gives the size. */
+export const TextSlot = {
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const write = (event) => logic.change(props.block.id, { text: event.target.value.replace(/\n/g, ' ') });
+    return { write, MAX_TEXT };
+  },
+  template: `
+    <label class="slot text-slot" :class="{ missing: !block.text.trim() }" :data-text="block.text || 'Text'">
+      <textarea rows="1" :maxlength="MAX_TEXT" :value="block.text" placeholder="Text" aria-label="Text" @input="write"
+        @keydown.enter.prevent="$event.target.blur()"></textarea>
+    </label>`,
+};
+
+const DIRECTIONS = [['up', 'nach oben'], ['right', 'nach rechts'], ['down', 'nach unten'], ['left', 'nach links']];
+export const DirectionSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), DIRECTIONS }),
+  template: `<SlotMenu label="Richtung" :options="DIRECTIONS" :value="block.direction" @choose="(direction) => logic.change(block.id, { direction })"/>`,
+};
+
+export const CountSlot = {
+  components: { SlotNumber },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), MAX_MOVE }),
+  template: `<SlotNumber label="Felder" :value="block.count" :min="1" :max="MAX_MOVE" @choose="(count) => logic.change(block.id, { count })"/>
+    {{ block.count === 1 ? 'Feld' : 'Felder' }} weit in`,
+};
+export const DurationSlot = {
+  components: { SlotNumber },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), MIN_MOVE_TIME, MAX_MOVE_TIME }),
+  template: `<SlotNumber label="Millisekunden" :value="block.duration" :min="MIN_MOVE_TIME" :max="MAX_MOVE_TIME"
+    @choose="(duration) => logic.change(block.id, { duration })"/> ms`,
+};

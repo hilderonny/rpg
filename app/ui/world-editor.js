@@ -2,7 +2,10 @@
 import { computed, provide, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { RpgButton } from './base.js';
 import { PixelIcon } from './icons.js';
+import { LOGIC } from './logic-state.js';
 import { LayerList } from './layer-list.js';
+import { PlacedSettings } from './placed-settings.js';
+import { ThingStrip } from './thing-strip.js';
 import { TileChoice } from './tile-choice.js';
 import { TileSettings } from './tile-settings.js';
 import { useWorkspace } from './workspace.js';
@@ -12,29 +15,32 @@ import { WorldList } from './world-list.js';
 import { WorldMap } from './world-map.js';
 import { WORLD_EDITOR, ZOOMS, createWorldEditor } from './world-state.js';
 
-/** Emits: tilesets (the user wants to go to the tileset editor) */
+/** Emits: tilesets, things (the user wants to go to that editor) */
 export const WorldEditor = {
-  components: { LayerList, PixelIcon, RpgButton, TileChoice, TileSettings, WalkabilitySettings, WorldDialog, WorldList, WorldMap },
+  components: { LayerList, PixelIcon, PlacedSettings, RpgButton, ThingStrip, TileChoice, TileSettings, WalkabilitySettings, WorldDialog, WorldList, WorldMap },
   props: { active: Boolean },
-  emits: ['tilesets'],
+  emits: ['tilesets', 'things'],
   setup() {
     const editor = createWorldEditor(useWorkspace());
     provide(WORLD_EDITOR, editor);
+    provide(LOGIC, editor.logic);
     const creating = shallowRef(false);
     const hasTiles = computed(() => editor.tilesets.some((tileset) => tileset.usage === 'world'));
     return { editor, creating, hasTiles, ZOOMS };
   },
   template: `
-    <div v-if="editor.world" class="editor world-editor" :class="{ tall: editor.isWalkability }">
+    <div v-if="editor.world" class="editor world-editor" :class="{ tall: editor.isWalkability, 'with-logic': editor.mode === 'things' }">
       <nav class="panel tilesets" aria-label="Welten und Ebenen">
         <WorldList/>
         <LayerList/>
       </nav>
       <section class="bench" aria-label="Welt malen">
         <div class="row bench-bar">
-          <RpgButton :gold="!editor.isWalkability" :aria-pressed="!editor.isWalkability" @click="editor.showWalkability(false)">Tiles</RpgButton>
+          <RpgButton :gold="editor.mode === 'tiles'" :aria-pressed="editor.mode === 'tiles'" @click="editor.showMode('tiles')">Tiles</RpgButton>
           <RpgButton :gold="editor.isWalkability" :aria-pressed="editor.isWalkability" title="Festlegen, wo Figuren laufen können"
-            @click="editor.showWalkability(true)">Begehbarkeit</RpgButton>
+            @click="editor.showMode('walkability')">Begehbarkeit</RpgButton>
+          <RpgButton :gold="editor.mode === 'things'" :aria-pressed="editor.mode === 'things'" title="Türen, Knöpfe und anderes setzen"
+            @click="editor.showMode('things')">Objekte</RpgButton>
           <span class="space"></span>
           <RpgButton title="Verkleinern (Strg und Mausrad)" aria-label="Verkleinern" :disabled="editor.view.zoom === ZOOMS[0]" @click="editor.zoom(-1)">−</RpgButton>
           <output class="count zoom">{{ editor.view.zoom * 100 }} %</output>
@@ -46,8 +52,10 @@ export const WorldEditor = {
         </div>
         <WorldMap :active="active"/>
       </section>
-      <TileChoice v-show="!editor.isWalkability"/>
-      <WalkabilitySettings v-if="editor.isWalkability"/>
+      <TileChoice v-show="editor.mode === 'tiles'"/>
+      <ThingStrip v-if="editor.mode === 'things'" @things="$emit('things')"/>
+      <PlacedSettings v-if="editor.mode === 'things'"/>
+      <WalkabilitySettings v-else-if="editor.isWalkability"/>
       <TileSettings v-else/>
     </div>
     <div v-else-if="hasTiles" class="panel first">

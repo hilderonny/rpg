@@ -1,12 +1,18 @@
 // State of the world editor and everything that changes it. Mechanisms: docs/architecture/world-editor.md
-import { computed, inject, reactive, ref, shallowRef, toRef } from '../vendor/vue.esm-browser.prod.js';
+import { computed, inject, reactive, ref, shallowRef, toRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { limitView, zoomAt } from '../domain/camera.js';
 import { DEFAULT_DURATION, MAX_COUNT } from '../domain/game.js';
+import { beginThings } from '../domain/play.js';
+import { findBlock } from '../domain/logic.js';
 import { canStartAt, setStart } from '../domain/start.js';
+import {
+  countPlacedUses, dropRules, editPlacedRules, movePlaced, placeThings, placedAt, removePlaced, renamePlaced, setValue,
+} from '../domain/thing.js';
 import {
   addLayer, addWorld, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
   removeWorld, renameWorld, resizeWorld,
 } from '../domain/world.js';
+import { createLogic } from './logic-state.js';
 import { newId } from './store.js';
 
 /** @typedef {import('../domain/game.js').Cell} Cell */
@@ -37,31 +43,33 @@ export function createWorldEditor(workspace) {
   const layerIds = ref({});
   const layer = computed(() => {
     const layers = world.value?.layers ?? [];
-    const id = isWalkability.value ? world.value?.characterLayerId : layerIds.value[world.value?.id];
+    const id = mode.value !== 'tiles' ? world.value?.characterLayerId : layerIds.value[world.value?.id];
     return layers.find((entry) => entry.id === id) ?? layers[0];
   });
-  /** Another layer leaves the view of walkability. @param {string} id */
+  /** Another layer leaves the view of walkability, any layer that of the objects. @param {string} id */
   function chooseLayer(id) {
     if (isWalkability.value && id === layer.value.id) return;
-    showWalkability(false);
+    showMode('tiles');
     layerIds.value = { ...layerIds.value, [world.value.id]: id };
   }
 
   // Walkability: a view of its own, always on the layer of the characters. Layer and fading of the tiles wait meanwhile.
 
-  const isWalkability = ref(false);
+  /** The view: what the pointer does. @type {import('vue').Ref<'tiles'|'walkability'|'things'>} */
+  const mode = ref('tiles');
+  const isWalkability = computed(() => mode.value === 'walkability');
   /** The pen blocks cells, else it frees them. */
   const isBlocking = ref(true);
-  /** Fading of the other layers in the two views. */
-  const fades = ref({ tiles: false, walkability: true });
+  /** Fading of the other layers by view. */
+  const fades = ref({ tiles: false, walkability: true, things: false });
   const fade = computed({
-    get: () => (isWalkability.value ? fades.value.walkability : fades.value.tiles),
-    set: (value) => (fades.value = { ...fades.value, [isWalkability.value ? 'walkability' : 'tiles']: value }),
+    get: () => fades.value[mode.value],
+    set: (value) => (fades.value = { ...fades.value, [mode.value]: value }),
   });
-  /** @param {boolean} isOn */
-  function showWalkability(isOn) {
-    if (isOn === isWalkability.value) return;
-    isWalkability.value = isOn;
+  /** @param {'tiles'|'walkability'|'things'} next */
+  function showMode(next) {
+    if (next === mode.value) return;
+    mode.value = next;
     isPlacing.value = false;
     fades.value = { ...fades.value, walkability: true };
   }
@@ -78,6 +86,83 @@ export function createWorldEditor(workspace) {
     const inWorld = world.value.id;
     change((now) => setStart(now, inWorld, cell));
     isPlacing.value = false;
+  }
+
+  // Objects
+
+  const things = computed(() => game.value?.things ?? []);
+  const placedList = computed(() => world.value?.placed ?? []);
+  /** As the game begins with them, for the map. */
+  const shownThings = computed(() =>
+    world.value ? Object.values(beginThings({ things: things.value }, { ...world.value, placed: placedList.value })) : [],
+  );
+  /** Tab below the map. @type {import('vue').Ref<'things'|'blocks'>} */
+  const tab = ref('things');
+  /** Template that a click places; NOTHING removes. */
+  const thingId = ref('');
+  const thingBrush = computed(() =>
+    thingId.value === NOTHING ? null : (things.value.find(({ id }) => id === thingId.value) ?? things.value[0]),
+  );
+  /** Chosen object by world. */
+  const placedIds = ref({});
+  const placed = computed(() => placedList.value.find(({ id }) => id === placedIds.value[world.value.id]) ?? null);
+  const placedThing = computed(() => things.value.find(({ id }) => id === placed.value?.thingId) ?? null);
+  /** @param {string} id */
+  const choosePlaced = (id) => (placedIds.value = { ...placedIds.value, [world.value.id]: id });
+  /** Asked before something else gets lost with it. @type {import('vue').ShallowRef<{ placed: import('../domain/game.js').Placed, worldId: string, blocks: number }|null>} */
+  const removal = shallowRef(null);
+
+  /** The object whose logic is edited. */
+  const logicOwner = computed(() =>
+    placed.value && placedThing.value
+      ? { thing: placedThing.value, world: world.value, rules: placed.value.rules ?? placedThing.value.rules }
+      : null,
+  );
+  const logic = createLogic({
+    game,
+    owner: logicOwner,
+    edit(edit) {
+      const [inWorld, { id }] = [world.value.id, placed.value];
+      change((now) => editPlacedRules(now, inWorld, id, edit, newId));
+    },
+    aim: (blockId) => (logic.aimedId = logic.aimedId === blockId ? '' : blockId),
+  });
+  /** The block whose target is being clicked, as long as it exists. */
+  const aimed = computed(() =>
+    logic.aimedId && mode.value === 'things' ? findBlock(logic.rules, logic.aimedId)?.block : undefined,
+  );
+  // Another object, world or view ends it
+  watch(() => [placed.value?.id, world.value?.id, mode.value], () => (logic.aimedId = ''), { flush: 'sync' });
+  /** @param {string} target */
+  function aimAt(target) {
+    const block = aimed.value;
+    logic.aimedId = '';
+    if (block) logic.setTarget(block, target === placed.value?.id ? 'self' : target);
+  }
+
+  /** @param {import('../domain/paint.js').Point[]} points */
+  function placeAt(points) {
+    const [inWorld, brushId] = [world.value.id, thingBrush.value?.id];
+    if (!brushId || tab.value !== 'things') return;
+    const before = placedList.value.length;
+    change((now) => placeThings(now, inWorld, brushId, points, newId));
+    if (placedList.value.length > before) choosePlaced(/** @type {any} */ (placedList.value.at(-1)).id);
+  }
+  /** Asks if it has its own logic or if blocks of others mean it. @param {import('../domain/game.js').Placed} entry */
+  function askRemoval(entry) {
+    const blocks = countPlacedUses(game.value, world.value.id, entry.id);
+    const question = { placed: entry, worldId: world.value.id, blocks };
+    if (blocks || entry.rules) removal.value = question;
+    else remove(question);
+  }
+  function remove({ placed: { id }, worldId: inWorld }) {
+    removal.value = null;
+    change((now) => removePlaced(now, inWorld, id));
+  }
+  /** @param {(game: Game, worldId: string, placedId: string) => Game} edit */
+  function changePlaced(edit) {
+    const [inWorld, id] = [world.value.id, placed.value?.id];
+    if (id) change((now) => edit(now, inWorld, id));
   }
 
   // Pen
@@ -175,12 +260,20 @@ export function createWorldEditor(workspace) {
     game, worlds, tilesets, palette, world, layer, fitting, tileset, tileIndex, brush, grid, fade, room, view,
     chooseWorld: (id) => (worldId.value = id),
     chooseLayer,
-    isWalkability, showWalkability, isBlocking, isPlacing, canPlace, placeStart,
+    mode, showMode, isWalkability, isBlocking, isPlacing, canPlace, placeStart,
     chooseTileset(id) {
       tilesetId.value = id;
       if (tileId.value !== NOTHING) tileId.value = '';
     },
     chooseTile: (id) => (tileId.value = id),
+    things, shownThings, tab, thingBrush, placed, placedThing, choosePlaced, placeAt, askRemoval, removal, remove, logic, aimed, aimAt,
+    isRemoving: computed(() => thingId.value === NOTHING && tab.value === 'things'),
+    chooseThing: (id) => (thingId.value = id),
+    placedAt: (cell) => placedAt(world.value, cell),
+    movePlaced: (id, cell) => change((now) => movePlaced(now, world.value.id, id, cell)),
+    renamePlaced: (name) => changePlaced((now, inWorld, id) => renamePlaced(now, inWorld, id, name)),
+    setValue: (propertyId, value) => changePlaced((now, inWorld, id) => setValue(now, inWorld, id, propertyId, value)),
+    dropRules: () => changePlaced(dropRules),
     animate, paint, isHidden, toggleLayer, look, zoom,
     newWorld(fields) {
       const created = createWorld(fields, newId);

@@ -8,13 +8,14 @@
 | `domain/start.js` | flag |
 | `ui/world-canvas.js` | `drawWorld`, `drawBlocked`: draw the visible cells, for editor and game |
 | `ui/world-state.js` | state and all actions; components get it with `useWorldEditor()` |
-| `ui/world-map.js` | pointer, wheel, space bar, grid and frame |
+| `ui/world-map.js` | pointer, wheel, space bar, grid and frame, marks of objects |
 | `ui/world-editor.js` | layout; one component per panel beside it; `tile-strip.js` and `cell-settings.js` are shared with the character editor |
 
 ## State
 - Not stored: chosen world, layer and tile, hidden layers, view per world, fading, animation settings of the pen. A choice that no longer exists falls back to the first entry.
 - `brush` is the cell the pen paints, null for "Leer". Every painted cell shares this object.
 - Each pointer event paints at once into the working copy; `paintCells` returns the same game if nothing changes.
+- `mode` is the view: tiles, walkability or things. The view of objects is described in [objects.md](objects.md).
 - `isWalkability` is a view of its own: `layer` is then the layer of the characters and `fade` a separate value, so the choice for tiles waits untouched. The pen paints `World.blocked`.
 - `isPlacing`: the next click sets the flag instead of painting.
 - The open world is `workspace.worldId`, because the test run needs it.

@@ -7,11 +7,25 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, usage: TilesetUsage, tileWidth: number, tileHeight: number, tiles: Tile[] }} Tileset */
 /** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
-/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array }} World  layers bottom first; blocked: 1 = blocked, 0 = walkable */
+/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[] }} World  layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
 /** @typedef {{ worldId: string, x: number, y: number }} Start */
 /** @typedef {'up'|'right'|'down'|'left'} Direction */
 /** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null> }} Actor  a template (decision 0020); looks show tiles of character tilesets */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
+/** @typedef {{ id: string, name: string, initial: boolean|number }} Property  the type of initial is the type of the property */
+/** @typedef {{ kind: 'talk'|'enter'|'leave' } | { kind: 'change', propertyId: string|null }} Trigger */
+/** @typedef {{ id: string, trigger: Trigger, blocks: Block[] }} Rule */
+/**
+ * target: 'self', 'player', id of a placed object of the same world, null = not chosen yet. property: 'picture', 'walkable', id of a
+ * property, null = not chosen yet. value: Cell|null for a picture, null without a property, else boolean or number.
+ * @typedef {{ id: string, kind: 'if', target: string|null, property: string|null, compare: 'is'|'atLeast'|'atMost', value: any, then: Block[], else: Block[] }} IfBlock
+ */
+/** @typedef {{ id: string, kind: 'set', target: string|null, property: string|null, mode: 'to'|'by', value: any }} SetBlock */
+/** @typedef {{ id: string, kind: 'say', text: string }} SayBlock */
+/** @typedef {{ id: string, kind: 'move', target: string|null, direction: Direction, count: number, duration: number }} MoveBlock  count: cells, duration: milliseconds for all of them */
+/** @typedef {IfBlock|SetBlock|SayBlock|MoveBlock} Block */
+/** @typedef {{ id: string, name: string, picture: Cell|null, isWalkable: boolean, properties: Property[], rules: Rule[] }} Thing  an object, as a template (decision 0020) */
+/** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, boolean|number>, rules: Rule[]|null }} Placed  values: only the overridden ones; rules: null = those of the template */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[] }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
 /** @typedef {{ id: string, gameId: string }} Save  filled from M4 on */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
@@ -40,7 +54,7 @@ export const MAX_NAME_LENGTH = 60;
 export function createGame(name, newId) {
   return {
     id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null, actors: [],
-    playerId: null,
+    playerId: null, things: [],
   };
 }
 

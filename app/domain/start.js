@@ -1,5 +1,6 @@
 // Where a game begins: at the flag, else near the middle of a world.
 import { contains } from './paint.js';
+import { solidCells } from './thing.js';
 
 /** @typedef {import('./game.js').Game} Game */
 /** @typedef {import('./game.js').World} World */
@@ -8,7 +9,9 @@ import { contains } from './paint.js';
 /** Only free cells take the flag. @param {Game} game @param {string} worldId @param {Point} cell */
 export function canStartAt(game, worldId, cell) {
   const world = game.worlds.find((entry) => entry.id === worldId);
-  return Boolean(world && contains(world, cell) && !world.blocked[cell.y * world.width + cell.x]);
+  if (!world || !contains(world, cell)) return false;
+  const at = cell.y * world.width + cell.x;
+  return !world.blocked[at] && !solidCells(game.things, world).has(at);
 }
 
 /** @param {Game} game @param {string} worldId @param {Point} cell @returns {Game} the same one if nothing changes */
@@ -18,12 +21,12 @@ export function setStart(game, worldId, { x, y }) {
   return { ...game, start: { worldId, x, y } };
 }
 
-/** The free cell nearest to the middle; the middle itself if all are blocked. @param {World} world @returns {Point} */
-export function middleOf({ width, height, blocked }) {
+/** The free cell nearest to the middle; the middle itself if all are blocked. @param {World} world @param {Set<number>} [solid] cells that objects block @returns {Point} */
+export function middleOf({ width, height, blocked }, solid = new Set()) {
   let best = { x: Math.floor((width - 1) / 2), y: Math.floor((height - 1) / 2) };
   let least = Infinity;
   blocked.forEach((isBlocked, at) => {
-    if (isBlocked) return;
+    if (isBlocked || solid.has(at)) return;
     const [x, y] = [at % width, Math.floor(at / width)];
     const distance = (x - (width - 1) / 2) ** 2 + (y - (height - 1) / 2) ** 2;
     if (distance < least) [best, least] = [{ x, y }, distance];
@@ -36,9 +39,9 @@ export function middleOf({ width, height, blocked }) {
  * @param {string} [worldId] world to begin in without a flag, else the first one
  * @returns {{ world: World } & Point | null} null without a world
  */
-export function startOf({ worlds, start }, worldId) {
+export function startOf({ worlds, start, things }, worldId) {
   const marked = start && worlds.find((world) => world.id === start.worldId);
   if (marked) return { world: marked, x: start.x, y: start.y };
   const world = worlds.find((entry) => entry.id === worldId) ?? worlds[0];
-  return world ? { world, ...middleOf(world) } : null;
+  return world ? { world, ...middleOf(world, solidCells(things, world)) } : null;
 }

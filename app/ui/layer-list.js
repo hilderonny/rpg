@@ -16,6 +16,9 @@ export const LayerList = {
     const layers = computed(() => editor.world.layers.toReversed());
     const carries = (layer) => layer.id === editor.world.characterLayerId;
 
+    /** Objects have no layer to choose. */
+    const isOn = (layer) => editor.mode !== 'things' && layer.id === editor.layer.id;
+
     /** Painted layers only after a question. */
     function askDelete(layer) {
       if (layer.cells.some((cell) => cell !== null)) dialog.value = { kind: 'delete', layer };
@@ -30,30 +33,31 @@ export const LayerList = {
     ];
     // Shown from top to bottom, stored from bottom to top
     const sorting = useSorting((id, gap) => editor.moveLayer(id, layers.value.length - gap), 'y');
-    return { editor, dialog, close, layers, carries, askDelete, menuOf, ...sorting };
+    return { editor, dialog, close, layers, carries, isOn, askDelete, menuOf, ...sorting };
   },
   template: `
     <h3>Ebenen</h3>
     <div @dragover="drag && $event.preventDefault()" @drop="onDrop">
       <div v-for="(layer, index) in layers" :key="layer.id" class="entry layer" draggable="true"
-        :class="{ on: layer.id === editor.layer.id, ...gapAt(index, layers.length) }"
+        :class="{ on: isOn(layer), ...gapAt(index, layers.length) }"
         @dragstart="onStart($event, layer.id)" @dragover="onOver($event, index)" @dragend="drag = null">
         <button type="button" class="eye" :aria-pressed="!editor.isHidden(layer.id)"
           :title="editor.isHidden(layer.id) ? 'Ebene im Editor zeigen' : 'Ebene im Editor ausblenden'"
           :aria-label="layer.name + (editor.isHidden(layer.id) ? ' zeigen' : ' ausblenden')" @click="editor.toggleLayer(layer.id)">
           <PixelIcon :name="editor.isHidden(layer.id) ? 'closed' : 'eye'"/>
         </button>
-        <button type="button" class="entry-button" :aria-current="layer.id === editor.layer.id" :title="layer.name"
+        <button type="button" class="entry-button" :aria-current="isOn(layer)" :title="layer.name"
           @click="editor.chooseLayer(layer.id)">
           <span class="entry-name">{{ layer.name }}</span>
           <span v-if="layer.opacity < 100" class="muted">{{ layer.opacity }} %</span>
           <span v-if="carries(layer)" title="Auf dieser Ebene bewegen sich die Figuren"><PixelIcon name="walk"/></span>
         </button>
-        <MoreMenu v-if="layer.id === editor.layer.id" dots :entries="menuOf(layer)" :label="'Mehr zu ' + layer.name"/>
+        <MoreMenu v-if="isOn(layer)" dots :entries="menuOf(layer)" :label="'Mehr zu ' + layer.name"/>
       </div>
     </div>
     <RpgButton title="Neue Ebene über der gewählten" @click="dialog = { kind: 'new' }"><PixelIcon name="plus"/>Ebene</RpgButton>
-    <p class="muted layer-note">Oben in der Liste liegt auch im Spiel oben. Auf der Ebene mit den Fußspuren laufen die Figuren.</p>
+    <p v-if="editor.mode === 'things'" class="muted layer-note">Objekte liegen immer auf der Ebene mit den Fußspuren.</p>
+    <p v-else class="muted layer-note">Oben in der Liste liegt auch im Spiel oben. Auf der Ebene mit den Fußspuren laufen die Figuren.</p>
 
     <NameDialog v-if="dialog?.kind === 'new'" title="Neue Ebene" action="Anlegen"
       @close="close" @done="(name) => { editor.newLayer(name); close(); }"/>

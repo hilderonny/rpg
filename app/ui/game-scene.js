@@ -1,7 +1,8 @@
 // The picture of the running game: layers, figure, layers above. Also for the cards of the start screen.
 import { lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
-import { driftAt } from '../domain/animation.js';
+import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { limitView } from '../domain/camera.js';
+import { beginThings } from '../domain/play.js';
 import { placeholder } from './pictures.js';
 import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 
@@ -17,6 +18,58 @@ const DESK = '#262a52';
  * @typedef {{ x: number, y: number, facing: import('../domain/game.js').Direction, walked: number|null }} Figure
  */
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
+
+/** An object on the map. x, y: its cell, with fractions while it moves. @typedef {{ x: number, y: number, picture: import('../domain/game.js').Cell|null }} Shown */
+
+/**
+ * A tile that stands on a cell; it may be taller or wider. Its edges lie on whole canvas pixels.
+ * @param {CanvasRenderingContext2D} context
+ * @param {Pick<Game, 'tilesets'|'palette'>} game
+ * @param {import('../domain/game.js').Cell} shown
+ * @param {CellSize} cell
+ * @param {View} view
+ * @param {{ x: number, y: number }} corner of the cell in pixels of the world
+ * @param {(start: number, length: number) => number} indexOf which tile, from the index of the first one and the length of the tileset
+ */
+function drawOnCell(context, { tilesets, palette }, shown, cell, view, corner, indexOf) {
+  const tileset = /** @type {import('../domain/game.js').Tileset} */ (tilesets.find((entry) => entry.id === shown.tilesetId));
+  const { tileWidth, tileHeight, tiles } = tileset;
+  const { canvas, indexes } = sheetOf(tileset, palette);
+  const source = placeOnSheet(tileset, indexOf(/** @type {number} */ (indexes.get(shown.tileId)), tiles.length));
+  const { x, y } = placeOnCell(tileset, cell);
+  const [left, top] = [corner.x + x - view.x, corner.y + y - view.y];
+  const edge = (/** @type {number} */ value) => Math.round(value * view.zoom);
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    canvas, source.x, source.y, tileWidth, tileHeight,
+    edge(left), edge(top), edge(left + tileWidth) - edge(left), edge(top + tileHeight) - edge(top),
+  );
+}
+
+/**
+ * Objects by row, the lower ones in front.
+ * @param {CanvasRenderingContext2D} context
+ * @param {Pick<Game, 'tilesets'|'palette'>} game
+ * @param {CellSize} cell
+ * @param {View} view zoom: canvas pixels per pixel of the world, for the editor also between whole numbers
+ * @param {Shown[]} things
+ * @param {number} time milliseconds
+ * @returns {number} milliseconds until a visible one changes, as drawWorld
+ */
+export function drawThings(context, game, cell, view, things, time) {
+  const whole = (/** @type {number} */ value) => Math.round(value * view.zoom) / view.zoom;
+  const { width, height } = context.canvas;
+  // A tile reaches at most 64 pixels beyond its cell
+  const isNear = (/** @type {number} */ from, /** @type {number} */ length) => from > -128 && from < length / view.zoom + 128;
+  let wait = Infinity;
+  for (const { x, y, picture } of things.toSorted((a, b) => a.y - b.y)) {
+    const corner = { x: whole(x * cell.cellWidth), y: whole(y * cell.cellHeight) };
+    if (!picture || !isNear(corner.x - view.x, width) || !isNear(corner.y - view.y, height)) continue;
+    drawOnCell(context, game, picture, cell, view, corner, (start, length) => tileIndexAt(picture, start, length, time));
+    wait = Math.min(wait, untilNextStep(picture, time));
+  }
+  return wait;
+}
 
 /** For a player without pictures. The feet stand in the cell, the head may reach above it. @param {CanvasRenderingContext2D} context @param {CellSize} cell @param {View} view @param {Figure} figure */
 function drawPlaceholder(context, { cellWidth, cellHeight }, { x, y, zoom }, figure) {
@@ -41,25 +94,10 @@ function drawPlaceholder(context, { cellWidth, cellHeight }, { x, y, zoom }, fig
  * @param {View} view
  * @param {Figure} figure
  */
-export function drawActor(context, { tilesets, palette }, actor, cell, view, figure) {
+export function drawActor(context, game, actor, cell, view, figure) {
   const look = actor && lookOf(actor, figure.facing);
-  if (!look) {
-    drawPlaceholder(context, cell, view, figure);
-    return;
-  }
-  const tileset = /** @type {import('../domain/game.js').Tileset} */ (tilesets.find((entry) => entry.id === look.tilesetId));
-  const { tileWidth, tileHeight, tiles } = tileset;
-  const { canvas, indexes } = sheetOf(tileset, palette);
-  const index = lookIndexAt(look, /** @type {number} */ (indexes.get(look.tileId)), tiles.length, figure.walked);
-  const source = placeOnSheet(tileset, index);
-  const { x, y } = placeOnCell(tileset, cell);
-  const { zoom } = view;
-  const left = Math.round((figure.x - view.x) * zoom);
-  const top = Math.round((figure.y - view.y) * zoom);
-  context.imageSmoothingEnabled = false;
-  context.drawImage(
-    canvas, source.x, source.y, tileWidth, tileHeight, left + x * zoom, top + y * zoom, tileWidth * zoom, tileHeight * zoom,
-  );
+  if (look) drawOnCell(context, game, look, cell, view, figure, (start, length) => lookIndexAt(look, start, length, figure.walked));
+  else drawPlaceholder(context, cell, view, figure);
 }
 
 /**
@@ -69,9 +107,10 @@ export function drawActor(context, { tilesets, palette }, actor, cell, view, fig
  * @param {World} options.world
  * @param {View} options.view zoom: canvas pixels per pixel of the world
  * @param {Figure} options.figure of the player
+ * @param {Shown[]} options.things
  * @param {number} options.time milliseconds of the game
  */
-export function drawScene(context, { game, world, view, figure, time }) {
+export function drawScene(context, { game, world, view, figure, things, time }) {
   const player = game.actors.find((actor) => actor.id === game.playerId);
   context.fillStyle = DESK;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
@@ -84,11 +123,17 @@ export function drawScene(context, { game, world, view, figure, time }) {
     time,
     opacityOf: (layer) => layer.opacity / 100,
     shiftOf: (layer) => driftAt(layer, world, time),
-    drawAfter: (layer) => layer.id === world.characterLayerId && drawActor(context, game, player, world, view, figure),
+    drawAfter(layer) {
+      if (layer.id !== world.characterLayerId) return;
+      const isBehind = (/** @type {Shown} */ thing) => thing.y * world.cellHeight <= figure.y;
+      drawThings(context, game, world, view, things.filter(isBehind), time);
+      drawActor(context, game, player, world, view, figure);
+      drawThings(context, game, world, view, things.filter((thing) => !isBehind(thing)), time);
+    },
   });
 }
 
-/** Three rows around the start, in the shape of the covers. @param {HTMLCanvasElement} canvas @param {Game} game @param {{ world: World, x: number, y: number }} start */
+/** Three rows around the start with the objects as they are at the beginning, in the shape of the covers. @param {HTMLCanvasElement} canvas @param {Game} game @param {{ world: World, x: number, y: number }} start */
 export function drawCover(canvas, game, { world, x, y }) {
   const { cellWidth, cellHeight } = world;
   const height = 3 * cellHeight;
@@ -100,5 +145,7 @@ export function drawCover(canvas, game, { world, x, y }) {
     { width, height },
     { width: world.width * cellWidth, height: world.height * cellHeight },
   );
-  drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, time: 0 });
+  drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), {
+    game, world, view, figure, things: Object.values(beginThings(game, world)), time: 0,
+  });
 }

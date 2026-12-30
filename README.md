@@ -10,7 +10,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 ![Startseite mit zwei Spielen vor einer Pixel-Landschaft](docs/images/start.png)
 
 ## Welten bauen
-**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Figuren** und **Tilesets**.
+**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Objekte**, **Figuren** und **Tilesets**.
 
 ![Welt-Editor mit einem Dorf, Bäumen und einem Teich](docs/images/world.png)
 
@@ -19,6 +19,15 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 - Eine Welt hat beliebig viele Ebenen. Was in der Liste oben steht, verdeckt das andere; ziehen sortiert. Auf der Ebene mit den Fußspuren laufen die Figuren.
 - Strg und Mausrad ändern die Größe der Ansicht. Verschoben wird mit dem Mausrad, der mittleren Maustaste oder mit Leertaste und Ziehen.
 - **Begehbarkeit** sperrt Felder oder gibt sie wieder frei. **Fahne setzen** bestimmt, wo das Spiel beginnt.
+
+## Objekte bauen
+Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und eine Logik. Man baut es einmal und setzt es beliebig oft.
+
+![Objekte-Editor mit der Logik einer Tür aus Blöcken](docs/images/objects.png)
+
+- **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
+- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert), **Falls**, **Setze**, **Zeige Text** und **Bewege**. Zurückziehen löscht einen Block.
+- Unter **Welten**, **Objekte** kommen sie in die Welt. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür.
 
 ## Figuren anlegen
 
@@ -32,10 +41,10 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 
 ## Testen und spielen
 
-![Testlauf: die Spielfigur steht auf dem Weg vor dem Dorf](docs/images/play.png)
+![Testlauf: die Spielfigur drückt einen Knopf, ein Text erscheint](docs/images/play.png)
 
-- **Testen** im Editor probiert die offene Welt sofort aus, auch ohne zu speichern. Gelaufen wird mit den Pfeiltasten oder WASD, Esc führt zurück.
-- **Spielen** auf der Karte startet das gespeicherte Spiel, auf Smartphone und Tablet mit einem Steuerkreuz. Dorthin kommt es als exportierte Datei.
+- **Testen** im Editor probiert die offene Welt sofort aus, auch ohne zu speichern. Gelaufen wird mit den Pfeiltasten oder WASD, die Leertaste spricht Objekte an, Esc führt zurück.
+- **Spielen** auf der Karte startet das gespeicherte Spiel, auf Smartphone und Tablet mit einem Steuerkreuz und dem Knopf A. Dorthin kommt es als exportierte Datei.
 
 ## Tilesets malen
 
@@ -51,7 +60,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen und mit einer davon durch die Welten laufen. Als Nächstes kommen Objekte zum Benutzen, etwa Knöpfe und Türen. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen und Objekte mit eigener Logik benutzen. Als Nächstes kommt der Spielstand, danach Portale zwischen Welten. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

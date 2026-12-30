@@ -127,8 +127,8 @@ The kinds of blocks live in one table per concern, keyed by `kind`: default and 
 - `docs/architecture/`: new `objects.md` (editing, blocks, running) with index line; `data-model.md`, `world-editor.md`, `game-view.md`. `docs/glossary.md`: Objekt, Eigenschaft, Logik, Block, Auslöser. `README.md`, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 1100 px width, matches the mockups; playing at 390x844 and 844x390
-- [ ] A stored game of version 3, changed by the user, opens unchanged
-- [ ] New object, own property, own logic with a clicked target, test, save, export, import, play on the phone size
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 1100 px width, matches the mockups; playing at 390x844 and 844x390
+- [x] A stored game of version 3, changed by the user, opens unchanged
+- [x] New object, own property, own logic with a clicked target, test, save, export, import, play on the phone size
+- [x] Docs and `docs/status.md` updated in the same commit

@@ -64,13 +64,19 @@ export function listText(names) {
 /** @param {{ name: string }[]} things */
 export const namesText = (things) => listText(things.map(({ name }) => name));
 
+/** Blocks that lose something when another thing is deleted. @param {number} count @param {string} what for example "Ziel" */
+export const blocksLossText = (count, what) =>
+  count === 1 ? `Ein Block hat danach kein${what === 'Ziel' ? '' : 'e'} ${what} mehr.` : `${numberText(count)} Blöcke haben danach kein${what === 'Ziel' ? '' : 'e'} ${what} mehr.`;
+
 /**
  * What gets empty when a tile or a whole tileset is deleted; an empty text if nothing does.
- * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number }} use looks: directions of the characters
+ * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number }} use looks: directions of the characters; pictures: of the objects and in their blocks
  */
-export function lossText({ isTile, worlds, actors, looks }) {
+export function lossText({ isTile, worlds, actors, looks, things, pictures }) {
   const cells = `${isTile ? 'Das Tile liegt' : 'Seine Tiles liegen'} in ${namesText(worlds)}. Die Felder dort werden leer.`;
   const directions = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zu ${namesText(actors)}. ${
     looks === 1 ? 'Die Richtung dort wird' : 'Die Richtungen dort werden'} leer.`;
-  return [worlds.length ? cells : '', actors.length ? directions : ''].filter(Boolean).join(' ');
+  const images = `${isTile ? 'Das Tile ist' : 'Seine Tiles sind'} Bild von ${namesText(things)}. ${
+    pictures === 1 ? 'Das Bild dort wird' : 'Die Bilder dort werden'} leer.`;
+  return [worlds.length ? cells : '', actors.length ? directions : '', things.length ? images : ''].filter(Boolean).join(' ');
 }

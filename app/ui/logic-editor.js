@@ -1,0 +1,68 @@
+// The logic of an object and the supply of blocks. State: logic-state.js
+import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
+import { MAX_BLOCKS } from '../domain/logic.js';
+import { showsSameTile } from '../domain/thing.js';
+import { KINDS, LogicBlock, RuleBlock } from './logic-block.js';
+import { newItem, useLogic } from './logic-state.js';
+import { PictureDialog } from './picture-dialog.js';
+
+/** All rules of the object. */
+export const LogicEditor = {
+  components: { LogicBlock, PictureDialog, RuleBlock },
+  setup() {
+    const logic = useLogic();
+    const element = ref(null);
+    const setRoot = (now) => {
+      if (now) logic.root = now;
+    };
+    onBeforeUnmount(() => logic.cancel());
+    /** The picture of the object itself keeps its animation. */
+    function choosePicture(cell) {
+      const block = logic.picking;
+      logic.pick('');
+      if (!block) return;
+      const own = logic.thingOf(block.target)?.picture ?? null;
+      if (!showsSameTile(cell, block.value)) logic.change(block.id, { value: showsSameTile(cell, own) ? own : cell });
+    }
+    const gap = computed(() => (logic.drag?.rule || !logic.rules.length ? (logic.drag?.gap ?? -1) : -1));
+    return { logic, element, setRoot, choosePicture, gap };
+  },
+  template: `
+    <div :ref="setRoot" class="logic">
+      <template v-for="(rule, index) in logic.rules" :key="index">
+        <div v-if="gap === index" class="drop-here"></div>
+        <RuleBlock :rule="rule"/>
+      </template>
+      <div v-if="gap === logic.rules.length" class="drop-here"></div>
+      <div v-if="!logic.rules.length" class="block-end big">Ziehe einen Block hierher</div>
+    </div>
+    <Teleport to="body">
+      <div v-if="logic.drag" class="held-block" inert :class="{ out: logic.drag.isOut && !logic.drag.isNew }"
+        :style="{ left: logic.drag.x + 'px', top: logic.drag.y + 'px', maxWidth: Math.max(logic.drag.width, 440) + 'px' }">
+        <RuleBlock v-if="logic.drag.rule" :rule="logic.drag.rule"/>
+        <LogicBlock v-else :block="logic.drag.block" rule-id=""/>
+      </div>
+    </Teleport>
+    <PictureDialog v-if="logic.picking" :tilesets="logic.tilesets" :palette="logic.palette" :cell="logic.picking.value"
+      @close="logic.pick('')" @done="choosePicture"/>`,
+};
+
+const SUPPLY = [['when', 'Wenn …'], ...Object.entries(KINDS).map(([kind, { label }]) => [kind, label])];
+
+/** The kinds of blocks, to drag from or to click. The panel around it carries data-supply: what is dropped there is removed. */
+export const BlockSupply = {
+  setup() {
+    const logic = useLogic();
+    const onClick = (event, kind) => logic.wasDragged(event) || logic.append(newItem(kind));
+    return { logic, onClick, newItem, SUPPLY, MAX_BLOCKS };
+  },
+  template: `
+    <div class="supply">
+      <button v-for="[kind, label] in SUPPLY" :key="kind" type="button" class="block" :class="'is-' + kind"
+        :disabled="!logic.owner || logic.isFull" @pointerdown="logic.onPress($event, () => newItem(kind))" @click="onClick($event, kind)">{{ label }}</button>
+      <p v-if="logic.isFull" class="muted">Mehr als {{ MAX_BLOCKS }} Blöcke fasst ein Objekt nicht.</p>
+    </div>`,
+};
+
+/** Hint beside the supply while a block is held. */
+export const useSupplyHint = (logic, text) => computed(() => (logic.drag && !logic.drag.isNew ? 'Hier loslassen löscht den Block.' : text));

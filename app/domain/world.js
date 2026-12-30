@@ -3,6 +3,7 @@ import { altersAnimation, showsTile } from './animation.js';
 import { MAX_WORLD_SIZE, cleanName, copyName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
 import { contains, linePoints } from './paint.js';
+import { shiftPlaced } from './thing.js';
 
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {import('./game.js').Game} Game */
@@ -36,7 +37,7 @@ export function createWorld({ name, width, height, cellWidth, cellHeight }, newI
   const layers = ['Boden', 'Objekte', 'Wipfel'].map((layer) => createLayer(layer, width * height, newId));
   return {
     id, name: cleanName(name), width, height, cellWidth, cellHeight, layers, characterLayerId: layers[1].id,
-    blocked: new Uint8Array(width * height),
+    blocked: new Uint8Array(width * height), placed: [],
   };
 }
 
@@ -60,7 +61,7 @@ export const removeWorld = (game, id) => ({
 });
 
 /**
- * Everything keeps its place in the picture; a start point outside is dropped.
+ * Everything keeps its place in the picture; start point and objects outside are dropped.
  * @param {Game} game
  * @param {string} id
  * @param {Sides} sides
@@ -95,15 +96,17 @@ export function resizeWorld(game, id, { left, top, right, bottom }) {
       height,
       layers: world.layers.map((layer) => ({ ...layer, cells: move(layer.cells, Array(size).fill(null)) })),
       blocked: move(world.blocked, new Uint8Array(size)),
+      placed: shiftPlaced(world, left, top, { width, height }),
     })),
     start,
   };
 }
 
-/** Cells with a tile on any layer, or blocked, that resizing would cut off. @param {World} world @param {Sides} sides */
+/** Cells with a tile on any layer, blocked or with an object, that resizing would cut off. @param {World} world @param {Sides} sides */
 export function countLostCells(world, { left, top, right, bottom }) {
   const isLost = (x, y) => x < -left || y < -top || x >= world.width + right || y >= world.height + bottom;
-  const isUsed = (at) => world.blocked[at] === 1 || world.layers.some(({ cells }) => cells[at] !== null);
+  const occupied = new Set(world.placed.map(({ x, y }) => y * world.width + x));
+  const isUsed = (at) => world.blocked[at] === 1 || occupied.has(at) || world.layers.some(({ cells }) => cells[at] !== null);
   let count = 0;
   for (let at = 0; at < world.blocked.length; at++) {
     if (isLost(at % world.width, Math.floor(at / world.width)) && isUsed(at)) count++;

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
+import { createBlock } from '../../app/domain/logic.js';
 import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
@@ -37,16 +38,40 @@ test('the largest world survives, with many different cells', () => {
 
 test('a file of version 1 opens without stamps', () => {
   const file = JSON.parse(encodeGame(content()));
-  const { worlds, start, actors, playerId, ...game } = file.game;
+  const { worlds, start, actors, playerId, things, ...game } = file.game;
   const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [] });
+});
+
+/** Before version 4 neither game nor worlds knew objects. */
+const withoutThings = ({ things, ...game }) => ({ ...game, worlds: game.worlds.map(({ placed, ...world }) => world) });
+/** The example game as it is after opening such a file. */
+const emptied = () => {
+  const game = createExample();
+  return { ...game, things: [], worlds: game.worlds.map((world) => ({ ...world, placed: [] })) };
+};
+
+test('a file of version 3 opens without objects, everything else stays', () => {
+  const file = JSON.parse(encodeGame(content()));
+  const old = { ...file, version: 3, game: withoutThings(file.game) };
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, emptied());
+});
+
+test('incomplete blocks and overridden values survive', () => {
+  const { game } = content();
+  const [world] = game.worlds;
+  world.placed[0].values = { offen: true };
+  world.placed[1].rules = [
+    { id: 'r', trigger: { kind: 'change', propertyId: null }, blocks: [createBlock('if', 'a'), { ...createBlock('set', 'b'), target: null }, createBlock('say', 'c')] },
+  ];
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
 });
 
 test('a file of version 2 opens without characters, its worlds stay', () => {
   const file = JSON.parse(encodeGame(content()));
-  const { actors, playerId, ...game } = file.game;
+  const { actors, playerId, things, ...game } = withoutThings(file.game);
   const old = { ...file, version: 2, game };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), actors: [], playerId: null });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...emptied(), actors: [], playerId: null });
 });
 
 test('something else is not a game file', () => {
@@ -120,6 +145,53 @@ const breakages = {
     Object.assign(file.game.actors[0].looks.up, { tilesetId: 'dorf-und-wald', tileId: 'dorf-1' }),
   'look with unknown tile': (file) => (file.game.actors[0].looks.down.tileId = 'other'),
   'look too fast': (file) => (file.game.actors[0].looks.down.duration = 49),
+  'objects missing': (file) => delete file.game.things,
+  'duplicate object': (file) => file.game.things.push(file.game.things[0]),
+  'object without a name': (file) => (file.game.things[0].name = ''),
+  'object with unknown picture': (file) => (file.game.things[0].picture.tileId = 'other'),
+  'object with a tile for characters': (file) => Object.assign(file.game.things[0].picture, { tilesetId: 'dorfbewohner', tileId: 'held' }),
+  'walkable is no yes or no': (file) => (file.game.things[0].isWalkable = 1),
+  'duplicate property': (file) => file.game.things[0].properties.push(file.game.things[0].properties[0]),
+  'property with a reserved id': (file) => file.game.things[5].properties.push({ id: 'picture', name: 'x', initial: true }),
+  'property that is text': (file) => (file.game.things[1].properties[0].initial = 'ja'),
+  'number not whole': (file) => file.game.things[5].properties.push({ id: 'n', name: 'n', initial: 1.5 }),
+  'number too large': (file) => file.game.things[5].properties.push({ id: 'n', name: 'n', initial: 1_000_000 }),
+  'duplicate rule': (file) => file.game.things[2].rules.push(file.game.things[2].rules[0]),
+  'unknown trigger': (file) => (file.game.things[2].rules[0].trigger.kind = 'fight'),
+  'trigger with unknown property': (file) => (file.game.things[0].rules[0].trigger.propertyId = 'other'),
+  'unknown block': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'goto'),
+  'block named like a method': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'constructor'),
+  'duplicate block in another branch': (file) => file.game.things[0].rules[0].blocks[0].else.push(file.game.things[0].rules[0].blocks[0].then[0]),
+  'template that means a placed object': (file) => (file.game.things[5].rules[0].blocks[0].target = 'tuer-1'),
+  'property of the player': (file) => (file.game.things[2].rules[0].blocks[0].target = 'player'),
+  'unknown property in a block': (file) => (file.game.things[0].rules[0].blocks[0].property = 'other'),
+  'property without a target': (file) => (file.game.things[0].rules[0].blocks[0].target = null),
+  'value of another type': (file) => (file.game.things[0].rules[0].blocks[0].value = 1),
+  'value without a property': (file) => (file.game.things[0].rules[0].blocks[0].property = null),
+  'at least a yes': (file) => (file.game.things[0].rules[0].blocks[0].compare = 'atLeast'),
+  'a picture by': (file) => (file.game.things[2].rules[0].blocks[0].mode = 'by'),
+  'unknown picture in a block': (file) => (file.game.things[2].rules[0].blocks[0].value.tileId = 'other'),
+  'branch missing': (file) => delete file.game.things[0].rules[0].blocks[0].else,
+  'text too long': (file) => (file.game.things[3].rules[0].blocks[0].text = 'x'.repeat(201)),
+  'move without a cell': (file) => (file.game.things[5].rules[0].blocks[0].count = 0),
+  'move too fast': (file) => (file.game.things[5].rules[0].blocks[0].duration = 49),
+  'move somewhere': (file) => (file.game.things[5].rules[0].blocks[0].direction = 'north'),
+  'too many blocks': (file) =>
+    (file.game.things[2].rules[0].blocks = Array.from({ length: 200 }, (_, at) => ({ id: `b${at}`, kind: 'say', text: '' }))),
+  'nested too deeply': (file) => {
+    let blocks = [];
+    for (let at = 0; at < 9; at++) blocks = [{ ...createBlock('if', `b${at}`), then: blocks }];
+    file.game.things[2].rules[0].blocks = blocks;
+  },
+  'placed objects missing': (file) => delete file.game.worlds[0].placed,
+  'duplicate placed object': (file) => (file.game.worlds[0].placed[1].id = file.game.worlds[0].placed[0].id),
+  'placed object with a reserved id': (file) => (file.game.worlds[0].placed[3].id = 'self'),
+  'placed object of an unknown template': (file) => (file.game.worlds[0].placed[0].thingId = 'other'),
+  'placed object outside': (file) => (file.game.worlds[0].placed[0].x = 28),
+  'two objects in one cell': (file) => Object.assign(file.game.worlds[0].placed[0], { x: 9, y: 7 }),
+  'value of an unknown property': (file) => (file.game.worlds[0].placed[0].values.other = true),
+  'overridden value of another type': (file) => (file.game.worlds[0].placed[0].values.offen = 1),
+  'unknown placed target': (file) => (file.game.worlds[0].placed[2].rules[0].blocks[0].target = 'other'),
   'start in unknown world': (file) => (file.game.start.worldId = 'other'),
 };
 for (const [name, damage] of Object.entries(breakages)) {

@@ -1,0 +1,33 @@
+# Objects and logic
+
+| File in `app/` | Content |
+|---|---|
+| `domain/thing.js` | templates, properties, placed objects, what a deletion takes with it |
+| `domain/logic.js` | rules and nested blocks: insert, move, limits, choosing target and property |
+| `domain/play.js` | the running game: `beginPlay`, `advancePlay`, `interact` |
+| `ui/logic-state.js` | `createLogic`: dragging, keys, what slots show; `useLogic()` |
+| `ui/logic-block.js`, `logic-slots.js` | look of the blocks; `KINDS` lists their lines and slots |
+| `ui/logic-editor.js` | all rules of an object, supply of blocks |
+| `ui/thing-state.js`, `thing-editor.js` | editor "Objekte", one component per panel beside it |
+| `ui/thing-strip.js`, `placed-settings.js` | panels of the world editor; its state is in `world-state.js` |
+
+## Editing
+- `createLogic` serves both editors. `owner` says whose rules are shown, `edit` stores them. Only the world editor passes `aim`: there a target is clicked on the map.
+- `Placed.rules` is null while the template counts (0058). The first edit copies the rules **with new ids**, so an id read before an edit may be gone after it: `focus` and `afterTyping` work by position.
+- Blocks are keyed by index for the same reason; otherwise a field would lose the focus at the first edit.
+- `allBlocks` walks with places, `mapBlocks` changes. Everything that deletes a target, property or tile goes through `changeBlocks`, which leaves empty slots.
+
+A new kind of block: type in `game.js`, `FRESH` in `logic.js`, `BLOCKS` in `file.js`, the running in `play.js`, `KINDS` in `logic-block.js`. If it refers to something, also its cleaning in `thing.js`.
+
+## Running
+- `Play` is plain data. `Stage` works on copies for one call and is thrown away.
+- `Run` is a rule at work: `rest` are the blocks still to do, a branch is put in front of them. `waitsFor` names a text or a movement. A rule never runs twice at once for an object.
+- `beginPlay` runs the change rules of properties that differ from the template, without texts and movements; so an open door is open in the first picture.
+- Order in a tick: movements end, leave before enter, then the blocks. `MAX_BLOCKS_PER_TICK` ends endless chains until the next tick.
+- A text pauses everything and ends the time of the frame, so results do not depend on the frame rate.
+- Entering and leaving count only for the player. Blocks with an empty or missing target are skipped.
+- Who stands on a cell that closes may leave it.
+
+## Traps
+- The held block is a copy in `body` with the same id: look up elements inside `root` only.
+- The click after a drag must do nothing, but one from the keyboard must: `wasDragged(event)`.

@@ -81,3 +81,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0057](0057-properties-instead-of-states.md) | Objects have properties, not states | accepted |
 | [0058](0058-own-logic-replaces-template.md) | Own logic of a placed object replaces that of its template | accepted |
 | [0059](0059-one-automatic-save.md) | One save per game, written automatically | accepted |
+| [0060](0060-m4a-assumptions.md) | Details of objects and logic blocks | assumption |

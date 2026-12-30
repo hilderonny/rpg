@@ -9,5 +9,6 @@ Read this index, then only the topic file the task needs. One topic per file; ru
 | [editor.md](editor.md) | Changing the tileset editor: tools, selection, questions, drawing |
 | [world-editor.md](world-editor.md) | Changing the world editor, drawing worlds, camera |
 | [actor-editor.md](actor-editor.md) | Changing the character editor, looks of characters |
+| [objects.md](objects.md) | Changing objects, properties, logic blocks: editing and running |
 | [game-view.md](game-view.md) | Changing the test run, playing, movement, input |
 | [testing.md](testing.md) | Writing tests, checking in the browser |

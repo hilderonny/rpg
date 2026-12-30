@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../app/domain/game.js';
 import { middleOf, setStart, startOf } from '../../app/domain/start.js';
+import { addThing, createThing, placeThings, solidCells } from '../../app/domain/thing.js';
 import { addWorld, createWorld, paintBlocked } from '../../app/domain/world.js';
 
 /** Worlds 'a' (5 x 3) and 'b' (4 x 4) */
@@ -38,4 +39,14 @@ test('the beginning: flag, else the wanted world, else the first', () => {
   assert.deepEqual(where(startOf(game, 'gone')), ['a', 2, 1]);
   assert.deepEqual(where(startOf(setStart(game, 'a', { x: 0, y: 0 }), 'b')), ['a', 0, 0]);
   assert.equal(startOf(createGame('Leer', () => 'g')), null);
+});
+
+test('nobody begins inside an object', () => {
+  const thing = (/** @type {string} */ id, /** @type {boolean} */ isWalkable) => ({ ...createThing(id, () => id), isWalkable });
+  let game = addThing(addThing(twoWorlds(), thing('chest', false)), thing('mat', true));
+  game = placeThings(game, 'a', 'chest', [{ x: 2, y: 1 }], () => 'p');
+  assert.equal(setStart(game, 'a', { x: 2, y: 1 }), game);
+  assert.notDeepEqual(middleOf(game.worlds[0], solidCells(game.things, game.worlds[0])), { x: 2, y: 1 });
+  assert.notDeepEqual([startOf(game)?.x, startOf(game)?.y], [2, 1]);
+  assert.notEqual(setStart(placeThings(game, 'a', 'mat', [{ x: 0, y: 0 }], () => 'q'), 'a', { x: 0, y: 0 }).start, null);
 });

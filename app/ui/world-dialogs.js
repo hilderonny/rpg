@@ -1,8 +1,9 @@
 import { computed, reactive } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_TILE_SIZE } from '../domain/game.js';
+import { countCutTargets } from '../domain/thing.js';
 import { countLostCells, losesStart } from '../domain/world.js';
 import { RpgButton, RpgDialog } from './base.js';
-import { countText } from './texts.js';
+import { blocksLossText, countText } from './texts.js';
 
 const isWithin = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 
@@ -71,6 +72,7 @@ export const SizeDialog = {
         [width.value, height.value].every((side) => isWithin(side, 1, MAX_WORLD_SIZE)),
     );
     const lost = computed(() => (isValid.value ? countLostCells(world, sides) : 0));
+    const cutTargets = computed(() => (isValid.value ? countCutTargets(world, sides.left, sides.top, { width: width.value, height: height.value }) : 0));
     const isFlagLost = computed(() => isValid.value && losesStart(game, world.id, sides));
     const note = computed(() => {
       if (!isValid.value) return `Möglich sind 1 × 1 bis ${MAX_WORLD_SIZE} × ${MAX_WORLD_SIZE} Felder.`;
@@ -78,7 +80,7 @@ export const SizeDialog = {
     });
     const isSame = computed(() => Object.values(sides).every((side) => side === 0));
     const submit = () => isValid.value && (isSame.value ? emit('close') : emit('done', { ...sides }));
-    return { sides, isValid, lost, isFlagLost, note, submit, SIDES, countText, MAX_WORLD_SIZE };
+    return { sides, isValid, lost, cutTargets, isFlagLost, note, submit, SIDES, blocksLossText, countText, MAX_WORLD_SIZE };
   },
   template: `
     <RpgDialog title="Größe ändern" @close="$emit('close')">
@@ -89,7 +91,8 @@ export const SizeDialog = {
             <input v-model.number="sides[side]" type="number" class="field" :min="-MAX_WORLD_SIZE" :max="MAX_WORLD_SIZE" required></label>
         </div>
         <p class="size-note" role="status">{{ note }}</p>
-        <p v-if="lost" class="size-note alarm" role="status">{{ countText(lost, 'bemaltes Feld geht', 'bemalte Felder gehen') }} dabei verloren.</p>
+        <p v-if="lost" class="size-note alarm" role="status">{{ countText(lost, 'benutztes Feld geht', 'benutzte Felder gehen') }} dabei verloren.</p>
+        <p v-if="cutTargets" class="size-note alarm" role="status">{{ blocksLossText(cutTargets, 'Ziel') }}</p>
         <p v-if="isFlagLost" class="size-note alarm" role="status">Die Fahne geht dabei verloren.</p>
       </form>
       <template #buttons>

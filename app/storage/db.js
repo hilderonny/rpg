@@ -1,12 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
-import { addActors, addWorlds } from '../domain/file.js';
+import { addActors, addThings, addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 3;
+const VERSION = 4;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -34,7 +34,7 @@ export async function openDatabase(createFirst) {
       games.add(createFirst());
       return;
     }
-    const upgrade = (game) => addActors(oldVersion < 2 ? addWorlds(game) : game);
+    const upgrade = (game) => [addWorlds, addActors, addThings].slice(oldVersion - 1).reduce((now, step) => step(now), game);
     const example = createFirst();
     const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');
     games.openCursor().onsuccess = ({ target }) => {

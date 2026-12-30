@@ -2,14 +2,18 @@
 import {
   MAX_COUNT, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
+import {
+  MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MIN_MOVE_TIME, allBlocks, countBlocks, typeOfProperty,
+} from './logic.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
+import { thingOfTarget } from './thing.js';
 
 /** @typedef {import('./game.js').GameWithSaves} GameWithSaves */
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 3;
+export const VERSION = 4;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -18,6 +22,7 @@ export const VERSION = 3;
 export const MIGRATIONS = {
   1: (file) => ({ ...file, game: addWorlds(file.game) }),
   2: (file) => ({ ...file, game: addActors(file.game) }),
+  3: (file) => ({ ...file, game: addThings(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -25,6 +30,9 @@ export const addWorlds = ({ stamps, ...game }) => ({ ...game, worlds: [], start:
 
 /** Version 2 to 3, also for stored games: characters are new. @returns {any} */
 export const addActors = (game) => ({ ...game, actors: [], playerId: null });
+
+/** Version 3 to 4, also for stored games: objects are new. @returns {any} */
+export const addThings = (game) => ({ ...game, things: [], worlds: game.worlds.map((world) => ({ ...world, placed: [] })) });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -156,7 +164,8 @@ function readContent(file) {
 function readGame(game) {
   check(Array.isArray(game.palette) && game.palette.length === PALETTE_SIZE && game.palette.every(isColor));
   const tilesets = readList(game.tilesets, readTileset);
-  const worlds = readList(game.worlds, (world) => readWorld(world, tilesets));
+  const things = readThings(game.things, tilesets);
+  const worlds = readList(game.worlds, (world) => readWorld(world, tilesets, things));
   const characterTiles = tileIds(tilesets.filter((set) => set.usage === 'character'));
   const actors = readList(game.actors, (actor) => readActor(actor, characterTiles));
   check(actors.length ? actors.some((actor) => actor.id === game.playerId) : game.playerId === null);
@@ -169,6 +178,7 @@ function readGame(game) {
     start: readStart(game.start, worlds),
     actors,
     playerId: game.playerId,
+    things,
   };
 }
 
@@ -212,8 +222,128 @@ function readActor({ id, name, looks }, tiles) {
   };
 }
 
+/** Pictures of objects may be tiles of any world tileset, whatever their size. */
+const pictureTiles = (tilesets) => tileIds(tilesets.filter((set) => set.usage === 'world'));
+
+/** @returns {import('./game.js').Thing[]} */
+function readThings(list, tilesets) {
+  const tiles = pictureTiles(tilesets);
+  return readList(list, ({ id, name, picture, isWalkable, properties, rules }) => {
+    check(typeof isWalkable === 'boolean');
+    const thing = {
+      id: readId(id),
+      name: readText(name),
+      picture: picture === null ? null : readCell(picture, tiles),
+      isWalkable,
+      properties: readList(properties, (property) => {
+        check(!RESERVED.includes(property.id));
+        return { id: readId(property.id), name: readText(property.name), initial: readValue(property.initial, typeof property.initial) };
+      }),
+      rules: [],
+    };
+    return { ...thing, rules: readRules(rules, { things: [], thing, world: null, tiles }) };
+  });
+}
+
+/** Ids with a meaning of their own in blocks. */
+const RESERVED = ['self', 'player', 'picture', 'walkable'];
+
+/** Of a property that is no picture. @param {any} value @param {string} type @returns {boolean|number} */
+function readValue(value, type) {
+  check((type === 'boolean' || type === 'number') && typeof value === type);
+  return type === 'number' ? readInt(value, -MAX_NUMBER, MAX_NUMBER) : value;
+}
+
+/** @returns {import('./game.js').Placed[]} */
+function readPlaced(list, { width, height }, things, tiles) {
+  const placed = readList(list, ({ id, thingId, name, x, y, values }) => {
+    const thing = things.find((entry) => entry.id === thingId);
+    check(thing && !RESERVED.includes(id));
+    return {
+      id: readId(id),
+      thingId: thing.id,
+      name: readText(name),
+      x: readInt(x, 0, width - 1),
+      y: readInt(y, 0, height - 1),
+      values: Object.fromEntries(
+        Object.entries(values).map(([key, value]) => [key, readValue(value, typeof thing.properties.find((entry) => entry.id === key)?.initial)]),
+      ),
+      rules: null,
+    };
+  });
+  check(new Set(placed.map(({ x, y }) => y * width + x)).size === placed.length);
+  return placed.map((entry, index) => {
+    const { rules } = list[index];
+    const thing = things.find(({ id }) => id === entry.thingId);
+    return rules === null ? entry : { ...entry, rules: readRules(rules, { things, thing, world: { placed }, tiles }) };
+  });
+}
+
+/** @typedef {{ things: any[], thing: any, world: { placed: any[] }|null, tiles: Map<string, Set<string>> }} RuleContext  thing: the object of the rules */
+
+/** @param {any} list @param {RuleContext} context @returns {import('./game.js').Rule[]} */
+function readRules(list, context) {
+  const rules = readList(list, ({ id, trigger, blocks }) => ({
+    id: readId(id), trigger: readTrigger(trigger, context), blocks: readBlocks(blocks, context, 1),
+  }));
+  check(countBlocks(rules) <= MAX_BLOCKS);
+  const ids = [...allBlocks(rules)].map(({ block }) => block.id);
+  check(new Set(ids).size === ids.length);
+  return rules;
+}
+
+/** @returns {import('./game.js').Trigger} */
+function readTrigger({ kind, propertyId }, { thing }) {
+  if (kind !== 'change') {
+    check(['talk', 'enter', 'leave'].includes(kind));
+    return { kind };
+  }
+  check(propertyId === null || thing.properties.some(({ id }) => id === propertyId));
+  return { kind, propertyId };
+}
+
+/** @param {any} list @param {RuleContext} context @param {number} depth @returns {any[]} */
+function readBlocks(list, context, depth) {
+  check(depth <= MAX_DEPTH || list.length === 0);
+  return readList(list, (block) => {
+    check(Object.hasOwn(BLOCKS, block.kind));
+    return { id: readId(block.id), kind: block.kind, ...BLOCKS[block.kind](block, context, depth) };
+  });
+}
+
+/** Fields of each kind of block. @type {Record<string, (block: any, context: RuleContext, depth: number) => object>} */
+const BLOCKS = {
+  if: (block, context, depth) => ({
+    ...readChoice(block, context, 'compare', ['is', 'atLeast', 'atMost']),
+    then: readBlocks(block.then, context, depth + 1),
+    else: readBlocks(block.else, context, depth + 1),
+  }),
+  set: (block, context) => readChoice(block, context, 'mode', ['to', 'by']),
+  say({ text }) {
+    check(typeof text === 'string' && text.length <= MAX_TEXT);
+    return { text };
+  },
+  move({ target, direction, count, duration }, context) {
+    check(target === null || target === 'player' || thingOfTarget(context.things, context, target));
+    check(['up', 'right', 'down', 'left'].includes(direction));
+    return { target, direction, count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME) };
+  },
+};
+
+/** Target, property and value. The word between them ("mode" or "compare") offers more than the first one only for numbers. */
+function readChoice(block, context, word, words) {
+  const { target, property, value } = block;
+  const thing = thingOfTarget(context.things, context, target);
+  check(target === null || thing);
+  const type = typeOfProperty(thing, property);
+  check(type !== null || (property === null && value === null));
+  check(words.includes(block[word]) && (type === 'number' || block[word] === words[0]));
+  const picture = () => (value === null ? null : readCell(value, context.tiles));
+  return { target, property, [word]: block[word], value: type === null ? null : type === 'picture' ? picture() : readValue(value, type) };
+}
+
 /** @returns {import('./game.js').World} */
-function readWorld(world, tilesets) {
+function readWorld(world, tilesets, things) {
   const width = readInt(world.width, 1, MAX_WORLD_SIZE);
   const height = readInt(world.height, 1, MAX_WORLD_SIZE);
   const cellWidth = readInt(world.cellWidth, MIN_TILE_SIZE, MAX_TILE_SIZE);
@@ -228,7 +358,7 @@ function readWorld(world, tilesets) {
   check(blocked.length === width * height && blocked.every((value) => value < 2));
   return {
     id: readId(world.id), name: readText(world.name), width, height, cellWidth, cellHeight, layers,
-    characterLayerId: carrier.id, blocked,
+    characterLayerId: carrier.id, blocked, placed: readPlaced(world.placed, { width, height }, things, pictureTiles(tilesets)),
   };
 }
 

@@ -7,6 +7,7 @@ import {
   addTile, addTileset, createTileset, duplicateTile, moveTile, paintTile, removeTile, removeTileset, renameTileset,
   setColor, tileImage,
 } from '../domain/tileset.js';
+import { picturesWithTile, thingsWithChangedAnimation } from '../domain/thing.js';
 import { worldsWithChangedAnimation, worldsWithTile } from '../domain/world.js';
 import { newId } from './store.js';
 import { lossText, namesText } from './texts.js';
@@ -48,7 +49,7 @@ export function createEditor(workspace) {
   /** A stroke is being drawn; shortcuts wait. */
   const drawing = ref(false);
   const animation = ref({ startId: '', count: 1 });
-  /** Asked before a change that worlds or characters would show. @type {import('vue').ShallowRef<Question|null>} */
+  /** Asked before a change that worlds, characters or objects would show. @type {import('vue').ShallowRef<Question|null>} */
   const question = shallowRef(null);
 
   const palette = computed(() => trialPalette.value ?? game.value.palette);
@@ -149,7 +150,7 @@ export function createEditor(workspace) {
   // Tiles
 
   /**
-   * Asks first if worlds or characters use what the change removes, or show an animation that it alters.
+   * Asks first if worlds, characters or objects use what the change removes, or show an animation that it alters.
    * @param {{ title: string, action: string, used?: string }} texts used: what gets lost, see lossOf
    * @param {(game: Game) => Game} edit
    */
@@ -157,10 +158,12 @@ export function createEditor(workspace) {
     const after = edit(game.value);
     const inWorlds = worldsWithChangedAnimation(game.value, after, tileset.value.id);
     const ofActors = actorsWithChangedAnimation(game.value, after, tileset.value.id);
+    const ofThings = thingsWithChangedAnimation(game.value, after, tileset.value.id);
     const lines = [
       used,
       inWorlds.length ? `Eine Animation in ${namesText(inWorlds)} zeigt danach andere Tiles.` : '',
       ofActors.length ? `Eine Animation von ${namesText(ofActors)} zeigt danach andere Tiles.` : '',
+      ofThings.length ? `Eine Animation von ${namesText(ofThings)} zeigt danach andere Tiles.` : '',
     ].filter(Boolean);
     const go = () => {
       question.value = null;
@@ -171,13 +174,17 @@ export function createEditor(workspace) {
     else go();
   }
   /** What gets empty without a tile, or without the whole tileset; an empty text if nothing does. @param {string} setId @param {string} [id] */
-  const lossOf = (setId, id) =>
-    lossText({
+  function lossOf(setId, id) {
+    const { owners, count } = picturesWithTile(game.value, setId, id);
+    return lossText({
       isTile: id !== undefined,
       worlds: worldsWithTile(game.value.worlds, setId, id),
       actors: actorsWithTile(game.value.actors, setId, id),
       looks: countLooks(game.value.actors, setId, id),
+      things: owners,
+      pictures: count,
     });
+  }
 
   function appendTile() {
     const id = newId();

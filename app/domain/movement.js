@@ -1,74 +1,101 @@
-// How characters move: field by field (decision 0013), on the layer of the characters.
-import { contains } from './paint.js';
-
-/** @typedef {import('./game.js').World} World */
+// How characters and objects move: field by field (decision 0013), in fixed time steps. What stops them is passed in.
 /** @typedef {import('./game.js').Direction} Direction */
+/** @typedef {import('./paint.js').Point} Point */
 /**
- * x and y stay the cell that a step leaves until it is finished. step: the cell it leads to, progress 0 to 1.
- * rest: seconds of a step that do not fill a tick yet. walked: milliseconds spent in steps so far; it survives a stop, so that
- * single steps alternate the feet.
- * @typedef {{ x: number, y: number, facing: Direction, step: { x: number, y: number, progress: number }|null, rest: number, walked: number }} Mover
+ * A movement that nobody steers, over one or more cells. progress: 0 to 1 within a cell. stepTime: seconds per cell.
+ * from: the cell where it began.
+ * @typedef {{ direction: Direction, cellsLeft: number, progress: number, stepTime: number, from: Point }} Motion
  */
+/** x and y stay the cell that is being left until the next one is reached. @typedef {{ x: number, y: number, motion: Motion|null }} Body */
+/**
+ * step: the cell to which the player walks, progress 0 to 1. walked: milliseconds spent moving so far; it survives a stop, so that
+ * single steps alternate the feet.
+ * @typedef {Body & { facing: Direction, step: { x: number, y: number, progress: number }|null, walked: number }} Mover
+ */
+/** @typedef {(cell: Point) => boolean} IsFree */
 
-/** Seconds per cell. */
+/** Seconds per cell when walking. */
 export const STEP_TIME = 0.25;
 /** Fixed time step, so that the result does not depend on the frame rate. */
-const TICK = 1 / 60;
+export const TICK = 1 / 60;
+export const PRECISION = 1e-6;
 /** After whole ticks, so that rounding errors do not add up. @param {number} walked */
 const afterTick = (walked) => ((Math.round((walked * 60) / 1000) + 1) * 1000) / 60;
-const PRECISION = 1e-6;
 
-/** @type {Record<Direction, import('./paint.js').Point>} */
+/** @type {Record<Direction, Point>} */
 const WAYS = { up: { x: 0, y: -1 }, right: { x: 1, y: 0 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
 
-/** @param {import('./paint.js').Point} cell @returns {Mover} */
-export const standAt = ({ x, y }) => ({ x, y, facing: 'down', step: null, rest: 0, walked: 0 });
+/** @param {Point} cell @param {Direction} direction @returns {Point} */
+export const nextCell = ({ x, y }, direction) => ({ x: x + WAYS[direction].x, y: y + WAYS[direction].y });
 
-/** The target lies in the world and is not blocked. @param {World} world @param {number} x @param {number} y @param {Direction} direction */
-export function canStep(world, x, y, direction) {
-  const target = { x: x + WAYS[direction].x, y: y + WAYS[direction].y };
-  return contains(world, target) && !world.blocked[target.y * world.width + target.x];
+/** @param {Point} cell @returns {Mover} */
+export const standAt = ({ x, y }) => ({ x, y, facing: 'down', step: null, motion: null, walked: 0 });
+
+/** @param {Mover} mover */
+export const isStanding = ({ step, motion }) => step === null && motion === null;
+
+/** Starts a step, or only turns if the way is closed. @param {Mover} mover @param {Direction} wanted @param {IsFree} isFree @returns {Mover} */
+export function startStep(mover, wanted, isFree) {
+  const target = nextCell(mover, wanted);
+  return { ...mover, facing: wanted, step: isFree(target) ? { ...target, progress: 0 } : null };
 }
 
-/** Starts a step, or only turns if the way is closed. @param {World} world @param {Mover} mover @param {Direction|null} wanted @returns {Mover} */
-function begin(world, mover, wanted) {
-  if (!wanted) return mover;
-  const { x, y } = mover;
-  const step = canStep(world, x, y, wanted) ? { x: x + WAYS[wanted].x, y: y + WAYS[wanted].y, progress: 0 } : null;
-  return { ...mover, facing: wanted, step };
+/** One tick of a step. @param {Mover} mover @returns {Mover} */
+export function tickStep(mover) {
+  if (!mover.step) return mover;
+  const { x, y } = mover.step;
+  const progress = mover.step.progress + TICK / STEP_TIME;
+  const walked = afterTick(mover.walked);
+  return progress < 1 - PRECISION ? { ...mover, step: { x, y, progress }, walked } : { ...mover, x, y, step: null, walked };
 }
 
 /**
- * Lets time pass. A direction held on leads from one cell to the next without a pause.
- * A mover that stands afterwards has taken notice of the wanted direction.
- * @param {World} world
- * @param {Mover} mover
- * @param {Direction|null} wanted
- * @param {number} seconds
- * @returns {Mover}
+ * Starts a movement; without a way nothing happens.
+ * @template {Body} T
+ * @param {T} body
+ * @param {{ direction: Direction, count: number, duration: number }} move cells, milliseconds in total
+ * @param {IsFree} isFree
+ * @returns {T}
  */
-export function advance(world, mover, wanted, seconds) {
-  let now = mover.step ? mover : begin(world, mover, wanted);
-  let rest = now.rest + seconds;
-  while (now.step && rest > TICK - PRECISION) {
-    rest -= TICK;
-    const { x, y } = now.step;
-    const progress = now.step.progress + TICK / STEP_TIME;
-    const walked = afterTick(now.walked);
-    now = progress < 1 - PRECISION
-      ? { ...now, step: { x, y, progress }, walked }
-      : begin(world, { ...now, x, y, step: null, walked }, wanted);
+export const startMotion = (body, { direction, count, duration }, isFree) =>
+  isFree(nextCell(body, direction))
+    ? { ...body, motion: { direction, cellsLeft: count, progress: 0, stepTime: duration / 1000 / count, from: { x: body.x, y: body.y } } }
+    : body;
+
+/** One tick of a movement; it can lead through several cells. An obstacle ends it. @template {Body} T @param {T} body @param {IsFree} isFree @returns {T} */
+export function tickMotion(body, isFree) {
+  if (!body.motion) return body;
+  let { x, y } = body;
+  let { cellsLeft, progress } = body.motion;
+  const { direction, stepTime } = body.motion;
+  progress += TICK / stepTime;
+  while (progress > 1 - PRECISION) {
+    ({ x, y } = nextCell({ x, y }, direction));
+    cellsLeft--;
+    if (cellsLeft === 0 || !isFree(nextCell({ x, y }, direction))) return { ...body, x, y, motion: null };
+    progress = Math.max(0, progress - 1);
   }
-  return { ...now, rest: now.step ? Math.max(0, rest) : 0 };
+  return { ...body, x, y, motion: { ...body.motion, cellsLeft, progress } };
+}
+
+/** The player while something else moves it: the legs go on. @param {Mover} mover @returns {Mover} */
+export const withWalkingTick = (mover) => ({ ...mover, walked: afterTick(mover.walked) });
+
+/** The cells that a body takes: the one it leaves and the one it enters. @param {Body & { step?: Mover['step'] }} body @returns {Point[]} */
+export function cellsOf(body) {
+  if (body.motion) return [body, nextCell(body, body.motion.direction)];
+  return body.step ? [body, body.step] : [body];
 }
 
 /** A step was started between the two states. @param {Mover} before @param {Mover} after */
 export const hasSetOff = (before, after) =>
   after.step !== null && (before.step === null || after.x !== before.x || after.y !== before.y);
 
-/** Where the mover is seen, in cells with fractions. @param {Mover} mover */
-export function placeOf({ x, y, step, rest }) {
-  if (!step) return { x, y };
-  const part = Math.min(1, step.progress + rest / STEP_TIME);
-  return { x: x + (step.x - x) * part, y: y + (step.y - y) * part };
+/** Where a body is seen, in cells with fractions. @param {Body & { step?: Mover['step'] }} body @param {number} rest seconds that do not fill a tick yet @returns {Point} */
+export function placeOf(body, rest) {
+  const { x, y, motion, step } = body;
+  if (!motion && !step) return { x, y };
+  const target = motion ? nextCell(body, motion.direction) : /** @type {Point} */ (step);
+  const part = motion ? motion.progress + rest / motion.stepTime : /** @type {any} */ (step).progress + rest / STEP_TIME;
+  return { x: x + (target.x - x) * Math.min(1, part), y: y + (target.y - y) * Math.min(1, part) };
 }

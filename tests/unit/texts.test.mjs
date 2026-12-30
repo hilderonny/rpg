@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  animationText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport,
+  animationText, blocksLossText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport,
 } from '../../app/ui/texts.js';
 
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -40,9 +40,14 @@ test('tileset editor', () => {
 });
 
 test('what gets lost with a tile or a tileset', () => {
+  const none = { things: [], pictures: 0 };
   const [worlds, actors] = [[{ name: 'Tal' }], [{ name: 'Held' }]];
-  assert.equal(lossText({ isTile: true, worlds: [], actors: [], looks: 0 }), '');
-  assert.equal(lossText({ isTile: true, worlds, actors: [], looks: 0 }), 'Das Tile liegt in „Tal“. Die Felder dort werden leer.');
-  assert.equal(lossText({ isTile: true, worlds: [], actors, looks: 1 }), 'Das Tile gehört zu „Held“. Die Richtung dort wird leer.');
-  assert.equal(lossText({ isTile: false, worlds: [], actors, looks: 4 }), 'Seine Tiles gehören zu „Held“. Die Richtungen dort werden leer.');
+  assert.equal(lossText({ isTile: true, worlds: [], actors: [], looks: 0, ...none }), '');
+  assert.equal(lossText({ isTile: true, worlds, actors: [], looks: 0, ...none }), 'Das Tile liegt in „Tal“. Die Felder dort werden leer.');
+  assert.equal(lossText({ isTile: true, worlds: [], actors, looks: 1, ...none }), 'Das Tile gehört zu „Held“. Die Richtung dort wird leer.');
+  assert.equal(lossText({ isTile: false, worlds: [], actors, looks: 4, ...none }), 'Seine Tiles gehören zu „Held“. Die Richtungen dort werden leer.');
+  const use = { isTile: true, worlds: [], actors: [], looks: 0, things: [{ name: 'Tür' }], pictures: 2 };
+  assert.equal(lossText(use), 'Das Tile ist Bild von „Tür“. Die Bilder dort werden leer.');
+  assert.equal(blocksLossText(1, 'Ziel'), 'Ein Block hat danach kein Ziel mehr.');
+  assert.equal(blocksLossText(3, 'Eigenschaft'), 'Drei Blöcke haben danach keine Eigenschaft mehr.');
 });

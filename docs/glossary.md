@@ -12,7 +12,12 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Figur | `Actor` | Figur | Player character or NPC |
 | Spielfigur | `playerId` | Spielfigur, Stern | The character that the user plays |
 | Blickrichtung | `looks`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
-| Ereignis | `GameEvent` | Ereignis | Trigger, condition, action |
+| Objekt | `Thing` | Objekt | Door, button, chest: picture, properties and logic as a template |
+| Gesetztes Objekt | `Placed` | Name, zum Beispiel „Tür 1“ | An object on a cell of a world |
+| Eigenschaft | `Property`, `isWalkable` | Eigenschaft, begehbar | Value of an object that logic reads and sets |
+| Logik | `Rule` | Logik, „Wenn …“ | A trigger with its blocks |
+| Block | `Block` | Falls, Setze, Zeige, Bewege | One instruction |
+| Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert | What starts a rule |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |

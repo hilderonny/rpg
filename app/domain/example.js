@@ -2,6 +2,9 @@
 import { elder, heroLooks } from '../art/characters.js';
 import { cut, paint } from '../art/picture.js';
 import {
+  buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
+} from '../art/things.js';
+import {
   cliff, cloud, door, fire, flowers, grass, path, pathEdges, planks, roof, stone, tree, water,
 } from '../art/world.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
@@ -21,6 +24,13 @@ const HEIGHT = 26;
 /** Upper left corners. */
 const TREES = [[10, 2], [20, 3], [13, 4], [20, 11], [0, 4], [2, 15], [8, 17], [13, 14], [20, 19]];
 const CLOUDS = [[1, 1], [14, 4], [19, 12], [5, 13], [12, 20]];
+
+const THINGS_ID = 'gegenstaende';
+/** By tile id. @type {Record<string, Picture>} */
+const THING_PICTURES = {
+  'tuer-zu': door, 'tuer-offen': doorOpen, 'knopf-aus': buttonOff, 'knopf-an': buttonOn, 'hebel-aus': leverOff, 'hebel-an': leverOn,
+  schild: sign, 'truhe-zu': chestShut, 'truhe-offen': chestOpen, klippe: cliff,
+};
 
 /** @typedef {import('./game.js').Direction} Direction */
 
@@ -54,6 +64,10 @@ export function createExample() {
     tilesets: [
       { id: TILESET_ID, name: 'Dorf und Wald', usage: 'world', tileWidth: SIZE, tileHeight: SIZE, tiles },
       {
+        id: THINGS_ID, name: 'Gegenstände', usage: 'world', tileWidth: SIZE, tileHeight: SIZE,
+        tiles: Object.entries(THING_PICTURES).map(([id, { pixels }]) => ({ id, pixels })),
+      },
+      {
         id: CHARACTERS_ID,
         name: 'Dorfbewohner',
         usage: 'character',
@@ -74,6 +88,7 @@ export function createExample() {
       { id: 'dorfaelteste', name: 'Dorfälteste', looks: { up: null, right: null, down: lookAt(ELDER_TILE, 1), left: null } },
     ],
     playerId: 'held',
+    things: createThings(),
   };
 }
 
@@ -93,7 +108,7 @@ function partsOf(name, picture) {
 }
 
 /**
- * A valley with a house, a pond, trees, a cliff and a campfire.
+ * A valley with a house, a pond, trees and a campfire. Door and cliff are objects.
  * @param {(picture: Picture) => string} idOf id of a single tile
  * @param {Part[]} treeParts
  * @param {Part[]} cloudParts
@@ -136,14 +151,10 @@ function createValley(idOf, treeParts, cloudParts) {
   }
   for (let x = 3; x < 9; x++) {
     for (let y = 2; y < 5; y++) put(tops, x, y, idOf(roof));
-    put(objects, x, 5, idOf(x === 5 ? door : stone));
+    if (x !== 5) put(objects, x, 5, idOf(stone)); // there the door stands
     block(x, 3);
     block(x, 4);
     if (x !== 5) block(x, 5);
-  }
-  for (let x = 0; x < 14; x++) {
-    put(objects, x, 12, idOf(cliff));
-    block(x, 12);
   }
   put(objects, 11, 7, idOf(fire[0]), fire.length);
   block(11, 7);
@@ -155,7 +166,7 @@ function createValley(idOf, treeParts, cloudParts) {
 
   return {
     id: WORLD_ID, name: 'Quellental', width: WIDTH, height: HEIGHT, cellWidth: SIZE, cellHeight: SIZE,
-    layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked,
+    layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked, placed: placeThings(),
   };
 }
 
@@ -164,3 +175,80 @@ const standing = (figure) =>
   paint(SIZE, 2 * SIZE, (pen) =>
     pen.draw(figure, Math.ceil((SIZE - figure.width) / 2), 2 * SIZE - 1 - figure.height),
   );
+
+// Objects
+
+/** @param {string} tileId @returns {import('./game.js').Cell} */
+const showing = (tileId) => ({ tilesetId: THINGS_ID, tileId, count: 1, duration: DEFAULT_DURATION });
+/** Blocks; the ids are unique within an object. */
+const set = (id, target, property, value) => ({ id, kind: /** @type {const} */ ('set'), target, property, mode: /** @type {const} */ ('to'), value });
+const say = (id, text) => ({ id, kind: /** @type {const} */ ('say'), text });
+const ifIs = (id, target, property, value, then, otherwise) => ({
+  id, kind: /** @type {const} */ ('if'), target, property, compare: /** @type {const} */ ('is'), value, then, else: otherwise,
+});
+/** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
+const whenTalkedTo = (...blocks) => [{ id: 'wenn', trigger: { kind: 'talk' }, blocks }];
+
+/** The templates know only themselves and the player (decision 0058). @returns {import('./game.js').Thing[]} */
+const createThings = () => [
+  {
+    id: 'tuer', name: 'Tür', picture: showing('tuer-zu'), isWalkable: false, properties: [{ id: 'offen', name: 'offen', initial: false }],
+    rules: [{
+      id: 'wenn', trigger: { kind: 'change', propertyId: 'offen' },
+      blocks: [ifIs('falls', 'self', 'offen', true,
+        [set('bild-offen', 'self', 'picture', showing('tuer-offen')), set('frei', 'self', 'walkable', true)],
+        [set('bild-zu', 'self', 'picture', showing('tuer-zu')), set('versperrt', 'self', 'walkable', false)],
+      )],
+    }],
+  },
+  {
+    id: 'knopf', name: 'Knopf', picture: showing('knopf-aus'), isWalkable: false,
+    properties: [{ id: 'gedrueckt', name: 'gedrückt', initial: false }],
+    rules: whenTalkedTo(set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an'))),
+  },
+  {
+    id: 'hebel', name: 'Hebel', picture: showing('hebel-aus'), isWalkable: false, properties: [],
+    rules: whenTalkedTo(set('bild', 'self', 'picture', showing('hebel-an'))),
+  },
+  {
+    id: 'schild', name: 'Schild', picture: showing('schild'), isWalkable: false, properties: [],
+    rules: whenTalkedTo(say('text', 'Hier steht noch nichts.')),
+  },
+  {
+    id: 'truhe', name: 'Truhe', picture: showing('truhe-zu'), isWalkable: false,
+    properties: [{ id: 'geoeffnet', name: 'geöffnet', initial: false }],
+    rules: whenTalkedTo(ifIs('falls', 'self', 'geoeffnet', true,
+      [say('leer', 'Die Truhe ist leer.')],
+      [
+        set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')),
+        say('fund', 'Darin liegt nur ein alter Stiefel.'),
+      ],
+    )),
+  },
+  {
+    id: 'klippe', name: 'Klippe', picture: showing('klippe'), isWalkable: true, properties: [],
+    rules: [{
+      id: 'wenn', trigger: { kind: 'enter' },
+      blocks: [{ id: 'springen', kind: 'move', target: 'player', direction: 'down', count: 1, duration: 250 }],
+    }],
+  },
+];
+
+/** The button frees the lever, the lever opens the door. @returns {import('./game.js').Placed[]} */
+function placeThings() {
+  const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
+  return [
+    place('tuer', 'Tür 1', 5, 5),
+    place('knopf', 'Knopf 1', 9, 7, whenTalkedTo(
+      set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an')),
+      say('text', 'Klick! Jetzt lässt sich der Hebel bewegen.'),
+    )),
+    place('hebel', 'Hebel 1', 13, 7, whenTalkedTo(ifIs('falls', 'knopf-1', 'gedrueckt', true,
+      [set('bild', 'self', 'picture', showing('hebel-an')), set('oeffnen', 'tuer-1', 'offen', true)],
+      [say('text', 'Der Hebel klemmt noch.')],
+    ))),
+    place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe! Hinunter geht es schnell, hinauf nur außen herum.'))),
+    place('truhe', 'Truhe 1', 14, 11),
+    ...Array.from({ length: 14 }, (_, x) => place('klippe', `Klippe ${x + 1}`, x, 12)),
+  ];
+}

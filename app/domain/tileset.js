@@ -3,6 +3,7 @@ import { emptyLooks } from './actor.js';
 import { cleanName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
 import { createImage } from './paint.js';
+import { emptyPictures } from './thing.js';
 import { emptyCells } from './world.js';
 
 /** @typedef {import('./game.js').Game} Game */
@@ -48,12 +49,16 @@ export const renameTileset = (game, id, name) => ({
   tilesets: changeEntry(game.tilesets, id, (tileset) => ({ ...tileset, name: cleanName(name) })),
 });
 
-/** Cells and looks with its tiles become empty. @param {Game} game @param {string} id @returns {Game} */
+/** Cells, looks and pictures of objects that show the tile, or any of the tileset, become empty. @param {Game} game @param {string} tilesetId @param {string} [tileId] @returns {Game} */
+function emptyEverywhere(game, tilesetId, tileId) {
+  const next = emptyPictures(game, tilesetId, tileId);
+  return { ...next, worlds: emptyCells(next.worlds, tilesetId, tileId), actors: emptyLooks(next.actors, tilesetId, tileId) };
+}
+
+/** Everything with its tiles becomes empty. @param {Game} game @param {string} id @returns {Game} */
 export const removeTileset = (game, id) => ({
-  ...game,
+  ...emptyEverywhere(game, id),
   tilesets: game.tilesets.filter((tileset) => tileset.id !== id),
-  worlds: emptyCells(game.worlds, id),
-  actors: emptyLooks(game.actors, id),
 });
 
 // Tiles
@@ -70,15 +75,11 @@ export const duplicateTile = (game, tilesetId, tileId, copyId) =>
     tiles.flatMap((tile) => (tile.id === tileId ? [tile, { id: copyId, pixels: tile.pixels }] : [tile])),
   );
 
-/** Cells and looks with the tile become empty. The last tile stays. @param {Game} game @param {string} tilesetId @param {string} tileId @returns {Game} */
+/** Everything with the tile becomes empty. The last tile stays. @param {Game} game @param {string} tilesetId @param {string} tileId @returns {Game} */
 export const removeTile = (game, tilesetId, tileId) =>
   tilesetOf(game, tilesetId)?.tiles.length === 1
     ? game
-    : {
-        ...changeTiles(game, tilesetId, (tiles) => tiles.filter((tile) => tile.id !== tileId)),
-        worlds: emptyCells(game.worlds, tilesetId, tileId),
-        actors: emptyLooks(game.actors, tilesetId, tileId),
-      };
+    : emptyEverywhere(changeTiles(game, tilesetId, (tiles) => tiles.filter((tile) => tile.id !== tileId)), tilesetId, tileId);
 
 /** @param {Game} game @param {string} tilesetId @param {string} tileId @param {number} gap see moveEntry @returns {Game} */
 export const moveTile = (game, tilesetId, tileId, gap) =>

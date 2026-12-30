@@ -134,6 +134,15 @@ export function signOfTile(tile, tileset) {
   return { ...picture, scale: scaleToFit(picture.width, picture.height, SIGN, SIGN) };
 }
 
+/** The whole tile of a cell in a square of this size; null without a tile. @param {import('../domain/game.js').Cell|null|undefined} cell @param {import('../domain/game.js').Tileset[]} tilesets */
+export function signOfCell(cell, tilesets, size = SIGN) {
+  const tileset = cell && tilesets.find((entry) => entry.id === cell.tilesetId);
+  const tile = tileset?.tiles.find((entry) => entry.id === cell?.tileId);
+  if (!tileset || !tile) return null;
+  const { tileWidth: width, tileHeight: height } = tileset;
+  return { pixels: tile.pixels, width, height, scale: Math.min(size / width, size / height) };
+}
+
 /** Largest scale at which a picture fits into a box; whole numbers from 1 on. */
 export function scaleToFit(width, height, boxWidth, boxHeight) {
   const scale = Math.min(boxWidth / width, boxHeight / height);

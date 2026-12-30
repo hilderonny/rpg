@@ -1,12 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../../app/domain/controls.js';
-import { advance, canStep, hasSetOff, placeOf, standAt } from '../../app/domain/movement.js';
+import { hasSetOff, isStanding, placeOf as placeWithRest, standAt } from '../../app/domain/movement.js';
+import { advancePlay } from '../../app/domain/play.js';
 
 /** '#' is blocked */
 const worldOf = (...rows) => ({
-  width: rows[0].length, height: rows.length, blocked: Uint8Array.from(rows.join(''), (char) => (char === '#' ? 1 : 0)),
+  id: 'w', placed: [], width: rows[0].length, height: rows.length, blocked: Uint8Array.from(rows.join(''), (char) => (char === '#' ? 1 : 0)),
 });
+/** A walk without objects; the play keeps the time that fills no tick, here beside the mover. */
+function advance(world, { rest = 0, ...mover }, wanted, seconds) {
+  const play = { worldId: 'w', mover, worlds: { w: {} }, runs: [], text: null, rest };
+  const next = advancePlay({ things: [], worlds: [world] }, play, wanted, seconds);
+  return { ...next.mover, rest: next.rest };
+}
+const still = ({ rest, ...mover }) => mover;
+const placeOf = (mover) => placeWithRest(mover, mover.rest);
+/** The step is still under way after a moment. */
+const canStep = (world, x, y, direction) => !isStanding(advance(world, standAt({ x, y }), direction, 0));
 const walk = (world, mover, wanted, frame, count) => {
   let now = mover;
   for (let index = 0; index < count; index++) now = advance(world, now, wanted, frame);
@@ -42,14 +53,14 @@ test('a new direction counts from the next cell on, and letting go ends the step
   const going = walk(world, standAt({ x: 0, y: 0 }), 'right', 0.05, 2);
   const turned = advance(world, going, 'down', 0.05);
   assert.deepEqual([turned.facing, turned.step.x], ['right', 1]);
-  assert.deepEqual(walk(world, turned, null, 0.05, 4), { x: 1, y: 0, facing: 'right', step: null, rest: 0, walked: 250 });
+  assert.deepEqual(still(walk(world, turned, null, 0.05, 4)), { x: 1, y: 0, facing: 'right', step: null, motion: null, walked: 250 });
   const next = walk(world, turned, 'down', 0.05, 3);
   assert.deepEqual([next.x, next.y, next.facing, next.step.y], [1, 0, 'down', 1]);
 });
 
 test('in front of a wall the figure only turns', () => {
   const mover = advance(worldOf('.#'), standAt({ x: 0, y: 0 }), 'right', 1);
-  assert.deepEqual(mover, { x: 0, y: 0, facing: 'right', step: null, rest: 0, walked: 0 });
+  assert.deepEqual(still(mover), { x: 0, y: 0, facing: 'right', step: null, motion: null, walked: 0 });
 });
 
 test('setting off is noticed, also from one step into the next', () => {

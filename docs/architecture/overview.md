@@ -4,7 +4,7 @@
 
 | Folder | Content | May import |
 |---|---|---|
-| `app/domain/` | pure logic: game, painting, tilesets, worlds, characters, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
+| `app/domain/` | pure logic: game, painting, tilesets, worlds, characters, objects, logic, running game, movement, input, start, animation, camera, working copy, palette, game file, example game | `domain/`, `art/` |
 | `app/art/` | pictures drawn by code as palette slots | `domain/`, `art/` |
 | `app/storage/` | IndexedDB, download and file picker | `domain/` |
 | `app/ui/` | Vue components, styles, landscape | everything |

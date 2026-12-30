@@ -2,7 +2,8 @@
 import { onBeforeUnmount, onMounted, ref } from '../vendor/vue.esm-browser.prod.js';
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
-import { advance, hasSetOff, placeOf, standAt } from '../domain/movement.js';
+import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
+import { advancePlay, beginPlay, interact } from '../domain/play.js';
 import { RpgButton } from './base.js';
 import { drawScene } from './game-scene.js';
 import { drawBlocked } from './world-canvas.js';
@@ -17,6 +18,8 @@ const KEYS = {
   ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
   KeyW: 'up', KeyD: 'right', KeyS: 'down', KeyA: 'left',
 };
+/** The same as the button A. */
+const SPEAK = ['Space', 'Enter', 'NumpadEnter'];
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
 /** Cells of the cross, row by row. */
@@ -35,7 +38,15 @@ export const GameView = {
     const showsBlocked = ref(false);
     const usesTouch = ref(matchMedia('(pointer: coarse)').matches);
 
-    let mover = standAt(start);
+    let play = beginPlay(game, start);
+    /** Of the text box; empty: there is none. */
+    const text = ref('');
+    function set(next) {
+      play = next;
+      text.value = play.text ?? '';
+    }
+    /** The button A. */
+    const speak = () => set(interact(game, play));
     /** Milliseconds of the game; stands still with it. */
     let time = 0;
 
@@ -53,8 +64,14 @@ export const GameView = {
         if (!event.repeat) emit('leave');
         return;
       }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (SPEAK.includes(event.code) && !event.target.closest?.('button')) {
+        event.preventDefault();
+        if (!event.repeat) speak();
+        return;
+      }
       const direction = KEYS[event.code];
-      if (!direction || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!direction) return;
       event.preventDefault();
       if (finger === null) usesTouch.value = false;
       if (!event.repeat) controls = press(controls, event.code, direction);
@@ -65,8 +82,14 @@ export const GameView = {
     }
     /** The cross stays as long as it is in use, also by a mouse. */
     function onPointer(event) {
-      if (finger === null && !event.target.closest('.pad')) usesTouch.value = event.pointerType !== 'mouse';
+      if (finger === null && !event.target.closest('.pad, .speak')) usesTouch.value = event.pointerType !== 'mouse';
+      if (text.value && !event.target.closest('button') && event.button === 0) {
+        event.stopPropagation(); // the press that closes the text does nothing else
+        speak();
+      }
     }
+    /** A button clicked with the mouse must not take the space bar. */
+    const onClick = (event) => event.detail > 0 && document.activeElement?.blur();
 
     function steer(direction) {
       if (direction === steered.value) return;
@@ -106,9 +129,10 @@ export const GameView = {
       const seconds = Math.min(LONGEST_FRAME, Math.max(0, now - (last ?? now)) / 1000);
       last = now;
       time += seconds * 1000;
-      const before = mover;
-      mover = advance(world, before, wantedOf(controls), seconds);
-      if (hasSetOff(before, mover) || !mover.step) controls = settle(controls);
+      const before = play.mover;
+      set(advancePlay(game, play, wantedOf(controls), seconds));
+      // A press during a text or a movement that nobody steers has no effect
+      if (play.text !== null || !play.mover.step || hasSetOff(before, play.mover)) controls = settle(controls);
       draw();
     }
     function onVisibility() {
@@ -129,10 +153,11 @@ export const GameView = {
       const zoom = Math.max(1, Math.round(playZoom({ width: clientWidth, height: clientHeight }, cellHeight) * ratio));
       // On whole canvas pixels, so that figure and ground do not tremble against each other
       const whole = (value) => Math.round(value * zoom) / zoom;
-      const place = placeOf(mover);
+      const { mover, rest } = play;
+      const place = placeOf(mover, rest);
       const figure = {
         x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing,
-        walked: mover.step ? mover.walked : null,
+        walked: isStanding(mover) ? null : mover.walked,
       };
       const covered = head.value ? Math.min(head.value.getBoundingClientRect().bottom * ratio, room.height / 2) : 0;
       const size = { width: world.width * cellWidth, height: world.height * cellHeight };
@@ -141,11 +166,18 @@ export const GameView = {
       const view = { x: whole(x), y: whole(y), zoom };
 
       const context = canvas.value.getContext('2d', { alpha: false });
-      drawScene(context, { game, world, view, figure, time });
-      if (showsBlocked.value) drawBlocked(context, { world, view, scale: zoom });
+      const states = Object.values(play.worlds[world.id]);
+      const things = states.map((thing) => ({ ...placeOf(thing, rest), picture: thing.picture }));
+      drawScene(context, { game, world, view, figure, things, time });
+      if (showsBlocked.value) {
+        const blocked = world.blocked.slice();
+        for (const thing of states) if (!thing.isWalkable) for (const cell of cellsOf(thing)) blocked[cell.y * world.width + cell.x] = 1;
+        drawBlocked(context, { world: { ...world, blocked }, view, scale: zoom });
+      }
     }
 
     onMounted(() => {
+      document.activeElement?.blur(); // the button that led here
       addEventListener('keydown', onKey);
       addEventListener('keyup', onKeyUp);
       addEventListener('blur', letGo);
@@ -161,28 +193,31 @@ export const GameView = {
     });
 
     return {
-      canvas, head, world, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd,
-      restart: () => (mover = standAt(start)),
+      canvas, head, world, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
+      text, speak,
+      restart: () => set(beginPlay(game, start)),
     };
   },
   template: `
-    <main class="game" @pointerdown.capture="onPointer" @contextmenu.prevent>
+    <main class="game" @pointerdown.capture="onPointer" @click="onClick" @contextmenu.prevent>
       <canvas ref="canvas" :aria-label="'Karte von ' + world.name"></canvas>
       <header v-if="isTest" ref="head" class="panel row bar game-head">
         <RpgButton title="Zurück zum Editor (Esc)" @click="$emit('leave')">‹ Editor</RpgButton>
         <h2>{{ world.name }}</h2>
         <span class="muted">Testlauf</span>
         <span class="space"></span>
-        <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Esc: zurück</span>
+        <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Leertaste: ansprechen &nbsp; Esc: zurück</span>
         <RpgButton :gold="showsBlocked" :aria-pressed="showsBlocked" @click="showsBlocked = !showsBlocked">Begehbarkeit zeigen</RpgButton>
         <RpgButton title="Zurück zum Startpunkt" @click="restart">Von vorn</RpgButton>
       </header>
       <RpgButton v-else class="game-back" @click="$emit('leave')">‹ Spiele</RpgButton>
-      <div v-if="usesTouch" class="pad" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
+      <div v-if="usesTouch" class="pad" :class="{ away: text }" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
         @pointercancel="onPadEnd" @lostpointercapture="onPadEnd">
         <template v-for="(arrow, index) in ARROWS" :key="index">
           <b v-if="arrow" :class="{ on: arrow[0] === steered }">{{ arrow[1] }}</b><span v-else></span>
         </template>
       </div>
+      <b v-if="usesTouch" class="speak" :class="{ away: text }" aria-hidden="true" @pointerdown="speak">A</b>
+      <div class="panel say" :class="{ away: !text }" role="status">{{ text }}<i></i></div>
     </main>`,
 };

@@ -1,4 +1,4 @@
-// Page of a game: head line and the editors for worlds, characters and tilesets. They need the width of a PC.
+// Page of a game: head line and the editors for worlds, objects, characters and tilesets. They need the width of a PC.
 import { onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { startOf } from '../domain/start.js';
 import { ActorEditor } from './actor-editor.js';
@@ -7,6 +7,7 @@ import { GameView } from './game-view.js';
 import { PixelIcon } from './icons.js';
 import { SaveQuestion } from './save-question.js';
 import { exportGame } from './store.js';
+import { ThingEditor } from './thing-editor.js';
 import { TilesetEditor } from './tileset-editor.js';
 import { WORKSPACE, createWorkspace } from './workspace.js';
 import { WorldEditor } from './world-editor.js';
@@ -14,16 +15,16 @@ import { WorldEditor } from './world-editor.js';
 const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { ActorEditor, GameView, PixelIcon, RpgButton, SaveQuestion, TilesetEditor, WorldEditor },
+  components: { ActorEditor, GameView, PixelIcon, RpgButton, SaveQuestion, ThingEditor, TilesetEditor, WorldEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const workspace = createWorkspace(props.id);
     provide(WORKSPACE, workspace);
     const isWide = ref(WIDE.matches);
-    /** @type {import('vue').Ref<'worlds'|'actors'|'tilesets'>} */
+    /** @type {import('vue').Ref<'worlds'|'things'|'actors'|'tilesets'>} */
     const place = ref('worlds');
     /** Editors that were shown once stay, so that choice and view are kept. */
-    const opened = ref({ worlds: false, actors: false, tilesets: false });
+    const opened = ref({ worlds: false, things: false, actors: false, tilesets: false });
     watch([isWide, place], () => isWide.value && (opened.value[place.value] = true), { immediate: true });
 
     /** Beginning of the running test run. It shows the working copy and changes nothing in it. */
@@ -39,7 +40,14 @@ export const GamePage = {
     function onKey(event) {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') return;
       event.preventDefault(); // else the browser wants to save the page
-      if (!event.repeat && !document.querySelector('dialog[open]')) workspace.save();
+      if (event.repeat || document.querySelector('dialog[open]')) return;
+      // A field takes over what was typed when it is left
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement) {
+        field.blur();
+        field.focus();
+      }
+      workspace.save();
     }
     onMounted(() => {
       WIDE.addEventListener('change', onChange);
@@ -58,6 +66,7 @@ export const GamePage = {
         <h2>{{ workspace.game ? workspace.game.name : 'Spiel nicht gefunden' }}</h2>
         <nav v-if="workspace.game && isWide" class="tabs" aria-label="Editor">
           <RpgButton :gold="place === 'worlds'" :aria-pressed="place === 'worlds'" @click="place = 'worlds'">Welten</RpgButton>
+          <RpgButton :gold="place === 'things'" :aria-pressed="place === 'things'" @click="place = 'things'">Objekte</RpgButton>
           <RpgButton :gold="place === 'actors'" :aria-pressed="place === 'actors'" @click="place = 'actors'">Figuren</RpgButton>
           <RpgButton :gold="place === 'tilesets'" :aria-pressed="place === 'tilesets'" @click="place = 'tilesets'">Tilesets</RpgButton>
         </nav>
@@ -73,7 +82,10 @@ export const GamePage = {
       </header>
       <template v-if="workspace.game">
         <div v-if="opened.worlds" v-show="isWide && place === 'worlds'" class="editor-room">
-          <WorldEditor :active="isWide && !test && place === 'worlds'" @tilesets="place = 'tilesets'"/>
+          <WorldEditor :active="isWide && !test && place === 'worlds'" @tilesets="place = 'tilesets'" @things="place = 'things'"/>
+        </div>
+        <div v-if="opened.things" v-show="isWide && place === 'things'" class="editor-room">
+          <ThingEditor :active="isWide && !test && place === 'things'" @tilesets="place = 'tilesets'"/>
         </div>
         <div v-if="opened.actors" v-show="isWide && place === 'actors'" class="editor-room">
           <ActorEditor :active="isWide && !test && place === 'actors'" @tilesets="place = 'tilesets'"/>
