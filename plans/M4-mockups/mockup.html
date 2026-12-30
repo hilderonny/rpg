@@ -70,7 +70,7 @@ const say = (text) => `<div class="block say-b">${line('Zeige', slot(text, null,
 /** value: text, or { art } for a picture */
 const value = (v) => (v.art ? slot('', v.art) : slot(v));
 const set = (who, art, name, v, cls) => `<div class="block set">${line('Setze', slot(who, art, cls), slot(name), 'auf', value(v))}</div>`;
-const move = (who, art, n, way, speed) => `<div class="block move">${line('Bewege', slot(who, art), slot(way))}${line(slot(n, null, ''), n === '1' ? 'Feld weit, Tempo' : 'Felder weit, Tempo', slot(speed, null, ''), 'Felder pro Sekunde')}</div>`;
+const move = (who, art, n, way, duration) => `<div class="block move">${line('Bewege', slot(who, art), slot(way))}${line(slot(n, null, ''), n === '1' ? 'Feld weit in' : 'Felder weit in', slot(duration, null, ''), 'ms')}</div>`;
 const when_if = (who, art, name, v, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), slot(name), 'ist', value(v))}${body(yes)}${line('sonst')}${body(no)}</div>`;
 const bare = (cls, ...parts) => `<div class="block ${cls}">${line(...parts)}</div>`;
 const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls … sonst …'], ['set', 'Setze … auf …'], ['say-b', 'Zeige Text'], ['move', 'Bewege …']].map(([c, t]) => bare(c, t)).join('')}</div>`;
@@ -82,7 +82,7 @@ function objectEditor() {
   return `<main class="desk fixed">${bar('Objekte')}<div class="editor-room"><div class="editor">
   <nav class="panel tilesets"><h3>Objekte</h3>${LIST.map(([n, p]) => entry(n, p, n === (cliff ? 'Klippe' : 'Tür'))).join('')}<span class="button">+ Neues Objekt</span><p class="muted" style="margin:18px 4px 0">Einmal bauen, beliebig oft in Welten setzen.</p></nav>
   <section class="bench"><div class="panel logic"><h3>Logik</h3><p class="muted" style="margin:6px 0 14px">Gilt für jede ${cliff ? 'Klippe' : 'Tür'}, solange du beim gesetzten Objekt nichts Eigenes baust.</p><div style="width:460px">${cliff
-    ? when('betreten', [move('Spielfigur', 'hero', '1', 'nach unten', '4')])
+    ? when('betreten', [move('Spielfigur', 'hero', '1', 'nach unten', '250')])
     : when('„offen“ sich ändert', [when_if('Dieses', 'doorShut', 'offen', 'ja', [set('Dieses', 'doorShut', 'Bild', { art: 'doorOpen' }), set('Dieses', 'doorShut', 'begehbar', 'ja')], [set('Dieses', 'doorShut', 'Bild', { art: 'doorShut' }), set('Dieses', 'doorShut', 'begehbar', 'nein')])])}</div></div></section>
   <section class="panel strip"><div class="row strip-head">${button('Blöcke', 1)}${button('Wiese')}${button('Gegenstände')}<span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
   <aside class="panel side"><div><h3>Bild</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${cliff ? 10 : 1} von 10</span></span></div></div>
@@ -98,7 +98,7 @@ const worldEditor = () => `<main class="desk fixed">${bar('Welten')}<div class="
   <aside class="panel side" style="gap:16px"><div class="row">${pic(isLever ? 'leverOff' : 'buttonOff', 3, 'tile')}<span class="field" style="margin:3px 3px 3px 8px">${isLever ? 'Hebel 1' : 'Knopf 1'}</span></div>
   <div><h3>Eigenschaften</h3>${isLever ? '<p class="muted" style="margin-top:6px">Keine eigenen</p>' : prop('gedrückt', 'nein')}</div>
   <div><h3 style="margin-bottom:12px">Logik</h3>${scr === 'bewegen'
-    ? when('angesprochen', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), move('Truhe 1', 'chestShut', '3', 'nach rechts', '2'), say('Die Truhe rückt zur Seite.')])
+    ? when('angesprochen', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), move('Truhe 1', 'chestShut', '3', 'nach rechts', '6000'), say('Die Truhe rückt zur Seite.')])
     : scr === 'falls'
     ? when('angesprochen', [when_if('Knopf 1', 'buttonOff', 'gedrückt', 'ja', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), set('Tür 1', 'doorShut', 'offen', 'ja')], [say('Der Hebel klemmt noch.')])])
     : when('angesprochen', [set('Dieses', 'buttonOff', 'gedrückt', 'ja'), set('Dieses', 'buttonOff', 'Bild', { art: 'buttonOn' }), scr === 'ziel' ? set('Objekt wählen', null, '…', '…', 'aim') : scr === 'welt' ? '<div class="drop-here"></div>' : '', say('Klick! Irgendwo geht eine Tür auf.')])}</div>
