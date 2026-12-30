@@ -1,7 +1,7 @@
 // Offline support: network first; offline the copy that was cached as a whole when this version was installed.
 // The origin is shared with other projects: touch only caches whose name starts with PREFIX.
 const PREFIX = 'hilderonny-rpg';
-const VERSION = 'b61c561e977b'; // written by npm run precache
+const VERSION = '145339b675c5'; // written by npm run precache
 const CACHE = `${PREFIX}-${VERSION}`;
 
 self.addEventListener('install', (event) => {

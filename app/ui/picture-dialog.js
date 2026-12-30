@@ -1,5 +1,5 @@
 // Chooses a tile as the picture of an object. The same dialog for objects and for blocks; for "Setze" with its animation.
-import { computed, ref } from '../vendor/vue.esm-browser.prod.js';
+import { computed, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { DEFAULT_DURATION, MAX_COUNT } from '../domain/game.js';
 import { showsSameTile } from '../domain/thing.js';
 import { RpgButton, RpgDialog, TilePicture, scaleToFit } from './base.js';
@@ -20,7 +20,8 @@ export const PictureDialog = {
     const chosenId = ref(props.cell?.tilesetId ?? lastId);
     const tileset = computed(() => sets.value.find(({ id }) => id === chosenId.value) ?? sets.value[0]);
     const scale = computed(() => scaleToFit(tileset.value.tileWidth, tileset.value.tileHeight, 64, 64));
-    const marked = ref(props.cell);
+    /** Shallow, because it goes into the game: a proxy of Vue cannot be stored. */
+    const marked = shallowRef(props.cell);
     const isChosen = (tileId) => marked.value?.tileId === tileId && marked.value.tilesetId === tileset.value.id;
     /** The marked picture with what its animation needs. */
     const shown = computed(() => {
