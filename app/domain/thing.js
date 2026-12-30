@@ -3,7 +3,7 @@
 import { altersAnimation, showsTile } from './animation.js';
 import { MAX_NAME_LENGTH, cleanName, copyName } from './game.js';
 import { mapSame } from './list.js';
-import { allBlocks, copyRules, mapBlocks, withoutProperty } from './logic.js';
+import { allBlocks, allOf, copyRules, mapBlocks, templateOf, withoutProperty } from './logic.js';
 import { contains, linePoints } from './paint.js';
 
 /** @typedef {import('./game.js').Block} Block */
@@ -40,9 +40,11 @@ const changePlaced = (game, worldId, id, change) =>
 
 // Blocks of the whole game
 
-/** The object that a target means; null for the player, an empty target or one that is gone. @param {Thing[]} things @param {Pick<Owner, 'thing'> & { world: Pick<World, 'placed'>|null }} owner @param {string|null} target */
+/** The template of what a target means; null for the player, an empty target or one that is gone. @param {Thing[]} things @param {Pick<Owner, 'thing'> & { world: Pick<World, 'placed'>|null }} owner @param {string|null} target */
 export function thingOfTarget(things, { thing, world }, target) {
   if (target === 'self') return thing;
+  const all = templateOf(target);
+  if (all !== null) return things.find(({ id }) => id === all) ?? null;
   const placed = world?.placed.find(({ id }) => id === target);
   return (placed && things.find(({ id }) => id === placed.thingId)) ?? null;
 }
@@ -106,8 +108,9 @@ export const duplicateThing = (game, id, copyId) =>
     : game;
 
 /** @param {string} thingId @returns {Matches} */
-const targetsThing = (thingId) => (block, { world, placed }) =>
-  'target' in block && placed?.thingId !== thingId && Boolean(world?.placed.some((entry) => entry.id === block.target && entry.thingId === thingId));
+const targetsThing = (thingId) => (block, { thing, world }) =>
+  'target' in block && thing.id !== thingId &&
+  (block.target === allOf(thingId) || Boolean(world?.placed.some((entry) => entry.id === block.target && entry.thingId === thingId)));
 
 /** What goes or gets empty with a template. @param {Game} game @param {string} id */
 export const countThingUses = (game, id) => ({

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBlock } from '../../app/domain/logic.js';
+import { allOf, createBlock } from '../../app/domain/logic.js';
 import { placeOf } from '../../app/domain/movement.js';
 import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
 
@@ -16,7 +16,7 @@ const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`, trigg
  * Rows of a map: '#' blocked, '@' player, other letters an object each, described in `things`:
  * { isWalkable, properties: { name: initial }, values, rules }
  */
-function begin(rows, things = {}) {
+function begin(rows, things = {}, more = []) {
   const width = rows[0].length;
   const letters = [...rows.join('')];
   const at = (index) => ({ x: index % width, y: Math.floor(index / width) });
@@ -27,10 +27,12 @@ function begin(rows, things = {}) {
   const placed = letters.flatMap((letter, index) =>
     things[letter] ? [{ id: letter, thingId: letter, name: letter, ...at(index), values: things[letter].values ?? {}, rules: null }] : [],
   );
+  placed.push(...more);
   const world = { id: 'w', width, height: rows.length, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)), placed };
   const game = { worlds: [world], things: templates };
   let play = beginPlay(game, { world, ...at(letters.indexOf('@')) });
   return {
+    world,
     get play() { return play; },
     get at() { return [play.mover.x, play.mover.y]; },
     get text() { return play.text; },
@@ -162,6 +164,16 @@ test('a text pauses everything else', () => {
   stage.wait(2, 'right');
   assert.deepEqual([stage.thing('C').x, stage.thing('C').motion, stage.at], [x, motion, [0, 1]]);
   assert.equal(stage.press().wait(1).thing('C').x, 2);
+});
+
+test('one block changes all objects of a template, with their rules', () => {
+  const things = { K: { rules: [on('talk', set(allOf('D'), 'open', true), set(allOf('none'), 'open', true), say('Auf'))] }, D: door };
+  const stage = begin(['@KD'], things);
+  // A second one of the same template
+  const second = { ...stage.world.placed[1], id: 'E', x: 0, y: 1 };
+  const two = begin(['@KD', '...'], things, [second]).step('right').press();
+  assert.deepEqual(['D', 'E'].map((id) => [two.thing(id).values.open, two.thing(id).picture.tileId]), [[true, 'o'], [true, 'o']]);
+  assert.equal(two.text, 'Auf', 'their rules come first');
 });
 
 test('the same rule does not start twice', () => {

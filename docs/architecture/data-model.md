@@ -12,6 +12,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - A look of an `Actor` is a `Cell` too, but of a character tileset of any tile size; null: the direction is empty (0052). `playerId` names an actor and is null exactly without actors.
 - A `Placed` refers to its template (`Thing`) and lies inside its world, at most one per cell. It stores only what differs: `values`, `rules`.
 - Ids of rules and blocks are unique within an object. A target or property that is gone is null, never a dead id. The type of `Property.initial` is the type of the property.
+- Only a "Setze" block may mean all objects of a template (`allOf`, 0061).
 - Limits of logic are constants in `domain/logic.js`.
 - An animation may be longer than the rest of its tileset, after deleting tiles; `domain/animation.js` shortens it when drawing.
 - Domain functions return new objects and get ids through `newId`.
@@ -29,7 +30,7 @@ Database `hilderonny-rpg`, version 4; the origin is shared with other projects.
 The example game is added when the database is created, so a deleted one stays deleted. An upgrade replaces it if it is untouched.
 
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 4, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 5, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.

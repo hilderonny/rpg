@@ -3,7 +3,8 @@ import {
   MAX_COUNT, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
 import {
-  MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MIN_MOVE_TIME, allBlocks, countBlocks, typeOfProperty,
+  MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MIN_MOVE_TIME, allBlocks, countBlocks, templateOf,
+  typeOfProperty,
 } from './logic.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
 import { thingOfTarget } from './thing.js';
@@ -13,7 +14,7 @@ import { thingOfTarget } from './thing.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 4;
+export const VERSION = 5;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -23,6 +24,7 @@ export const MIGRATIONS = {
   1: (file) => ({ ...file, game: addWorlds(file.game) }),
   2: (file) => ({ ...file, game: addActors(file.game) }),
   3: (file) => ({ ...file, game: addThings(file.game) }),
+  4: (file) => file, // since 5 a block can mean all objects of a template; older apps must not read that
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -228,9 +230,9 @@ const pictureTiles = (tilesets) => tileIds(tilesets.filter((set) => set.usage ==
 /** @returns {import('./game.js').Thing[]} */
 function readThings(list, tilesets) {
   const tiles = pictureTiles(tilesets);
-  return readList(list, ({ id, name, picture, isWalkable, properties, rules }) => {
+  const things = readList(list, ({ id, name, picture, isWalkable, properties }) => {
     check(typeof isWalkable === 'boolean');
-    const thing = {
+    return {
       id: readId(id),
       name: readText(name),
       picture: picture === null ? null : readCell(picture, tiles),
@@ -241,8 +243,9 @@ function readThings(list, tilesets) {
       }),
       rules: [],
     };
-    return { ...thing, rules: readRules(rules, { things: [], thing, world: null, tiles }) };
   });
+  // Rules can mean any template
+  return things.map((thing, index) => ({ ...thing, rules: readRules(list[index].rules, { things, thing, world: null, tiles }) }));
 }
 
 /** Ids with a meaning of their own in blocks. */
@@ -258,7 +261,7 @@ function readValue(value, type) {
 function readPlaced(list, { width, height }, things, tiles) {
   const placed = readList(list, ({ id, thingId, name, x, y, values }) => {
     const thing = things.find((entry) => entry.id === thingId);
-    check(thing && !RESERVED.includes(id));
+    check(thing && !RESERVED.includes(id) && templateOf(id) === null);
     return {
       id: readId(id),
       thingId: thing.id,
@@ -324,7 +327,7 @@ const BLOCKS = {
     return { text };
   },
   move({ target, direction, count, duration }, context) {
-    check(target === null || target === 'player' || thingOfTarget(context.things, context, target));
+    check(target === null || target === 'player' || (templateOf(target) === null && thingOfTarget(context.things, context, target)));
     check(['up', 'right', 'down', 'left'].includes(direction));
     return { target, direction, count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME) };
   },
@@ -334,7 +337,7 @@ const BLOCKS = {
 function readChoice(block, context, word, words) {
   const { target, property, value } = block;
   const thing = thingOfTarget(context.things, context, target);
-  check(target === null || thing);
+  check(target === null || (thing && (word === 'mode' || templateOf(target) === null)));
   const type = typeOfProperty(thing, property);
   check(type !== null || (property === null && value === null));
   check(words.includes(block[word]) && (type === 'number' || block[word] === words[0]));

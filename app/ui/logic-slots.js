@@ -62,8 +62,8 @@ export const TargetSlot = {
   setup(props) {
     const logic = useLogic();
     const shown = computed(() => logic.describe(props.block.target));
-    /** Without a world to click in: only the object itself, and the player where it can be meant. */
-    const options = computed(() => [['self', 'Dieses'], ...('property' in props.block ? [] : [['player', 'Spielfigur']])]);
+    /** Without a world to click in: no single other object. */
+    const options = computed(() => [['self', 'Dieses'], ...({ set: logic.groups, move: [['player', 'Spielfigur']] }[props.block.kind] ?? [])]);
     const isAimed = computed(() => logic.aimedId === props.block.id);
     const aim = (event) => logic.wasDragged(event) || logic.aim(props.block.id);
     return { logic, shown, options, isAimed, aim };

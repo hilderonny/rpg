@@ -3,8 +3,8 @@
 import { computed, inject, nextTick, onScopeDispose, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { lookOf } from '../domain/actor.js';
 import {
-  MAX_BLOCKS, addRule, allBlocks, branchesOf, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
-  insertBlock, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger,
+  MAX_BLOCKS, addRule, allBlocks, allOf, branchesOf, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
+  insertBlock, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger, templateOf,
 } from '../domain/logic.js';
 import { thingOfTarget } from '../domain/thing.js';
 import { signOfCell } from './base.js';
@@ -57,8 +57,11 @@ export function createLogic({ game, owner, edit, aim }) {
     const thing = thingOf(target);
     if (!thing) return null;
     const placed = owner.value?.world?.placed.find(({ id }) => id === target);
-    return { name: placed?.name ?? 'Dieses', sign: signOf(thing.picture) };
+    return { name: templateOf(target) === null ? (placed?.name ?? 'Dieses') : `Alle ${thing.name}`, sign: signOf(thing.picture) };
   }
+
+  /** Targets that mean every object of a template, for a menu. */
+  const groups = computed(() => (game.value?.things ?? []).map(({ id, name }) => [allOf(id), `Alle ${name}`]));
 
   // Changes
 
@@ -261,7 +264,7 @@ export function createLogic({ game, owner, edit, aim }) {
   const pickingId = ref('');
 
   return reactive({
-    owner, rules, isFull, root, drag, thingOf, signOf, describe, aim, focus,
+    owner, rules, isFull, root, drag, thingOf, signOf, describe, groups, aim, focus,
     palette: computed(() => game.value.palette),
     tilesets: computed(() => game.value.tilesets),
     change, setTarget, setProperty, append, remove, onKey, onPress, cancel,

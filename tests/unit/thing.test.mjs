@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../../app/domain/game.js';
-import { createBlock, createRule } from '../../app/domain/logic.js';
+import { allOf, createBlock, createRule } from '../../app/domain/logic.js';
 import {
   addProperty, addThing, countCutTargets, countPlacedUses, countPropertyUses, countThingUses, createThing, dropRules, duplicateThing, editPlacedRules,
   editProperty, editRules, editThing, movePlaced, picturesWithTile, placeThings, removePlaced, removeProperty, removeThing, renamePlaced,
@@ -87,6 +87,16 @@ test('removing a template removes its placed ones', () => {
   assert.deepEqual(countThingUses(game, 'tuer'), { placed: 2, blocks: 1 });
   const after = removeThing(game, 'tuer');
   assert.deepEqual([names(after), block(after).target, block(after).property, after.things.length], ['Knopf 1', null, null, 1]);
+});
+
+test('a block that means all objects of a template follows its deletions', () => {
+  const game = editRules(start(), 'knopf', () => [{ ...createRule('a'), blocks: [set('y', allOf('tuer'), 'offen', true)] }]);
+  const own = (/** @type {any} */ now) => now.things.find((/** @type {any} */ { id }) => id === 'knopf').rules[0].blocks[0];
+  assert.equal(countThingUses(game, 'tuer').blocks, 2);
+  assert.deepEqual([own(removeThing(game, 'tuer')).target, own(removeThing(game, 'tuer')).property], [null, null]);
+  assert.equal(countPropertyUses(game, 'tuer', 'offen').blocks, 4);
+  assert.deepEqual([own(removeProperty(game, 'tuer', 'offen')).target, own(removeProperty(game, 'tuer', 'offen')).property], [allOf('tuer'), null]);
+  assert.equal(own(removePlaced(game, 'w', 'p1')).target, allOf('tuer'));
 });
 
 test('removing a property empties slots, triggers and values', () => {

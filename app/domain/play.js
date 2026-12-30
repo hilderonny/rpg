@@ -1,6 +1,6 @@
 // The running game: player, objects and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 import { showsSameTile, valueOf } from './thing.js';
-import { limitNumber, typeOfProperty } from './logic.js';
+import { limitNumber, templateOf, typeOfProperty } from './logic.js';
 import {
   PRECISION, TICK, cellsOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, withWalkingTick,
 } from './movement.js';
@@ -61,6 +61,8 @@ class Stage {
     this.game = game;
     this.world = world;
     this.isBeginning = isBeginning;
+    /** Blocks that may still run in this tick. */
+    this.budget = 0;
     this.play = { ...play, runs: [...play.runs], worlds: { ...play.worlds, [world.id]: { ...play.worlds[world.id] } } };
     this.things = this.play.worlds[world.id];
   }
@@ -114,7 +116,8 @@ class Stage {
   }
 
   /** Works off blocks until all runs wait or the budget is spent. */
-  work(budget = MAX_BLOCKS_PER_TICK) {
+  work() {
+    this.budget = MAX_BLOCKS_PER_TICK;
     const { runs } = this.play;
     /** Runs whose next block cannot start yet. */
     const busy = new Set();
@@ -122,7 +125,7 @@ class Stage {
       const at = runs.findIndex((run) => this.isActive(run) && !busy.has(keyOf(run)));
       if (at < 0) return;
       const run = runs[at];
-      if (budget-- <= 0) {
+      if (this.budget-- <= 0) {
         // Others come first in the next tick, so that an endless chain does not hold them up
         runs.push(...runs.splice(at, 1));
         return;
@@ -163,6 +166,14 @@ class Stage {
   idOf(target, run) {
     const id = target === 'self' ? run.placedId : target;
     return id !== null && Object.hasOwn(this.things, id) ? id : null;
+  }
+
+  /** All objects that a block means. @param {string|null} target @param {Run} run @returns {string[]} */
+  idsOf(target, run) {
+    const thingId = templateOf(target);
+    if (thingId !== null) return this.world.placed.filter((placed) => placed.thingId === thingId).map(({ id }) => id);
+    const id = this.idOf(target, run);
+    return id === null ? [] : [id];
   }
 
   /** A block without target or property is skipped. @param {{ target: string|null, property: string|null }} block @param {Run} run */
@@ -244,19 +255,10 @@ const WORK = {
   set: {
     atBeginning: true,
     run(stage, block, run, at) {
-      const found = stage.propertyOf(block, run);
-      if (!found) return 'done';
-      const { id, property, type, value: old } = found;
-      const state = stage.things[id];
-      if (type === 'picture') stage.things[id] = { ...state, picture: block.value };
-      else if (property === 'walkable') stage.things[id] = { ...state, isWalkable: block.value };
-      else {
-        const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
-        if (value === old) return 'done';
-        stage.things[id] = { ...state, values: { ...state.values, [property]: value } };
-        // Before the blocks that follow, so that a door is open when the text about it appears
-        stage.fire(id, (trigger) => trigger.kind === 'change' && trigger.propertyId === property, at);
-      }
+      const ids = stage.idsOf(block.target, run);
+      stage.budget -= Math.max(0, ids.length - 1); // each object counts as a block
+      // Rules that start here come one after the other in the order of the objects
+      for (const id of ids.toReversed()) setProperty(stage, { ...block, target: id }, run, at);
       return 'done';
     },
   },
@@ -286,6 +288,23 @@ const WORK = {
     },
   },
 };
+
+/** For one object. @param {Stage} stage @param {any} block @param {Run} run @param {number} at place for rules that start @returns {void} */
+function setProperty(stage, block, run, at) {
+  const found = stage.propertyOf(block, run);
+  if (!found) return;
+  const { id, property, type, value: old } = found;
+  const state = stage.things[id];
+  if (type === 'picture') stage.things[id] = { ...state, picture: block.value };
+  else if (property === 'walkable') stage.things[id] = { ...state, isWalkable: block.value };
+  else {
+    const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
+    if (value === old) return;
+    stage.things[id] = { ...state, values: { ...state.values, [property]: value } };
+    // Before the blocks that follow, so that a door is open when the text about it appears
+    stage.fire(id, (trigger) => trigger.kind === 'change' && trigger.propertyId === property, at);
+  }
+}
 
 /** @param {any} value @param {import('./game.js').IfBlock} block */
 function compares(value, block) {

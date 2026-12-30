@@ -27,7 +27,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 
 - **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
 - Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert), **Falls**, **Setze**, **Zeige Text** und **Bewege**. Zurückziehen löscht einen Block.
-- Unter **Welten**, **Objekte** kommen sie in die Welt. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür.
+- Unter **Welten**, **Objekte** kommen sie in die Welt. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür. „Alle …“ ändert mit einem Block sämtliche Objekte einer Vorlage, etwa um Wasser fließen zu lassen.
 
 ## Figuren anlegen
 

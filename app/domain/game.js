@@ -15,7 +15,7 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ kind: 'talk'|'enter'|'leave' } | { kind: 'change', propertyId: string|null }} Trigger */
 /** @typedef {{ id: string, trigger: Trigger, blocks: Block[] }} Rule */
 /**
- * target: 'self', 'player', id of a placed object of the same world, null = not chosen yet. property: 'picture', 'walkable', id of a
+ * target: 'self', 'player', id of a placed object of the same world, only for 'set' also allOf(template) in logic.js, null = not chosen yet. property: 'picture', 'walkable', id of a
  * property, null = not chosen yet. value: Cell|null for a picture, null without a property, else boolean or number.
  * @typedef {{ id: string, kind: 'if', target: string|null, property: string|null, compare: 'is'|'atLeast'|'atMost', value: any, then: Block[], else: Block[] }} IfBlock
  */

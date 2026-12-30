@@ -31,6 +31,14 @@ export const createBlock = (kind, id) => /** @type {Block} */ ({ id, kind, ...FR
 /** @param {string} id @returns {Rule} */
 export const createRule = (id) => ({ id, trigger: { kind: 'talk' }, blocks: [] });
 
+// Targets
+
+const ALL = 'all:';
+/** The target "every placed object of a template" in the world of the rule. @param {string} thingId */
+export const allOf = (thingId) => ALL + thingId;
+/** Id of the template, null for other targets. @param {string|null} target */
+export const templateOf = (target) => (target?.startsWith(ALL) ? target.slice(ALL.length) : null);
+
 // Walking through
 
 /** Names of the lists inside a block. @param {Block} block @returns {('then'|'else')[]} */

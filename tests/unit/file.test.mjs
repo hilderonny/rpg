@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
-import { createBlock } from '../../app/domain/logic.js';
+import { allOf, createBlock } from '../../app/domain/logic.js';
 import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
@@ -65,6 +65,19 @@ test('incomplete blocks and overridden values survive', () => {
     { id: 'r', trigger: { kind: 'change', propertyId: null }, blocks: [createBlock('if', 'a'), { ...createBlock('set', 'b'), target: null }, createBlock('say', 'c')] },
   ];
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+});
+
+test('only "Setze" can mean all objects of a template', () => {
+  const { game } = content();
+  const [thing] = game.things;
+  const rule = (/** @type {'set'|'if'|'move'} */ kind, /** @type {string} */ target) => ({ id: 'r', trigger: { kind: /** @type {const} */ ('talk') }, blocks: [{ ...createBlock(kind, 'a'), target }] });
+  game.worlds[0].placed[1].rules = [/** @type {any} */ (rule('set', allOf(thing.id)))];
+  game.things.at(-1).rules = [/** @type {any} */ (rule('set', allOf(thing.id)))];
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+  for (const broken of [rule('if', allOf(thing.id)), rule('move', allOf(thing.id)), rule('set', allOf('gone'))]) {
+    game.worlds[0].placed[1].rules = [/** @type {any} */ (broken)];
+    fails(encodeGame({ game, saves: [] }), MESSAGES.damaged);
+  }
 });
 
 test('a file of version 2 opens without characters, its worlds stay', () => {

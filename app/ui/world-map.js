@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from '..
 import { contains } from '../domain/paint.js';
 import { drawThings } from './game-scene.js';
 import { RpgButton } from './base.js';
+import { SlotMenu } from './logic-slots.js';
 import { ICON_SIZE, drawIcon } from './icons.js';
 import { makeCanvas } from './pictures.js';
 import { drawBlocked, drawWorld, placeCells } from './world-canvas.js';
@@ -27,7 +28,7 @@ const checks = makeCanvas(16, 16, (context) => {
 const flag = makeCanvas(ICON_SIZE, ICON_SIZE, (context) => drawIcon(context, 'flag'));
 
 export const WorldMap = {
-  components: { RpgButton },
+  components: { RpgButton, SlotMenu },
   props: { active: Boolean },
   setup(props) {
     const editor = useWorldEditor();
@@ -353,6 +354,7 @@ export const WorldMap = {
         <span>Klicke auf das Objekt, um das es geht. &nbsp; Esc: abbrechen</span>
         <RpgButton @click="editor.aimAt('self')">Dieses</RpgButton>
         <RpgButton v-if="!('property' in editor.aimed)" @click="editor.aimAt('player')">Spielfigur</RpgButton>
+        <SlotMenu v-if="editor.aimed.kind === 'set'" label="Alle Objekte einer Vorlage" empty="Alle …" :options="editor.logic.groups" @choose="editor.aimAt"/>
       </div>
     </div>`,
 };
