@@ -398,6 +398,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .picture-sets { align-items: flex-start; }
 .picture-sets > span { margin-top: 12px; }
 .picture-tiles { gap: 14px; max-height: 45vh; margin: 14px 0 0 -8px; }
+.picture-animation { margin-top: 18px; }
 .picture-tiles .nothing { width: 64px; height: 64px; }
 @media (max-width: 1240px) {
   .world-editor.with-logic { grid-template-columns: 200px minmax(0, 1fr) 440px; }

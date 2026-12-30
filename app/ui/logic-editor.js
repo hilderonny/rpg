@@ -1,7 +1,7 @@
 // The logic of an object and the supply of blocks. State: logic-state.js
 import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_BLOCKS } from '../domain/logic.js';
-import { showsSameTile } from '../domain/thing.js';
+import { isSamePicture, showsSameTile } from '../domain/thing.js';
 import { KINDS, LogicBlock, RuleBlock } from './logic-block.js';
 import { newItem, useLogic } from './logic-state.js';
 import { PictureDialog } from './picture-dialog.js';
@@ -16,16 +16,17 @@ export const LogicEditor = {
       if (now) logic.root = now;
     };
     onBeforeUnmount(() => logic.cancel());
-    /** The picture of the object itself keeps its animation. */
+    /** Picture of the object that the block means. */
+    const own = computed(() => (logic.picking && logic.thingOf(logic.picking.target)?.picture) ?? null);
     function choosePicture(cell) {
       const block = logic.picking;
       logic.pick('');
       if (!block) return;
-      const own = logic.thingOf(block.target)?.picture ?? null;
-      if (!showsSameTile(cell, block.value)) logic.change(block.id, { value: showsSameTile(cell, own) ? own : cell });
+      // "Falls" compares only the tile
+      if (block.kind === 'set' ? !isSamePicture(cell, block.value) : !showsSameTile(cell, block.value)) logic.change(block.id, { value: cell });
     }
     const gap = computed(() => (logic.drag?.rule || !logic.rules.length ? (logic.drag?.gap ?? -1) : -1));
-    return { logic, element, setRoot, choosePicture, gap };
+    return { logic, element, setRoot, choosePicture, gap, own };
   },
   template: `
     <div :ref="setRoot" class="logic">
@@ -44,6 +45,7 @@ export const LogicEditor = {
       </div>
     </Teleport>
     <PictureDialog v-if="logic.picking" :tilesets="logic.tilesets" :palette="logic.palette" :cell="logic.picking.value"
+      :animated="logic.picking.kind === 'set'" :own="own"
       @close="logic.pick('')" @done="choosePicture"/>`,
 };
 

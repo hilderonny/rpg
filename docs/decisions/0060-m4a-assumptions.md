@@ -13,7 +13,7 @@ Editing:
 - Removing a placed object asks only if it has its own logic or other objects mean it. Deleting a property asks only if blocks use it or placed objects have their own value.
 - A property is renamed by clicking its name.
 - If the target of a block is deleted, its property and value become empty too.
-- A picture chosen in a block has no animation of its own; the object's own picture keeps it.
+- "Setze" chooses the animation together with the picture (the owner's wish, 2026-12-30); the tile of the object's own picture brings its animation along. "Falls" compares only the tile.
 - The world editor shows objects as they are at the beginning.
 - "Wenn" counts for the limit of blocks per object.
 

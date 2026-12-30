@@ -122,6 +122,7 @@ export const ValueSlot = {
   template: `
     <button v-if="type === 'picture'" type="button" class="slot menu-slot" title="Bild wählen" @click="pick">
       <TilePicture v-if="sign" v-bind="sign" :palette="logic.palette"/><template v-else>Leer</template>
+      <template v-if="block.kind === 'set' && block.value?.count > 1">{{ block.value.count }} Tiles</template>
     </button>
     <SlotMenu v-else-if="type === 'boolean'" label="Wert" :options="YES_NO" :value="block.value" @choose="set"/>
     <SlotNumber v-else-if="type === 'number'" label="Wert" :value="block.value" :min="-MAX_NUMBER" :max="MAX_NUMBER" @choose="set"/>

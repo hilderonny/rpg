@@ -305,6 +305,9 @@ export function shiftPlaced({ placed }, byX, byY, size) {
 /** @param {Cell|null} a @param {Cell|null} b */
 export const showsSameTile = (a, b) => a === b || Boolean(a && b && a.tileId === b.tileId && a.tilesetId === b.tilesetId);
 
+/** Also with the same animation. @param {Cell|null} a @param {Cell|null} b */
+export const isSamePicture = (a, b) => showsSameTile(a, b) && a?.count === b?.count && a?.duration === b?.duration;
+
 /** @param {(cell: Cell) => boolean} matches @returns {Matches} */
 const hasPicture = (matches) => (block) => 'property' in block && block.property === 'picture' && block.value !== null && matches(block.value);
 
