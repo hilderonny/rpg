@@ -9,13 +9,13 @@ import {
 /** Of a player who is being moved, while a chest moves too. @returns {import('../../app/domain/game.js').Save} */
 const save = (game) => {
   const motion = { direction: /** @type {const} */ ('right'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
-  const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn' };
+  const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn', follows: false };
   return {
     id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held' }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
     worlds: { quellental: { 'truhe-1': { x: 14, y: 11, motion, picture: null, isWalkable: true, values: { geoeffnet: true } } } },
     runs: [
       { ...run, waitsFor: 'motion', mover: 'truhe-1', rest: [] },
-      { ...run, ruleId: 'other', waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }] },
+      { ...run, ruleId: 'other', follows: true, waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }, { ...createBlock('goto', 'c'), worldId: 'haus', x: 4, y: 6 }] },
     ],
   };
 };
@@ -40,9 +40,10 @@ test('the largest world survives, with many different cells', () => {
   const cells = Array.from({ length: size }, (_, at) =>
     at % 7 ? { ...example.layers[0].cells[0], duration: 50 + (at % 4900) } : null,
   );
+  game.things.forEach((thing) => (thing.rules = []));
   game.worlds = [
     {
-      ...example, width: 200, height: 200, blocked: new Uint8Array(size).fill(1),
+      ...example, width: 200, height: 200, placed: [], blocked: new Uint8Array(size).fill(1),
       layers: example.layers.map((layer) => ({ ...layer, cells })),
     },
   ];
@@ -75,7 +76,7 @@ test('incomplete blocks and overridden values survive', () => {
   const [world] = game.worlds;
   world.placed[0].values = { offen: true };
   world.placed[1].rules = [
-    { id: 'r', trigger: { kind: 'change', propertyId: null }, blocks: [createBlock('if', 'a'), { ...createBlock('set', 'b'), target: null }, createBlock('say', 'c')] },
+    { id: 'r', trigger: { kind: 'change', propertyId: null }, blocks: [createBlock('if', 'a'), { ...createBlock('set', 'b'), target: null }, createBlock('say', 'c'), createBlock('goto', 'd')] },
   ];
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
 });
@@ -100,11 +101,30 @@ test('saves of older versions had no content and are dropped', () => {
   assert.deepEqual(decodeGame(JSON.stringify(old)), { game: createExample(), saves: [] });
 });
 
+test('rules at work in a file of version 6 stay in their world', () => {
+  const original = content();
+  const file = JSON.parse(encodeGame(original));
+  file.saves[0].runs.forEach((run) => delete run.follows);
+  const runs = original.saves[0].runs.map((run) => ({ ...run, follows: false }));
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 6 })), { ...original, saves: [{ ...original.saves[0], runs }] });
+});
+
+test('goals count from the origin of their world', () => {
+  const { game } = content();
+  const [valley, house] = game.worlds;
+  house.origin = { x: 3, y: 0 };
+  const goal = /** @type {any} */ (valley.placed[0].rules?.[0].blocks[0]);
+  goal.x = -3;
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+  goal.x = 7;
+  fails(encodeGame({ game, saves: [] }), MESSAGES.damaged);
+});
+
 test('a save may mean things that no longer exist', () => {
   const { game, saves: [known] } = content();
   const gone = {
     ...known, worldId: 'gone', party: [{ actorId: 'gone' }], worlds: { gone: { gone: { picture: { tilesetId: 'gone', tileId: 'gone', count: 1, duration: 250 }, values: { gone: 3 } } } },
-    runs: [{ ...known.runs[0], worldId: 'gone', placedId: 'gone', rest: [{ ...createBlock('set', 'a'), target: 'gone', property: 'gone', value: true }, { ...createBlock('move', 'b'), target: 'gone' }] }],
+    runs: [{ ...known.runs[0], worldId: 'gone', placedId: 'gone', rest: [{ ...createBlock('set', 'a'), target: 'gone', property: 'gone', value: true }, { ...createBlock('move', 'b'), target: 'gone' }, { ...createBlock('goto', 'c'), worldId: 'gone', x: -7, y: 3 }] }],
   };
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [/** @type {any} */ (gone)] })).saves, [gone]);
 });
@@ -135,6 +155,9 @@ test('there is a migration for every older version', () => {
   assert.deepEqual(Object.keys(MIGRATIONS).map(Number), Array.from({ length: VERSION - 1 }, (_, i) => i + 1));
 });
 
+/** The way into the house. */
+const goalOf = (file) => file.game.worlds[0].placed[0].rules[0].blocks[0];
+
 const breakages = {
   'version missing': (file) => delete file.version,
   'game missing': (file) => delete file.game,
@@ -159,7 +182,10 @@ const breakages = {
   'the same rule at work twice': (file) => (file.saves[0].runs[1].ruleId = 'wenn'),
   'run that waits for something else': (file) => (file.saves[0].runs[0].waitsFor = 'text'),
   'run without anything to do': (file) => (file.saves[0].runs[1].rest = []),
-  'unknown block in a run': (file) => (file.saves[0].runs[1].rest[0].kind = 'goto'),
+  'unknown block in a run': (file) => (file.saves[0].runs[1].rest[0].kind = 'fight'),
+  'run that says not whether it follows': (file) => delete file.saves[0].runs[0].follows,
+  'goal of a run out of reach': (file) => (file.saves[0].runs[1].rest[2].x = 1e7),
+  'goal of a run without a world': (file) => (file.saves[0].runs[1].rest[2].worldId = null),
   'text of a run too long': (file) => (file.saves[0].runs[1].rest[0].text = 'x'.repeat(201)),
   'game id missing': (file) => delete file.game.id,
   'game id unfit for an address': (file) => (file.game.id = file.saves[0].gameId = '\ud800'),
@@ -222,7 +248,7 @@ const breakages = {
   'duplicate rule': (file) => file.game.things[2].rules.push(file.game.things[2].rules[0]),
   'unknown trigger': (file) => (file.game.things[2].rules[0].trigger.kind = 'fight'),
   'trigger with unknown property': (file) => (file.game.things[0].rules[0].trigger.propertyId = 'other'),
-  'unknown block': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'goto'),
+  'unknown block': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'fight'),
   'block named like a method': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'constructor'),
   'duplicate block in another branch': (file) => file.game.things[0].rules[0].blocks[0].else.push(file.game.things[0].rules[0].blocks[0].then[0]),
   'template that means a placed object': (file) => (file.game.things[5].rules[0].blocks[0].target = 'tuer-1'),
@@ -255,6 +281,11 @@ const breakages = {
   'value of an unknown property': (file) => (file.game.worlds[0].placed[0].values.other = true),
   'overridden value of another type': (file) => (file.game.worlds[0].placed[0].values.offen = 1),
   'unknown placed target': (file) => (file.game.worlds[0].placed[2].rules[0].blocks[0].target = 'other'),
+  'goal in unknown world': (file) => (goalOf(file).worldId = 'other'),
+  'goal outside': (file) => (goalOf(file).x = 10),
+  'goal between cells': (file) => (goalOf(file).x = 1.5),
+  'place without a world': (file) => (goalOf(file).worldId = null),
+  'arrival that looks nowhere': (file) => (goalOf(file).direction = 'north'),
   'start in unknown world': (file) => (file.game.start.worldId = 'other'),
 };
 for (const [name, damage] of Object.entries(breakages)) {

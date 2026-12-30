@@ -1,11 +1,11 @@
 // The running game over the whole window: test run and playing. Mechanisms: docs/architecture/game-view.md
-import { onBeforeUnmount, onMounted, ref } from '../vendor/vue.esm-browser.prod.js';
+import { onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
 import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
-import { advancePlay, beginPlay, interact } from '../domain/play.js';
+import { advancePlay, beginPlay, darknessOf, interact } from '../domain/play.js';
 import { RpgButton } from './base.js';
-import { drawScene } from './game-scene.js';
+import { darken, drawScene } from './game-scene.js';
 import { drawBlocked } from './world-canvas.js';
 
 /** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
@@ -41,10 +41,13 @@ export const GameView = {
 
     /** @type {import('../domain/play.js').Play} */
     let play = props.resumed ?? beginPlay(game, start);
-    const world = game.worlds.find(({ id }) => id === play.worldId);
+    const worldOf = ({ worldId }) => game.worlds.find(({ id }) => id === worldId);
+    /** Of the player; a portal changes it. Shallow as everything of the game. */
+    const shownWorld = shallowRef(worldOf(play));
     /** Of the text box; empty: there is none. */
     const text = ref(play.text ?? '');
     function set(next) {
+      if (next.worldId !== play.worldId) shownWorld.value = worldOf(next);
       play = next;
       text.value = play.text ?? '';
       emit('progress', play);
@@ -153,6 +156,7 @@ export const GameView = {
       const room = { width: Math.round(clientWidth * ratio), height: Math.round(clientHeight * ratio) };
       if (canvas.value.width !== room.width || canvas.value.height !== room.height) Object.assign(canvas.value, room);
 
+      const world = shownWorld.value;
       const { cellWidth, cellHeight } = world;
       const zoom = Math.max(1, Math.round(playZoom({ width: clientWidth, height: clientHeight }, cellHeight) * ratio));
       // On whole canvas pixels, so that figure and ground do not tremble against each other
@@ -178,6 +182,7 @@ export const GameView = {
         for (const thing of states) if (!thing.isWalkable) for (const cell of cellsOf(thing)) blocked[cell.y * world.width + cell.x] = 1;
         drawBlocked(context, { world: { ...world, blocked }, view, scale: zoom });
       }
+      darken(context, darknessOf(play));
     }
 
     onMounted(() => {
@@ -197,7 +202,7 @@ export const GameView = {
     });
 
     return {
-      canvas, head, world, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
+      canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
       text, speak,
       restart: () => set(beginPlay(game, start)),
     };

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 import { allOf, createBlock } from '../../app/domain/logic.js';
-import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { PASSAGE_TICKS, advancePlay, beginPlay, interact } from '../../app/domain/play.js';
 import { isSameProgress, latestSave, resumePlay, toSave } from '../../app/domain/save.js';
 import { startOf } from '../../app/domain/start.js';
-import { resizeWorld } from '../../app/domain/world.js';
+import { removeWorld, resizeWorld } from '../../app/domain/world.js';
 import { emptyPictures } from '../../app/domain/thing.js';
 
 /** @typedef {import('../../app/domain/game.js').Game} Game */
@@ -14,6 +14,7 @@ import { emptyPictures } from '../../app/domain/thing.js';
 const FIELDS = { id: 's1', savedAt: 1_800_000_000_000 };
 const say = (text) => ({ id: `say-${text}`, kind: /** @type {const} */ ('say'), text });
 const move = (target, direction, count, duration) => ({ id: `move-${direction}`, kind: /** @type {const} */ ('move'), target, direction, count, duration });
+const goto = (worldId, x, y) => ({ ...createBlock('goto', `goto-${worldId}`), worldId, x, y, direction: /** @type {const} */ ('up') });
 const set = (target, property, value) => ({ ...createBlock('set', `set-${property}`), target, property, value });
 
 /** The example game; the button in front of the player, who starts below it, gets these blocks. @returns {Game} */
@@ -179,7 +180,7 @@ test('the player stays in an object that has closed around it', () => {
   const [world] = game.worlds;
   Object.assign(world.placed.find(({ id }) => id === 'tuer-1'), { x: 10, y: 8, rules: [{ id: 'zu', trigger: { kind: 'enter' }, blocks: [set('self', 'walkable', false)] }] });
   const opened = began(game);
-  opened.worlds = { quellental: { ...things(opened), 'tuer-1': { ...things(opened)['tuer-1'], isWalkable: true } } };
+  opened.worlds = { ...opened.worlds, quellental: { ...things(opened), 'tuer-1': { ...things(opened)['tuer-1'], isWalkable: true } } };
   const play = wait(game, wait(game, opened, 0.1, 'right'), 0.4);
   assert.deepEqual([play.mover.x, things(play)['tuer-1'].isWalkable], [10, false]);
   assert.deepEqual(essence(reopened(game, play).play), essence(play));
@@ -230,4 +231,74 @@ test('the latest save counts, and the time alone is no progress', () => {
   assert.equal(latestSave([]), undefined);
   assert.equal(isSameProgress(first, second), true);
   assert.equal(isSameProgress(first, toSave(game, pressed(game), FIELDS)), false);
+});
+
+test('a save during a passage has arrived, whenever it is made', () => {
+  const game = gameWith(goto('haus', 4, 6), say('da'));
+  let play = pressed(game);
+  assert.equal(play.passage?.ticks, 0);
+  const end = wait(game, play, 1);
+  assert.deepEqual([end.worldId, end.text], ['haus', 'da']);
+  for (let tick = 0; tick < PASSAGE_TICKS; tick++) {
+    const later = reopened(game, play);
+    assert.deepEqual(essence(later.play), essence(end), `tick ${tick}`);
+    play = wait(game, play, 1 / 60);
+  }
+});
+
+test('rules that came along survive with their text and movement', () => {
+  const game = gameWith(goto('haus', 2, 6), move('player', 'right', 3, 1500), set('tuer-1', 'offen', true), say('eins'), say('zwei'));
+  const play = wait(game, pressed(game), 1);
+  assert.ok(play.mover.motion);
+  const later = reopened(game, play);
+  assert.deepEqual(essence(later.play), essence(play));
+  const end = wait(later.game, later.play, 2);
+  assert.deepEqual([end.text, end.worldId, end.mover.x, things(end)['tuer-1'].isWalkable], ['eins', 'haus', 5, true]);
+  const again = reopened(game, end);
+  assert.deepEqual(essence(again.play), essence(end));
+  assert.equal(interact(again.game, again.play).text, 'zwei');
+});
+
+test('a movement in the world that was left waits there, also after closing the app', () => {
+  const game = gameWith(move('truhe-1', 'right', 3, 3000), say('fertig'));
+  const play = wait(game, pressed(game), 1);
+  const away = { ...play, worldId: 'haus', mover: { ...play.mover, x: 4, y: 6 } };
+  const later = reopened(game, away);
+  assert.deepEqual(essence(later.play), essence(away));
+  assert.deepEqual(things(wait(later.game, later.play, 5)), things(away));
+});
+
+test('the game goes on when a world of the save is gone or smaller', () => {
+  const game = gameWith(goto('haus', 4, 6), move('player', 'up', 2, 4000), goto('quellental', 5, 6), goto('haus', 4, 6), say('Ende'));
+  const play = wait(game, pressed(game), 1);
+  const save = toSave(game, play, FIELDS);
+  const gone = removeWorld(game, 'haus');
+  const home = resumePlay(gone, save);
+  assert.deepEqual([home.worldId, home.mover.x, home.mover.y, home.mover.motion], ['quellental', 9, 8, null]);
+  assert.deepEqual(home.runs[0].rest.map((block) => /** @type {any} */ (block).worldId), ['quellental', null, undefined]);
+  const end = wait(gone, home, 1);
+  assert.deepEqual([end.text, end.mover.x, end.mover.y], ['Ende', 5, 6]);
+  const small = resizeWorld(game, 'haus', { left: 0, top: 0, right: 0, bottom: -3 });
+  assert.equal(wait(small, resumePlay(small, save), 1).text, 'Ende');
+});
+
+test('the player stays on a goal that is taken or blocked', () => {
+  const game = gameWith(goto('quellental', 14, 11));
+  const onChest = wait(game, pressed(game), 1);
+  assert.deepEqual([onChest.mover.x, onChest.mover.y], [14, 11]);
+  assert.deepEqual(essence(reopened(game, onChest).play), essence(onChest));
+  const walled = gameWith(goto('haus', 0, 0));
+  const inWall = wait(walled, pressed(walled), 1);
+  assert.deepEqual([inWall.worldId, inWall.mover.x], ['haus', 0]);
+  assert.deepEqual(essence(reopened(walled, inWall).play), essence(inWall));
+});
+
+test('the player stays where it arrived while an object moves onto the cell', () => {
+  const game = gameWith(set('truhe-1', 'geoeffnet', true), move('truhe-1', 'right', 2, 4000));
+  const chest = game.worlds[0].placed.find(({ id }) => id === 'truhe-1');
+  const lever = game.worlds[0].placed.find(({ id }) => id === 'schild-1');
+  Object.assign(lever, { x: 10, y: 8, rules: [{ id: 'los', trigger: { kind: 'talk' }, blocks: [goto('quellental', chest.x + 1, chest.y)] }] });
+  const play = wait(game, interact(game, wait(game, pressed(game), 0.1, 'right')), 1);
+  assert.deepEqual([play.mover.x, things(play)['truhe-1'].x, things(play)['truhe-1'].motion !== null], [15, 14, true]);
+  assert.deepEqual(essence(reopened(game, play).play), essence(play));
 });

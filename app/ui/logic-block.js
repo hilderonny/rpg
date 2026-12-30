@@ -2,7 +2,7 @@
 import { computed } from '../vendor/vue.esm-browser.prod.js';
 import { branchesOf } from '../domain/logic.js';
 import {
-  CompareSlot, CountSlot, DirectionSlot, DurationSlot, ModeSlot, PropertySlot, SlotMenu, TargetSlot, TextSlot, ValueSlot,
+  CompareSlot, CountSlot, DirectionSlot, DurationSlot, GoalSlot, ModeSlot, PropertySlot, SlotMenu, TargetSlot, TextSlot, ValueSlot,
 } from './logic-slots.js';
 import { useLogic } from './logic-state.js';
 
@@ -12,6 +12,7 @@ export const KINDS = {
   set: { label: 'Setze … auf …', lines: [['Setze', TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
   say: { label: 'Zeige Text', lines: [['Zeige', TextSlot]] },
   move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot]] },
+  goto: { label: 'Öffne Welt …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
 };
 /** Words above the second and further branches. */
 const BETWEEN = { else: 'sonst' };

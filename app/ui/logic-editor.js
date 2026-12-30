@@ -2,13 +2,14 @@
 import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_BLOCKS } from '../domain/logic.js';
 import { isSamePicture, showsSameTile } from '../domain/thing.js';
+import { GoalDialog } from './goal-dialog.js';
 import { KINDS, LogicBlock, RuleBlock } from './logic-block.js';
 import { newItem, useLogic } from './logic-state.js';
 import { PictureDialog } from './picture-dialog.js';
 
 /** All rules of the object. */
 export const LogicEditor = {
-  components: { LogicBlock, PictureDialog, RuleBlock },
+  components: { GoalDialog, LogicBlock, PictureDialog, RuleBlock },
   setup() {
     const logic = useLogic();
     const element = ref(null);
@@ -25,8 +26,13 @@ export const LogicEditor = {
       // "Falls" compares only the tile
       if (block.kind === 'set' ? !isSamePicture(cell, block.value) : !showsSameTile(cell, block.value)) logic.change(block.id, { value: cell });
     }
+    function setGoal(place) {
+      const block = logic.choosingGoal;
+      logic.chooseGoal('');
+      if (block) logic.change(block.id, place);
+    }
     const gap = computed(() => (logic.drag?.rule || !logic.rules.length ? (logic.drag?.gap ?? -1) : -1));
-    return { logic, element, setRoot, choosePicture, gap, own };
+    return { logic, element, setRoot, choosePicture, setGoal, gap, own };
   },
   template: `
     <div :ref="setRoot" class="logic">
@@ -46,7 +52,9 @@ export const LogicEditor = {
     </Teleport>
     <PictureDialog v-if="logic.picking" :tilesets="logic.tilesets" :palette="logic.palette" :cell="logic.picking.value"
       :animated="logic.picking.kind === 'set'" :own="own"
-      @close="logic.pick('')" @done="choosePicture"/>`,
+      @close="logic.pick('')" @done="choosePicture"/>
+    <GoalDialog v-if="logic.choosingGoal" :game="logic.game" :goal="logic.choosingGoal" :open-world-id="logic.openWorldId()"
+      @close="logic.chooseGoal('')" @done="setGoal"/>`,
 };
 
 const SUPPLY = [['when', 'Wenn …'], ...Object.entries(KINDS).map(([kind, { label }]) => [kind, label])];

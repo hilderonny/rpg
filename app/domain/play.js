@@ -1,6 +1,6 @@
 // The running game: player, objects and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 import { showsSameTile, valueOf } from './thing.js';
-import { limitNumber, templateOf, typeOfProperty } from './logic.js';
+import { allBlocks, cellOfGoal, createRule, limitNumber, templateOf, typeOfProperty } from './logic.js';
 import {
   PRECISION, TICK, cellsOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, withWalkingTick,
 } from './movement.js';
@@ -20,17 +20,21 @@ import { contains } from './paint.js';
 /** values: all own properties. @typedef {{ x: number, y: number, picture: Cell|null, isWalkable: boolean, values: Record<string, boolean|number>, motion: Motion|null }} ThingState */
 /**
  * A rule at work. rest: blocks still to do. waitsFor: a text to be closed, or the movement that it started; mover: who moves then,
- * 'player' or the id of a placed object.
- * @typedef {{ worldId: string, placedId: string, ruleId: string, waitsFor: 'text'|'motion'|null, mover: string|null, rest: Block[] }} Run
+ * 'player' or the id of a placed object. follows: it has opened a world and goes on where the player is; its blocks still mean the
+ * objects of its own world.
+ * @typedef {{ worldId: string, placedId: string, ruleId: string, follows: boolean, waitsFor: 'text'|'motion'|null, mover: string|null, rest: Block[] }} Run
  */
+/** The player on the way to a cell of a world. ticks: how many have passed. @typedef {{ worldId: string, x: number, y: number, facing: Direction, ticks: number }} Passage */
 /**
- * worlds: objects by world and placed id. rest: seconds that do not fill a tick yet.
- * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], text: string|null, rest: number }} Play
+ * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
+ * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], text: string|null, passage: Passage|null, rest: number }} Play
  */
-/** @typedef {'done'|'busy'} Outcome  busy: the block has to be tried again later */
+/** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
 /** Blocks per tick, so that endless chains never freeze the app. */
 export const MAX_BLOCKS_PER_TICK = 1000;
+/** Length of a passage; at half of it the picture is dark and the player changes the place. */
+export const PASSAGE_TICKS = 24;
 
 // Finding things quickly: lists of a game are never modified
 
@@ -52,29 +56,52 @@ const stateOf = (thing, placed) => ({
   values: Object.fromEntries(thing.properties.map((property) => [property.id, valueOf(placed, property)])), motion: null,
 });
 
+/** The run belongs to the world of the player or has come along; all others stand still. @param {Pick<Play, 'worldId'>} play @param {Run} run */
+export const isHere = ({ worldId }, run) => run.follows || run.worldId === worldId;
+
 /**
- * One world while time passes. It changes its own copies; the states inside are replaced, never modified.
+ * The game while time passes. It changes its own copies; the states inside are replaced, never modified. `world` is that of the
+ * player; what a block means is looked up in the world of its run.
  */
 class Stage {
-  /** @param {Pick<Game, 'things'>} game @param {World} world @param {Play} play @param {boolean} [isBeginning] only blocks for the beginning count */
-  constructor(game, world, play, isBeginning = false) {
+  /** @param {Pick<Game, 'things'|'worlds'>} game @param {Play} play @param {boolean} [isBeginning] only blocks for the beginning count */
+  constructor(game, play, isBeginning = false) {
     this.game = game;
-    this.world = world;
     this.isBeginning = isBeginning;
     /** Blocks that may still run in this tick. */
     this.budget = 0;
-    this.play = { ...play, runs: [...play.runs], worlds: { ...play.worlds, [world.id]: { ...play.worlds[world.id] } } };
-    this.things = this.play.worlds[world.id];
+    this.play = { ...play, runs: [...play.runs], worlds: { ...play.worlds } };
+    /** Worlds whose objects are copies already. @type {Set<string>} */
+    this.copied = new Set();
+  }
+
+  get world() {
+    return this.worldOf(this.play.worldId);
+  }
+
+  /** @param {string} worldId */
+  worldOf(worldId) {
+    return /** @type {World} */ (find(this.game.worlds, worldId));
+  }
+
+  /** @param {string} worldId @param {string} id @param {ThingState} state */
+  putThing(worldId, id, state) {
+    const { worlds } = this.play;
+    if (!this.copied.has(worldId)) worlds[worldId] = { ...worlds[worldId] };
+    this.copied.add(worldId);
+    worlds[worldId][id] = state;
   }
 
   // Cells
 
   /** @param {Point} cell @param {string} [ownId] the object that wants to go there @returns {boolean} */
   isFree(cell, ownId) {
-    if (!contains(this.world, cell) || this.world.blocked[cell.y * this.world.width + cell.x]) return false;
+    const { world } = this;
+    if (!contains(world, cell) || world.blocked[cell.y * world.width + cell.x]) return false;
+    const things = this.play.worlds[world.id];
     const isThere = (/** @type {Point} */ { x, y }) => x === cell.x && y === cell.y;
-    for (const id in this.things) {
-      const thing = this.things[id];
+    for (const id in things) {
+      const thing = things[id];
       if (!thing.isWalkable && id !== ownId && cellsOf(thing).some(isThere)) return false;
     }
     return ownId === undefined || !cellsOf(this.play.mover).some(isThere);
@@ -82,37 +109,34 @@ class Stage {
 
   /** @param {Point} cell */
   idsAt({ x, y }) {
-    return Object.keys(this.things).filter((id) => cellsOf(this.things[id]).some((cell) => cell.x === x && cell.y === y));
+    const things = this.play.worlds[this.play.worldId];
+    return Object.keys(things).filter((id) => cellsOf(things[id]).some((cell) => cell.x === x && cell.y === y));
   }
 
   // Rules
 
-  /** @param {string} placedId @returns {Rule[]} */
-  rulesOf(placedId) {
-    return find(this.world.placed, placedId)?.rules ?? thingOf(this.game, this.world, placedId)?.rules ?? [];
+  /** @param {string} worldId @param {string} placedId @returns {Rule[]} */
+  rulesOf(worldId, placedId) {
+    const world = this.worldOf(worldId);
+    return find(world.placed, placedId)?.rules ?? thingOf(this.game, world, placedId)?.rules ?? [];
   }
 
   /**
    * Starts the matching rules of an object that are not running yet.
-   * @param {string} placedId
+   * @param {Pick<Run, 'worldId'|'placedId'|'follows'>} owner follows: started by a rule that does
    * @param {(trigger: import('./game.js').Trigger) => boolean} matches
    * @param {number} [index] in the list of runs, the end by default
    */
-  fire(placedId, matches, index = this.play.runs.length) {
+  fire({ worldId, placedId, follows }, matches, index = this.play.runs.length) {
     const { runs } = this.play;
-    const rules = this.rulesOf(placedId).filter(
+    const rules = this.rulesOf(worldId, placedId).filter(
       (rule) =>
         rule.blocks.length > 0 && matches(rule.trigger) &&
-        !runs.some((run) => run.ruleId === rule.id && run.placedId === placedId && run.worldId === this.world.id),
+        !runs.some((run) => run.ruleId === rule.id && run.placedId === placedId && run.worldId === worldId),
     );
     runs.splice(index, 0, ...rules.map((rule) => ({
-      worldId: this.world.id, placedId, ruleId: rule.id, waitsFor: null, mover: null, rest: rule.blocks,
+      worldId, placedId, ruleId: rule.id, follows, waitsFor: null, mover: null, rest: rule.blocks,
     })));
-  }
-
-  /** @param {Run} run */
-  isActive(run) {
-    return run.worldId === this.world.id && run.waitsFor === null;
   }
 
   /** Works off blocks until all runs wait or the budget is spent. */
@@ -121,8 +145,8 @@ class Stage {
     const { runs } = this.play;
     /** Runs whose next block cannot start yet. */
     const busy = new Set();
-    while (this.play.text === null) {
-      const at = runs.findIndex((run) => this.isActive(run) && !busy.has(keyOf(run)));
+    while (this.play.text === null && this.play.passage === null) {
+      const at = runs.findIndex((run) => isHere(this.play, run) && run.waitsFor === null && !busy.has(keyOf(run)));
       if (at < 0) return;
       const run = runs[at];
       if (this.budget-- <= 0) {
@@ -135,8 +159,9 @@ class Stage {
       runs[at] = next;
       const work = WORK[block.kind];
       if (!this.isBeginning || work.atBeginning) {
-        if (work.run(this, block, next, at) === 'busy') {
-          runs[at] = run;
+        const outcome = work.run(this, block, next, at);
+        if (outcome !== 'done') {
+          runs[at] = outcome === 'left' ? { ...run, follows: false } : run;
           busy.add(keyOf(run));
           continue;
         }
@@ -155,7 +180,7 @@ class Stage {
   /** What a run waited for is over. @param {(run: Run) => boolean} matches */
   resume(matches) {
     const { runs } = this.play;
-    for (const run of runs.filter((entry) => entry.worldId === this.world.id && matches(entry))) {
+    for (const run of runs.filter((entry) => isHere(this.play, entry) && matches(entry))) {
       const next = { ...run, waitsFor: null, mover: null };
       runs[runs.indexOf(run)] = next;
       this.finish(next);
@@ -165,13 +190,13 @@ class Stage {
   /** The object that a block means. @param {string|null} target @param {Run} run @returns {string|null} */
   idOf(target, run) {
     const id = target === 'self' ? run.placedId : target;
-    return id !== null && Object.hasOwn(this.things, id) ? id : null;
+    return id !== null && Object.hasOwn(this.play.worlds[run.worldId], id) ? id : null;
   }
 
   /** All objects that a block means. @param {string|null} target @param {Run} run @returns {string[]} */
   idsOf(target, run) {
     const thingId = templateOf(target);
-    if (thingId !== null) return this.world.placed.filter((placed) => placed.thingId === thingId).map(({ id }) => id);
+    if (thingId !== null) return this.worldOf(run.worldId).placed.filter((placed) => placed.thingId === thingId).map(({ id }) => id);
     const id = this.idOf(target, run);
     return id === null ? [] : [id];
   }
@@ -179,9 +204,9 @@ class Stage {
   /** A block without target or property is skipped. @param {{ target: string|null, property: string|null }} block @param {Run} run */
   propertyOf({ target, property }, run) {
     const id = this.idOf(target, run);
-    const type = id === null ? null : typeOfProperty(thingOf(this.game, this.world, id), property);
+    const type = id === null ? null : typeOfProperty(thingOf(this.game, this.worldOf(run.worldId), id), property);
     if (id === null || property === null || type === null) return null;
-    const { picture, isWalkable, values } = this.things[id];
+    const { picture, isWalkable, values } = this.play.worlds[run.worldId][id];
     const value = property === 'picture' ? picture : property === 'walkable' ? isWalkable : values[property];
     return { id, property, type, value };
   }
@@ -190,12 +215,14 @@ class Stage {
 
   /** The player has reached a cell. @param {Point} from where it stood before */
   arrive(from) {
-    const { mover } = this.play;
+    const { mover, worldId, worlds } = this.play;
     if (mover.x === from.x && mover.y === from.y) return;
     const standingAt = (/** @type {Point} */ cell) =>
-      Object.keys(this.things).filter((id) => this.things[id].x === cell.x && this.things[id].y === cell.y);
-    for (const id of standingAt(from)) this.fire(id, ({ kind }) => kind === 'leave');
-    for (const id of standingAt(mover)) this.fire(id, ({ kind }) => kind === 'enter');
+      Object.entries(worlds[worldId])
+        .filter(([, { x, y }]) => x === cell.x && y === cell.y)
+        .map(([placedId]) => ({ worldId, placedId, follows: false }));
+    for (const owner of standingAt(from)) this.fire(owner, ({ kind }) => kind === 'leave');
+    for (const owner of standingAt(mover)) this.fire(owner, ({ kind }) => kind === 'enter');
   }
 
   tickPlayer() {
@@ -211,24 +238,57 @@ class Stage {
     }
   }
 
-  /** Every movement has exactly one run that waits for it. */
+  /** Every movement has exactly one run that waits for it. Objects only move in the world of the player. */
   tickThings() {
-    const moving = this.play.runs.filter((run) => run.worldId === this.world.id && run.waitsFor === 'motion' && run.mover !== 'player');
+    const { worldId, worlds } = this.play;
+    const waits = (/** @type {Run} */ run) => run.worldId === worldId && run.waitsFor === 'motion' && run.mover !== 'player';
+    const moving = this.play.runs.filter(waits);
     for (const { mover } of moving) {
       const id = /** @type {string} */ (mover);
-      this.things[id] = tickMotion(this.things[id], (cell) => this.isFree(cell, id));
-      if (!this.things[id].motion) this.resume((run) => run.waitsFor === 'motion' && run.mover === id);
+      this.putThing(worldId, id, tickMotion(worlds[worldId][id], (cell) => this.isFree(cell, id)));
+      if (!worlds[worldId][id].motion) this.resume((run) => waits(run) && run.mover === id);
     }
+  }
+
+  /**
+   * If several rules want to open a world at the same moment, the first counts. The others would wait here and carry the player off
+   * at the next visit.
+   * @param {Run} first
+   */
+  dropRivals(first) {
+    const { runs, worldId } = this.play;
+    const isRival = (/** @type {Run} */ run) =>
+      run !== first && !run.follows && run.worldId === worldId && run.waitsFor === null &&
+      [...allBlocks([{ ...createRule(''), blocks: run.rest }])].some(({ block }) => block.kind === 'goto');
+    runs.splice(0, runs.length, ...runs.filter((run) => !isRival(run)));
+  }
+
+  /** Neither "leave" nor "enter": else two portals would throw the player back and forth. */
+  arriveInWorld() {
+    const { worldId, x, y, facing } = /** @type {Passage} */ (this.play.passage);
+    this.play.worldId = worldId;
+    this.play.mover = { ...this.play.mover, x, y, facing };
+  }
+
+  tickPassage() {
+    const passage = /** @type {Passage} */ (this.play.passage);
+    const ticks = passage.ticks + 1;
+    if (ticks === PASSAGE_TICKS / 2) this.arriveInWorld();
+    this.play.passage = ticks < PASSAGE_TICKS ? { ...passage, ticks } : null;
   }
 
   /** @param {Direction|null} wanted */
   walk(wanted) {
-    if (!wanted || this.play.text !== null || !isStanding(this.play.mover)) return;
+    if (!wanted || this.play.text !== null || this.play.passage !== null || !isStanding(this.play.mover)) return;
     this.play.mover = startStep(this.play.mover, wanted, (cell) => this.isFree(cell));
   }
 
   /** @param {Direction|null} wanted */
   tick(wanted) {
+    if (this.play.passage) {
+      this.tickPassage();
+      if (this.play.passage) return;
+    }
     this.tickPlayer();
     this.tickThings();
     this.work();
@@ -237,7 +297,7 @@ class Stage {
 }
 
 /** @param {Run} run */
-const keyOf = ({ placedId, ruleId }) => `${placedId}/${ruleId}`;
+const keyOf = ({ worldId, placedId, ruleId }) => `${worldId}/${placedId}/${ruleId}`;
 
 /**
  * What each kind of block does. atBeginning: it also counts before the first picture. The run already lacks the block.
@@ -281,9 +341,24 @@ const WORK = {
       }
       const id = stage.idOf(block.target, run);
       if (id === null) return 'done';
-      if (stage.things[id].motion) return 'busy';
-      stage.things[id] = startMotion(stage.things[id], block, (cell) => stage.isFree(cell, id));
-      if (stage.things[id].motion) Object.assign(run, { waitsFor: 'motion', mover: id });
+      const { worldId } = run;
+      if (worldId !== stage.play.worldId) return 'left';
+      if (stage.play.worlds[worldId][id].motion) return 'busy';
+      stage.putThing(worldId, id, startMotion(stage.play.worlds[worldId][id], block, (cell) => stage.isFree(cell, id)));
+      if (stage.play.worlds[worldId][id].motion) Object.assign(run, { waitsFor: 'motion', mover: id });
+      return 'done';
+    },
+  },
+  goto: {
+    run(stage, { worldId, x, y, direction }, run) {
+      const world = worldId === null ? undefined : stage.worldOf(worldId);
+      const cell = world && cellOfGoal(world, { x, y });
+      if (!world || !cell || !contains(world, cell)) return 'done';
+      if (!isStanding(stage.play.mover)) return 'busy';
+      // The cell may be taken by now: arriving there beats being locked out (decision 0064)
+      stage.play.passage = { worldId: world.id, ...cell, facing: direction, ticks: 0 };
+      run.follows = true;
+      stage.dropRivals(run);
       return 'done';
     },
   },
@@ -294,15 +369,17 @@ function setProperty(stage, block, run, at) {
   const found = stage.propertyOf(block, run);
   if (!found) return;
   const { id, property, type, value: old } = found;
-  const state = stage.things[id];
-  if (type === 'picture') stage.things[id] = { ...state, picture: block.value };
-  else if (property === 'walkable') stage.things[id] = { ...state, isWalkable: block.value };
+  const { worldId, follows } = run;
+  const state = stage.play.worlds[worldId][id];
+  const put = (/** @type {Partial<ThingState>} */ fields) => stage.putThing(worldId, id, { ...state, ...fields });
+  if (type === 'picture') put({ picture: block.value });
+  else if (property === 'walkable') put({ isWalkable: block.value });
   else {
     const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
     if (value === old) return;
-    stage.things[id] = { ...state, values: { ...state.values, [property]: value } };
+    put({ values: { ...state.values, [property]: value } });
     // Before the blocks that follow, so that a door is open when the text about it appears
-    stage.fire(id, (trigger) => trigger.kind === 'change' && trigger.propertyId === property, at);
+    stage.fire({ worldId, placedId: id, follows }, (trigger) => trigger.kind === 'change' && trigger.propertyId === property, at);
   }
 }
 
@@ -326,15 +403,15 @@ export function beginThings(game, world) {
   );
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
-  const stage = new Stage(game, world, {
-    worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], text: null, rest: 0,
+  const stage = new Stage({ things: game.things, worlds: [world] }, {
+    worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], text: null, passage: null, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
-    stage.fire(id, (trigger) => trigger.kind === 'change' && trigger.propertyId !== null && Object.hasOwn(values, trigger.propertyId));
+    stage.fire({ worldId: world.id, placedId: id, follows: false }, (trigger) => trigger.kind === 'change' && trigger.propertyId !== null && Object.hasOwn(values, trigger.propertyId));
     stage.work();
     stage.play.runs.length = 0; // an endless chain ends here
   }
-  return stage.things;
+  return stage.play.worlds[world.id];
 }
 
 /** @type {WeakMap<Game, Play['worlds']>} */
@@ -353,24 +430,37 @@ export const beginPlay = (game, start) => ({
   worlds: beginWorlds(game),
   runs: [],
   text: null,
+  passage: null,
   rest: 0,
 });
 
-/** @param {Game} game @param {Play} play */
-const stageOf = (game, play) => new Stage(game, /** @type {World} */ (find(game.worlds, play.worldId)), play);
-
 /** @param {Game} game @param {Play} play @param {Point} cell in the world of the play @param {string} [ownId] the object that wants to go there, else the player */
-export const isFreeCell = (game, play, cell, ownId) => stageOf(game, play).isFree(cell, ownId);
+export const isFreeCell = (game, play, cell, ownId) => new Stage(game, play).isFree(cell, ownId);
 
 /** The player has reached the cell to which it walks; rules that start there have not begun to work. @param {Game} game @param {Play} play @returns {Play} */
 export function finishStep(game, play) {
   const { mover } = play;
   if (!mover.step) return play;
-  const stage = stageOf(game, play);
+  const stage = new Stage(game, play);
   stage.play.mover = { ...mover, x: mover.step.x, y: mover.step.y, step: null };
   stage.arrive(mover);
   return stage.play;
 }
+
+/** The player has arrived in the world that is being opened. @param {Game} game @param {Play} play @returns {Play} */
+export function finishPassage(game, play) {
+  if (!play.passage) return play;
+  const stage = new Stage(game, play);
+  stage.arriveInWorld();
+  stage.play.passage = null;
+  return stage.play;
+}
+
+/** How dark the picture is during a passage, 0 to 1. @param {Play} play */
+export const darknessOf = ({ passage, rest }) => {
+  const half = PASSAGE_TICKS / 2;
+  return passage ? 1 - Math.min(1, Math.abs(passage.ticks + rest / TICK - half) / half) : 0;
+};
 
 /**
  * Lets time pass. A direction held on leads from one cell to the next without a pause.
@@ -383,7 +473,7 @@ export function finishStep(game, play) {
  */
 export function advancePlay(game, play, wanted, seconds) {
   if (play.text !== null) return play;
-  const stage = stageOf(game, play);
+  const stage = new Stage(game, play);
   stage.walk(wanted);
   let rest = play.rest + seconds;
   while (rest > TICK - PRECISION && stage.play.text === null) {
@@ -396,17 +486,18 @@ export function advancePlay(game, play, wanted, seconds) {
 
 /** The button A: closes the text, or speaks to the object in front of the standing player. @param {Game} game @param {Play} play @returns {Play} */
 export function interact(game, play) {
-  const stage = stageOf(game, play);
+  if (play.passage) return play;
+  const stage = new Stage(game, play);
   if (play.text !== null) {
     stage.play.text = null;
     stage.resume((run) => run.waitsFor === 'text');
   } else {
     if (!isStanding(play.mover)) return play;
     const isTalk = (/** @type {import('./game.js').Trigger} */ { kind }) => kind === 'talk';
-    const answers = (/** @type {string} */ entry) => stage.rulesOf(entry).some((rule) => isTalk(rule.trigger) && rule.blocks.length > 0);
+    const answers = (/** @type {string} */ entry) => stage.rulesOf(play.worldId, entry).some((rule) => isTalk(rule.trigger) && rule.blocks.length > 0);
     const id = stage.idsAt(nextCell(play.mover, play.mover.facing)).find(answers);
     if (id === undefined) return play;
-    stage.fire(id, isTalk);
+    stage.fire({ worldId: play.worldId, placedId: id, follows: false }, isTalk);
   }
   stage.work();
   return stage.play;

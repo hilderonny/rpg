@@ -9,10 +9,11 @@ import {
   countPlacedUses, dropRules, editPlacedRules, movePlaced, placeThings, placedAt, removePlaced, renamePlaced, setValue,
 } from '../domain/thing.js';
 import {
-  addLayer, addWorld, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
+  addLayer, addWorld, countWorldGoals, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
   removeWorld, renameWorld, resizeWorld,
 } from '../domain/world.js';
 import { createLogic } from './logic-state.js';
+import { ZOOMS } from './map-tools.js';
 import { newId } from './store.js';
 
 /** @typedef {import('../domain/game.js').Cell} Cell */
@@ -24,7 +25,6 @@ export const WORLD_EDITOR = Symbol('world editor');
 /** @returns {WorldEditorState} */
 export const useWorldEditor = () => /** @type {WorldEditorState} */ (inject(WORLD_EDITOR));
 
-export const ZOOMS = [1, 2, 3, 4];
 /** Tile id that stands for "Leer". */
 export const NOTHING = 'nothing/';
 
@@ -125,6 +125,7 @@ export function createWorldEditor(workspace) {
       const [inWorld, { id }] = [world.value.id, placed.value];
       change((now) => editPlacedRules(now, inWorld, id, edit, newId));
     },
+    openWorldId: () => world.value.id,
     aim: (blockId) => (logic.aimedId = logic.aimedId === blockId ? '' : blockId),
   });
   /** The block whose target is being clicked, as long as it exists. */
@@ -284,6 +285,7 @@ export function createWorldEditor(workspace) {
     renameWorld: (id, name) => change((now) => renameWorld(now, id, name)),
     resizeWorld: (id, sides) => change((now) => resizeWorld(now, id, sides)),
     deleteWorld: (id) => change((now) => removeWorld(now, id)),
+    goalsInWorld: (id) => countWorldGoals(game.value, id),
     newLayer,
     editLayer: (id, fields) => change((now) => editLayer(now, world.value.id, id, fields)),
     moveLayer: (id, gap) => change((now) => moveLayer(now, world.value.id, id, gap)),

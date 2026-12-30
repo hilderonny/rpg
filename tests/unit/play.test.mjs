@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allOf, createBlock } from '../../app/domain/logic.js';
 import { placeOf } from '../../app/domain/movement.js';
-import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { PASSAGE_TICKS, advancePlay, beginPlay, darknessOf, interact } from '../../app/domain/play.js';
 
 const picture = (tileId) => ({ tilesetId: 's', tileId, count: 1, duration: 250 });
 const set = (target, property, value, mode = 'to') => ({ ...createBlock('set', 'x'), target, property, value, mode });
 const when = (target, property, value, then, otherwise = [], compare = 'is') => ({ ...createBlock('if', 'x'), target, property, value, compare, then, else: otherwise });
 const say = (text) => ({ id: 'x', kind: 'say', text });
 const move = (target, direction, count = 1, duration = 250 * count) => ({ id: 'x', kind: 'move', target, direction, count, duration });
+const goto = (worldId, x, y, direction = 'down') => ({ ...createBlock('goto', 'x'), worldId, x, y, direction });
 const on = (kind, ...blocks) => ({ id: `${kind}-${Math.round(blocks.length)}`, trigger: { kind }, blocks });
 const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`, trigger: { kind: 'change', propertyId }, blocks });
 
@@ -217,4 +218,158 @@ test('a door that closes on the player lets it out, but not in', () => {
   assert.deepEqual([stage.at, stage.thing('D').isWalkable], [[1, 0], false]);
   assert.deepEqual(stage.step('right').at, [2, 0]);
   assert.deepEqual(stage.step('left').at, [2, 0]);
+});
+
+/**
+ * Worlds by id, as rows of a map like in `begin`; the player begins in the one with '@'. Objects are named after their letters,
+ * so an object may be in several worlds.
+ */
+function travel(maps, things) {
+  const templates = Object.entries(things).map(([id, { isWalkable = false, properties = {}, rules = [] }]) => ({
+    id, name: id, picture: picture(id), isWalkable, rules,
+    properties: Object.entries(properties).map(([name, initial]) => ({ id: name, name, initial })),
+  }));
+  let start;
+  const worlds = Object.entries(maps).map(([id, rows]) => {
+    const width = rows[0].length;
+    const letters = [...rows.join('')];
+    const at = (index) => ({ x: index % width, y: Math.floor(index / width) });
+    const world = {
+      id, width, height: rows.length, origin: { x: 0, y: 0 }, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)),
+      placed: letters.flatMap((letter, index) => (things[letter] ? [{ id: letter, thingId: letter, name: letter, ...at(index), values: {}, rules: null }] : [])),
+    };
+    if (letters.includes('@')) start = { world, ...at(letters.indexOf('@')) };
+    return world;
+  });
+  const game = { worlds, things: templates };
+  let play = beginPlay(game, start);
+  return {
+    worlds,
+    get play() { return play; },
+    /** For example "a 1/0". */
+    get at() { return `${play.worldId} ${play.mover.x}/${play.mover.y}`; },
+    get text() { return play.text; },
+    thing: (worldId, id) => play.worlds[worldId][id],
+    wait(seconds, wanted = null, frame = 1 / 60) {
+      for (let count = Math.round(seconds / frame); count > 0; count--) play = advancePlay(game, play, wanted, frame);
+      return this;
+    },
+    tick(wanted = null) { return this.wait(1 / 60, wanted); },
+    /** Until the player stands and no world is being opened. */
+    step(direction) { return this.tick(direction).wait(0.9); },
+    press() { play = interact(game, play); return this; },
+  };
+}
+const portal = (...blocks) => ({ isWalkable: true, rules: [on('enter', ...blocks)] });
+
+test('a portal leads into another world, place and facing change in the dark', () => {
+  const stage = travel({ a: ['@P'], b: ['...', '...'] }, { P: portal(goto('b', 2, 1, 'left')) }).tick('right');
+  while (!stage.play.passage) stage.tick();
+  assert.deepEqual([stage.at, darknessOf(stage.play)], ['a 1/0', 0]);
+  for (let ticks = 1; ticks < PASSAGE_TICKS; ticks++) {
+    stage.tick();
+    assert.equal(stage.at, ticks < PASSAGE_TICKS / 2 ? 'a 1/0' : 'b 2/1');
+    if (ticks === PASSAGE_TICKS / 2) assert.equal(darknessOf({ ...stage.play, rest: 0 }), 1);
+  }
+  assert.deepEqual([stage.tick().play.passage, stage.play.mover.facing, stage.play.runs, darknessOf(stage.play)], [null, 'left', [], 0]);
+});
+
+test('arriving counts neither as entering nor as leaving', () => {
+  const things = { P: portal(goto('b', 0, 0)), Q: portal(goto('a', 1, 0)), L: { isWalkable: true, rules: [on('leave', say('weg'))] } };
+  const stage = travel({ a: ['@P'], b: ['Q.'] }, things).step('right').wait(3);
+  assert.deepEqual([stage.at, stage.play.runs], ['b 0/0', []]);
+  assert.equal(stage.step('right').step('left').at, 'a 1/0', 'only the next step onto it leads back');
+  const left = travel({ a: ['@L'], b: ['..'] }, { ...things, L: { isWalkable: true, rules: [on('enter', goto('b', 0, 0)), on('leave', say('weg'))] } });
+  assert.deepEqual([left.step('right').wait(1).text, left.at], [null, 'b 0/0']);
+});
+
+test('a held direction leads on after the arrival, at any frame rate', () => {
+  const places = [24, 30, 60, 75, 144].map((rate) => {
+    const { play } = travel({ a: ['@P.'], b: ['.'.repeat(20)] }, { P: portal(goto('b', 3, 0, 'up')) }).wait(2, 'right', 1 / rate);
+    const { x } = placeOf(play.mover, play.rest);
+    return [play.worldId, Math.round(x * 10) / 10];
+  });
+  assert.deepEqual(places, Array(5).fill(['b', 8.4]));
+});
+
+test('nothing else happens during a passage', () => {
+  const things = {
+    B: { rules: [on('talk', move('C', 'right', 5, 5000), say('fertig'))] }, C: {}, P: portal(goto('b', 0, 0)), S: { rules: [on('talk', say('Hallo'))] },
+  };
+  const stage = travel({ a: ['B@P', 'C..'], b: ['.', 'S'] }, things).step('left').press().tick('right');
+  while (!stage.play.passage) stage.tick('right');
+  const before = stage.thing('a', 'C');
+  assert.ok(before.motion);
+  const { passage, ...rest } = stage.play;
+  stage.press().wait(10 / 60, 'left');
+  assert.deepEqual([stage.play.mover, stage.play.worlds, stage.play.runs], [rest.mover, rest.worlds, rest.runs]);
+  stage.wait(3);
+  assert.deepEqual([stage.at, stage.thing('a', 'C'), stage.text], ['b 0/0', before, null], 'the world that was left stands still');
+  assert.equal(stage.press().text, 'Hallo');
+});
+
+test('the world that was left goes on where it was', () => {
+  const things = {
+    B: { properties: { n: 0 }, rules: [on('talk', set('self', 'n', 1, 'by'), move('C', 'right', 1, 2000), say('fertig'))] }, C: {},
+    P: portal(goto('b', 0, 0)), Q: portal(goto('a', 1, 0)),
+  };
+  const stage = travel({ a: ['B@P', 'C..'], b: ['.Q'] }, things).step('left').press().tick('right').wait(5);
+  assert.deepEqual([stage.at, stage.thing('a', 'B').values.n, stage.text], ['b 0/0', 1, null]);
+  assert.deepEqual([stage.step('right').wait(3).text, stage.at, stage.thing('a', 'C').x], ['fertig', 'a 1/0', 1]);
+});
+
+test('the chain goes on after the arrival and still means the objects of its world', () => {
+  const things = {
+    P: portal(goto('b', 0, 0), set('L', 'on', true), move('player', 'right', 2, 200), say('Willkommen'), goto('a', 0, 0), say('zurück')),
+    L: { properties: { on: false }, rules: [onChange('on', set('self', 'picture', picture('hell')), say('Licht'))] },
+  };
+  const stage = travel({ a: ['@PL'], b: ['...L'] }, things).tick('right').wait(1);
+  assert.deepEqual([stage.at, stage.text], ['b 0/0', 'Licht'], 'a rule that it starts comes along');
+  assert.deepEqual([stage.thing('a', 'L').picture.tileId, stage.thing('b', 'L').picture.tileId, stage.thing('b', 'L').values.on], ['hell', 'L', false]);
+  assert.deepEqual([stage.press().wait(0.5).text, stage.at], ['Willkommen', 'b 2/0']);
+  assert.deepEqual([stage.press().wait(1).text, stage.at], ['zurück', 'a 0/0']);
+  assert.deepEqual(stage.press().play.runs, []);
+});
+
+test('moving an object of the world that was left waits for the return', () => {
+  const things = { P: portal(goto('b', 0, 0), move('C', 'right', 1, 500), say('fertig')), C: {}, Q: portal(goto('a', 0, 0)) };
+  const stage = travel({ a: ['@P', 'C.'], b: ['.QC.'] }, things).tick('right').wait(3);
+  assert.deepEqual([stage.thing('a', 'C').x, stage.thing('b', 'C').x, stage.text, stage.play.runs[0].follows], [0, 2, null, false]);
+  assert.deepEqual([stage.step('right').wait(2).text, stage.thing('a', 'C').x, stage.thing('b', 'C').x], ['fertig', 1, 2]);
+});
+
+test('without a goal, or with one outside, the block is skipped', () => {
+  const blocks = [goto(null, 0, 0), goto('gone', 0, 0), goto('b', 1, 0), goto('b', 0, -1), say('Ende')];
+  const stage = travel({ a: ['@P'], b: ['.'] }, { P: portal(...blocks) }).step('right');
+  assert.deepEqual([stage.text, stage.at], ['Ende', 'a 1/0']);
+});
+
+test('the player arrives on a cell that is taken and can walk off', () => {
+  const stage = travel({ a: ['@P'], b: ['#.', 'C.'] }, { P: portal(goto('b', 0, 1)), C: {} }).step('right');
+  assert.equal(stage.at, 'b 0/1');
+  assert.equal(stage.step('right').at, 'b 1/1');
+  assert.equal(travel({ a: ['@P'], b: ['#.'] }, { P: portal(goto('b', 0, 0)) }).step('right').step('right').at, 'b 1/0');
+});
+
+test('the goal may be in the same world, also moved by its origin', () => {
+  const stage = travel({ a: ['@P...'] }, { P: portal(goto('a', 3, 0, 'up'), say('hier')) });
+  stage.worlds[0].origin = { x: 1, y: 0 };
+  stage.step('right');
+  assert.deepEqual([stage.at, stage.play.mover.facing, stage.text], ['a 4/0', 'up', 'hier']);
+});
+
+test('a lever opens a world only when the player stands', () => {
+  const things = { S: { rules: [on('talk', move('player', 'right', 2, 500), goto('b', 0, 0))] } };
+  const stage = travel({ a: ['S@..'], b: ['.'] }, things).step('left').press().wait(0.3);
+  assert.equal(stage.play.passage, null);
+  assert.equal(stage.wait(1).at, 'b 0/0');
+});
+
+test('if two rules open a world at once the first counts, others wait for the return', () => {
+  const rules = [on('enter', goto('b', 0, 0)), { ...on('enter', say('Hallo'), goto('b', 2, 0)), id: 'second' }, { ...on('enter', set('self', 'n', 1, 'by')), id: 'third' }];
+  const things = { P: { isWalkable: true, properties: { n: 0 }, rules }, Q: portal(goto('a', 0, 0)) };
+  const stage = travel({ a: ['@P'], b: ['.Q.'] }, things).step('right');
+  assert.deepEqual([stage.at, stage.play.runs.map(({ ruleId }) => ruleId)], ['b 0/0', ['third']]);
+  stage.step('right').wait(2);
+  assert.deepEqual([stage.at, stage.text, stage.thing('a', 'P').values.n, stage.play.runs], ['a 0/0', null, 1, []]);
 });

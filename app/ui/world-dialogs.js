@@ -1,7 +1,7 @@
 import { computed, reactive } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_TILE_SIZE } from '../domain/game.js';
 import { countCutTargets } from '../domain/thing.js';
-import { countLostCells, losesStart } from '../domain/world.js';
+import { countCutGoals, countLostCells, losesStart } from '../domain/world.js';
 import { RpgButton, RpgDialog } from './base.js';
 import { blocksLossText, countText } from './texts.js';
 
@@ -72,7 +72,11 @@ export const SizeDialog = {
         [width.value, height.value].every((side) => isWithin(side, 1, MAX_WORLD_SIZE)),
     );
     const lost = computed(() => (isValid.value ? countLostCells(world, sides) : 0));
-    const cutTargets = computed(() => (isValid.value ? countCutTargets(world, sides.left, sides.top, { width: width.value, height: height.value }) : 0));
+    const cutTargets = computed(() =>
+      isValid.value
+        ? countCutTargets(world, sides.left, sides.top, { width: width.value, height: height.value }) + countCutGoals(game, world.id, sides)
+        : 0,
+    );
     const isFlagLost = computed(() => isValid.value && losesStart(game, world.id, sides));
     const note = computed(() => {
       if (!isValid.value) return `Möglich sind 1 × 1 bis ${MAX_WORLD_SIZE} × ${MAX_WORLD_SIZE} Felder.`;

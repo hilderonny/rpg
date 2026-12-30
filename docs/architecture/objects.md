@@ -7,7 +7,8 @@
 | `domain/play.js` | the running game: `beginPlay`, `advancePlay`, `interact` |
 | `ui/logic-state.js` | `createLogic`: dragging, keys, what slots show; `useLogic()` |
 | `ui/logic-block.js`, `logic-slots.js` | look of the blocks; `KINDS` lists their lines and slots |
-| `ui/logic-editor.js` | all rules of an object, supply of blocks |
+| `ui/logic-editor.js` | all rules of an object, supply of blocks, dialogs for picture and goal |
+| `ui/goal-dialog.js` | where "Öffne Welt" leads: all worlds with their maps, for both editors |
 | `ui/thing-state.js`, `thing-editor.js` | editor "Objekte", one component per panel beside it |
 | `ui/thing-strip.js`, `placed-settings.js` | panels of the world editor; its state is in `world-state.js` |
 
@@ -27,6 +28,14 @@ A new kind of block: type in `game.js`, `FRESH` in `logic.js`, `BLOCKS` in `file
 - A text pauses everything and ends the time of the frame, so results do not depend on the frame rate.
 - Entering and leaving count only for the player. Blocks with an empty or missing target are skipped.
 - Who stands on a cell that closes may leave it.
+
+## Portals (0063)
+- `Play.passage` is set by "goto"; meanwhile nothing else happens. At half of `PASSAGE_TICKS` world, place and facing change, without "enter" or "leave".
+- `Run.follows`: the rule goes on where the player is. `isHere` decides which runs work; all others wait in their world.
+- In `Stage`, `world` is that of the player. What a block means is looked up by `run.worldId`: a following rule still means the objects of its own world. Copies of a world have equal ids, so always compare the world too.
+- Rules that also want to open a world when a passage begins are dropped (`dropRivals`).
+- "Bewege" with an object of a left world ends `follows`; the run waits there.
+- Goals count from `World.origin`: `cellOfGoal`, `goalAt`. `emptyGoals` in `thing.js` cleans them.
 
 ## Traps
 - The held block is a copy in `body` with the same id: look up elements inside `root` only.

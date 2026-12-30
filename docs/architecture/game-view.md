@@ -20,12 +20,14 @@
 - `controls` holds by source, because two keys can mean one direction. `tapped` keeps a short press until `advancePlay` has used it.
 - `Mover.motion` is a movement by a block. It waits for the end of the step, then the keys have no effect until it ends.
 - The button A, Space and Enter call `interact`; with an open text they and every other press only close it.
+- The world shown is that of `play.worldId`; `darknessOf` gives the fade of a passage, `darken` draws it on the canvas.
 - `time` runs with the loop: it stands still while the page is hidden and drives animations and drift.
 
 ## Saving (0059)
 - `GameView` emits `progress` each frame; `play-page.js` compares at most once per second with what is stored, and at once when the page is hidden, closed or left. The test run has no listener.
 - `putSave` asks the database for nothing before it writes: while a page closes, no answer arrives.
 - `resumePlay` keeps one rule of the running game: a movement has exactly one run that waits for it. Otherwise the mover would never be free again.
+- A passage is stored as finished. The player also resumes on a blocked cell if a goal lies there, because portals lead onto such cells too.
 - An open text is the first run with a "say" block in front; resuming opens it before the first picture.
 
 ## Traps

@@ -78,6 +78,7 @@ p { margin: 0; }
 /* Dialog */
 .dialog { width: 100%; max-width: 588px; max-height: 100%; margin: auto; padding: 16px; border: 0; background: none; color: inherit; }
 .dialog.wide { max-width: 652px; }
+.dialog.broad { max-width: 800px; }
 .dialog::backdrop { background: #0d0f2bb0; }
 .dialog-panel { padding: 26px 28px; animation: rise .16s steps(4); }
 .dialog h1 { margin-bottom: 18px; }
@@ -313,7 +314,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 
 /* Objects and their logic */
 .thing-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 164px / 226px minmax(0, 1fr) 290px; }
-.world-editor.with-logic { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 164px / 226px minmax(0, 1fr) 452px; }
+.world-editor.with-logic { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 212px / 226px minmax(0, 1fr) 452px; }
 .with-logic .bench-bar { flex-wrap: wrap; }
 .logic-panel { flex: 1; min-height: 0; margin: 4px; padding: 16px 20px; overflow: auto; scrollbar-width: thin; }
 .logic-panel > .muted { margin: 6px 0 14px; }
@@ -330,6 +331,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .block.is-set { --color: #4a8a3a; }
 .block.is-if { --color: #7a55a8; }
 .block.is-move { --color: #b8503c; }
+.block.is-goto { --color: #1c7f86; }
 .block:focus { outline: 0; }
 .block:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; z-index: 1; }
 .block-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-height: 36px; }
@@ -402,8 +404,13 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .picture-sets { align-items: flex-start; }
 .picture-sets > span { margin-top: 12px; }
 .picture-tiles { gap: 14px; max-height: 45vh; margin: 14px 0 0 -8px; }
+.goal-bar { align-items: flex-start; }
+.goal-bar > span:first-child, .goal-bar > output { margin-top: 12px; }
+.goal-map { height: min(520px, 100vh - 340px); min-height: 200px; margin: 18px 4px 14px; }
 .picture-animation { margin-top: 18px; }
 .picture-tiles .nothing { width: 64px; height: 64px; }
+/* Room for a second row of blocks */
+@media (max-width: 1400px) { .thing-editor { grid-template-rows: minmax(0, 1fr) 212px; } }
 @media (max-width: 1240px) {
   .world-editor.with-logic { grid-template-columns: 200px minmax(0, 1fr) 440px; }
 }

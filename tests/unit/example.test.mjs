@@ -4,6 +4,8 @@ import { createExample } from '../../app/domain/example.js';
 import { path, pathEdges } from '../../app/art/world.js';
 import { tilesInTurn } from '../../app/domain/animation.js';
 import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { allBlocks } from '../../app/domain/logic.js';
+import { canStartAt } from '../../app/domain/start.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 
 const game = createExample();
@@ -81,8 +83,19 @@ test('the story works: first the button, then the lever opens the door', () => {
   assert.equal(things(pressed)['knopf-1'].picture.tileId, 'knopf-an');
   const open = perform(pressed, 'ArrrruA');
   assert.deepEqual([open.text, things(open)['tuer-1'].isWalkable, things(open)['tuer-1'].picture.tileId], [null, true, 'tuer-offen']);
-  const inside = perform(open, 'llllllll' + 'uuu');
-  assert.deepEqual([inside.mover.x, inside.mover.y], [5, 5]);
+  const inside = perform(perform(open, 'llllllll' + 'uuu'), 'uu');
+  assert.deepEqual([inside.worldId, inside.mover.x, inside.mover.y, inside.mover.facing], ['haus', 4, 4, 'up']);
+  const outside = perform(perform(inside, 'ddd'), 'd');
+  assert.deepEqual([outside.worldId, outside.mover.x, outside.mover.y, outside.mover.facing], ['quellental', 5, 7, 'down']);
+  assert.equal(things(outside)['tuer-1'].isWalkable, true, 'the door is still open');
+});
+
+test('every goal is a free cell', () => {
+  const rules = [...game.things, ...game.worlds.flatMap(({ placed }) => placed)].flatMap((owner) => owner.rules ?? []);
+  const goals = [...allBlocks(rules)].flatMap(({ block }) => (block.kind === 'goto' ? [block] : []));
+  assert.deepEqual(goals.map(({ worldId, x, y }) => [worldId, x, y, canStartAt(game, worldId ?? '', { x, y })]), [
+    ['haus', 4, 6, true], ['quellental', 5, 6, true],
+  ]);
 });
 
 test('sign and chest show a text, the cliff leads only downwards', () => {

@@ -11,7 +11,7 @@ export const RpgButton = {
 
 /** Modal window. Escape and a click beside it close it. In `body`, so that hiding an editor cannot hide it. Emits: close */
 export const RpgDialog = {
-  props: { title: { type: String, required: true }, wide: Boolean },
+  props: { title: { type: String, required: true }, wide: Boolean, broad: Boolean },
   emits: ['close'],
   setup(props, { emit }) {
     const element = ref(null);
@@ -24,7 +24,7 @@ export const RpgDialog = {
     };
   },
   template: `
-    <Teleport to="body"><dialog ref="element" class="dialog" :class="{ wide }" aria-labelledby="dialog-title"
+    <Teleport to="body"><dialog ref="element" class="dialog" :class="{ wide, broad }" aria-labelledby="dialog-title"
       @cancel.prevent="$emit('close')" @pointerdown="onPress" @click="onClick">
       <div class="panel dialog-panel">
         <h1 id="dialog-title">{{ title }}</h1>

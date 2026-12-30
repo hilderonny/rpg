@@ -152,6 +152,19 @@ export const DirectionSlot = {
   template: `<SlotMenu label="Richtung" :options="DIRECTIONS" :value="block.direction" @choose="(direction) => logic.change(block.id, { direction })"/>`,
 };
 
+/** Where "Öffne Welt" leads; the dialog is in logic-editor.js. */
+export const GoalSlot = {
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const text = computed(() => logic.describeGoal(props.block));
+    const isAimed = computed(() => logic.choosingGoal?.id === props.block.id);
+    const choose = (event) => logic.wasDragged(event) || logic.chooseGoal(props.block.id);
+    return { text, isAimed, choose };
+  },
+  template: `<button type="button" class="slot" :class="{ aimed: isAimed, missing: !text }" title="Welt und Feld wählen" @click="choose">{{ (!isAimed && text) || 'Ziel wählen' }}</button>`,
+};
+
 export const CountSlot = {
   components: { SlotNumber },
   props: BLOCK,

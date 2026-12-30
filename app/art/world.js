@@ -92,6 +92,14 @@ export const stone = tile((pen) => {
   );
 });
 
+/** The same stones without light, where a room ends. */
+export const darkStone = tile((pen) => {
+  pen.fill('#1f1a24', 0, 0, SIZE, SIZE);
+  stone.pixels.forEach((slot, at) => {
+    if (slot !== stone.pixels[4 * SIZE]) pen.fill('#4a4553', at % SIZE, Math.floor(at / SIZE));
+  });
+});
+
 export const planks = tile((pen) => {
   pen.fill(COLORS.w, 0, 0, SIZE, SIZE);
   [3, 7, 11, 15].forEach((y) => pen.fill(COLORS.W, 0, y, SIZE, 1));
@@ -168,4 +176,47 @@ export const tree = paint(48, 64, (pen) => {
       pen.fill(color, x, y);
     }
   }
+});
+
+// Inside a house
+
+const LINE = COLORS.o;
+
+export const rug = tile((pen) => {
+  pen.fill(COLORS.R, 0, 0, SIZE, SIZE);
+  pen.fill('#b0447c', 2, 2, 12, 12);
+  pen.fill(COLORS.y, 6, 6, 4, 4);
+});
+
+export const table = tile((pen) => {
+  pen.fill(LINE, 0, 2, SIZE, 11);
+  pen.fill('#a0623f', 1, 3, 14, 7);
+  pen.fill(COLORS.w, 1, 10, 14, 2);
+  pen.fill(LINE, 1, 13, 3, 3);
+  pen.fill(LINE, 12, 13, 3, 3);
+  pen.fill('#e6f5ff', 6, 4, 4, 4);
+});
+
+/** Head and foot of a bed, one above the other. */
+export const bed = [
+  tile((pen) => {
+    pen.fill(LINE, 0, 1, SIZE, 15);
+    pen.fill(COLORS.w, 1, 2, 14, 3);
+    pen.fill('#e6f5ff', 2, 6, 12, 7);
+    pen.fill(COLORS.B, 1, 13, 14, 3);
+  }),
+  tile((pen) => {
+    pen.fill(LINE, 0, 0, SIZE, 14);
+    pen.fill(COLORS.B, 1, 0, 14, 10);
+    pen.fill(COLORS.b, 1, 1, 14, 2);
+    pen.fill(COLORS.w, 1, 10, 14, 3);
+  }),
+];
+
+/** Lies in front of a dark way out. */
+export const mat = tile((pen) => {
+  pen.fill('#1f1a24', 0, 0, SIZE, SIZE);
+  pen.fill(COLORS.s, 1, 1, 14, 10);
+  pen.fill(COLORS.S, 1, 4, 14, 1);
+  pen.fill(COLORS.S, 1, 8, 14, 1);
 });

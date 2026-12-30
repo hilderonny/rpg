@@ -133,6 +133,16 @@ export function drawScene(context, { game, world, view, figure, things, time }) 
   });
 }
 
+/** Covers the picture while a portal is passed. @param {CanvasRenderingContext2D} context @param {number} darkness 0 to 1 */
+export function darken(context, darkness) {
+  if (!darkness) return;
+  context.save();
+  context.globalAlpha = darkness;
+  context.fillStyle = DESK;
+  context.fillRect(0, 0, context.canvas.width, context.canvas.height);
+  context.restore();
+}
+
 /** Three rows around the player at this moment of the game, in the shape of the covers. @param {HTMLCanvasElement} canvas @param {Game} game @param {import('../domain/play.js').Play} play */
 export function drawCover(canvas, game, { worldId, mover, worlds }) {
   const world = /** @type {World} */ (game.worlds.find(({ id }) => id === worldId));

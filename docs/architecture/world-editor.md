@@ -9,6 +9,7 @@
 | `ui/world-canvas.js` | `drawWorld`, `drawBlocked`: draw the visible cells, for editor and game |
 | `ui/world-state.js` | state and all actions; components get it with `useWorldEditor()` |
 | `ui/world-map.js` | pointer, wheel, space bar, grid and frame, marks of objects |
+| `ui/map-tools.js` | zoom steps, wheel, grid and frame, shared with the dialog for goals |
 | `ui/world-editor.js` | layout; one component per panel beside it; `tile-strip.js` and `cell-settings.js` are shared with the character editor |
 
 ## State

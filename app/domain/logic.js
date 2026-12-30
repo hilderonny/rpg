@@ -23,6 +23,7 @@ const FRESH = {
   set: () => ({ target: 'self', property: null, mode: 'to', value: null }),
   say: () => ({ text: '' }),
   move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250 }),
+  goto: () => ({ worldId: null, x: 0, y: 0, direction: 'down' }),
 };
 
 /** @param {Block['kind']} kind @param {string} id @returns {Block} */
@@ -38,6 +39,19 @@ const ALL = 'all:';
 export const allOf = (thingId) => ALL + thingId;
 /** Id of the template, null for other targets. @param {string|null} target */
 export const templateOf = (target) => (target?.startsWith(ALL) ? target.slice(ALL.length) : null);
+
+// Goals
+
+/** @typedef {import('./game.js').GotoBlock} GotoBlock */
+
+/** The cell of its world that a goal means; it may lie outside. @param {Pick<import('./game.js').World, 'origin'>} world @param {import('./paint.js').Point} goal */
+export const cellOfGoal = ({ origin }, { x, y }) => ({ x: x + origin.x, y: y + origin.y });
+
+/** The other way round. @param {Pick<import('./game.js').World, 'id'|'origin'>} world @param {import('./paint.js').Point} cell */
+export const goalAt = ({ id, origin }, { x, y }) => ({ worldId: id, x: x - origin.x, y: y - origin.y });
+
+/** @template {Block} T @param {T} block @returns {T} */
+export const withoutGoal = (block) => ({ ...block, worldId: null, x: 0, y: 0 });
 
 // Walking through
 

@@ -8,7 +8,7 @@ import {
   setValue, thingsWithChangedAnimation, valueOf,
 } from '../../app/domain/thing.js';
 import { moveTile, removeTile, removeTileset } from '../../app/domain/tileset.js';
-import { addWorld, countLostCells, createWorld, duplicateWorld, resizeWorld } from '../../app/domain/world.js';
+import { addWorld, countCutGoals, countLostCells, countWorldGoals, createWorld, duplicateWorld, removeWorld, resizeWorld } from '../../app/domain/world.js';
 
 const counter = (prefix) => {
   let count = 0;
@@ -129,4 +129,47 @@ test('resizing moves objects along and drops those outside with their targets', 
   const game = resizeWorld(start(), 'w', sides);
   assert.deepEqual(world(game).placed.map(({ id, x, y }) => [id, x, y]), [['p2', 0, 2], ['q1', 2, 2]]);
   assert.equal(block(game).target, null);
+});
+
+/** Knopf 1 in w opens w at 5/2 and h at 2/2, the template "Knopf" opens h at 0/0. The world h (3 x 3) has an own button to h at 1/1. */
+function connected() {
+  const to = (id, worldId, x, y) => ({ ...createBlock('goto', id), worldId, x, y });
+  const rule = (...blocks) => [/** @type {any} */ ({ ...createRule('r'), blocks })];
+  let game = addWorld(start(), createWorld({ name: 'Haus', width: 3, height: 3, cellWidth: 8, cellHeight: 8 }, () => counter('l')() && 'h'));
+  game = placeThings(game, 'h', 'knopf', row(1), counter('k'));
+  game = editRules(game, 'knopf', () => rule(to('t', 'h', 0, 0)));
+  game = editPlacedRules(game, 'w', 'q1', () => rule(to('a', 'w', 5, 2), to('b', 'h', 2, 2)), counter('n'));
+  return editPlacedRules(game, 'h', 'k1', () => rule(to('c', 'h', 1, 1)), counter('n'));
+}
+/** Goals of the whole game, for example "w5/2". */
+const goals = (game) =>
+  [...game.things, ...game.worlds.flatMap((/** @type {any} */ entry) => entry.placed)]
+    .flatMap(({ rules }) => rules ?? [])
+    .flatMap(({ blocks }) => blocks)
+    .flatMap((entry) => (entry.kind === 'goto' ? [entry.worldId === null ? `-${entry.x}${entry.y}` : `${entry.worldId}${entry.x}/${entry.y}`] : []))
+    .join(' ');
+
+test('goals in a deleted world become empty', () => {
+  const game = connected();
+  assert.equal(goals(game), 'h0/0 w5/2 h2/2 h1/1');
+  assert.equal(countWorldGoals(game, 'h'), 2, 'not the one that goes with the world');
+  assert.equal(goals(removeWorld(game, 'h')), '-00 w5/2 -00');
+  assert.deepEqual([countWorldGoals(game, 'w'), goals(removeWorld(game, 'w'))], [0, 'h0/0 h1/1']);
+});
+
+test('goals outside a resized world become empty, the others keep their place', () => {
+  const game = connected();
+  const sides = { left: -1, top: 0, right: 0, bottom: 0 };
+  assert.equal(countCutGoals(game, 'h', sides), 1);
+  const less = resizeWorld(game, 'h', sides);
+  assert.equal(goals(less), '-00 w5/2 h2/2 h1/1');
+  assert.deepEqual(less.worlds[1].origin, { x: -1, y: 0 });
+  assert.equal(countCutGoals(less, 'h', { left: 0, top: 0, right: -1, bottom: 0 }), 1, 'counted from the origin');
+  assert.deepEqual([countCutGoals(game, 'h', { left: 4, top: 4, right: 0, bottom: 0 }), countCutGoals(game, 'h', { left: -9, top: 0, right: 0, bottom: 0 })], [0, 0]);
+});
+
+test('in a copy of a world, portals within it stay within the copy', () => {
+  const game = duplicateWorld(connected(), 'w', 'w2');
+  assert.equal(goals(game), 'h0/0 w5/2 h2/2 w25/2 h2/2 h1/1');
+  assert.equal(game.worlds[1].placed[0], game.worlds[0].placed[0], 'what does not change is shared');
 });

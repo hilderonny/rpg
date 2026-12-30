@@ -26,8 +26,11 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Objekte-Editor mit der Logik einer Tür aus Blöcken](docs/images/objects.png)
 
 - **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
-- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert), **Falls**, **Setze**, **Zeige Text** und **Bewege**. Zurückziehen löscht einen Block.
+- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert), **Falls**, **Setze**, **Zeige Text**, **Bewege** und **Öffne Welt**. Zurückziehen löscht einen Block.
 - Unter **Welten**, **Objekte** kommen sie in die Welt. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür. „Alle …“ ändert mit einem Block sämtliche Objekte einer Vorlage, etwa um Wasser fließen zu lassen.
+- **Öffne Welt** macht ein Objekt zum Portal: Im Dialog „Ziel wählen“ klickt man in einer Welt auf das Feld, auf dem die Spielfigur ankommt. Der Rückweg ist ein eigenes Portal, zum Beispiel eine Fußmatte.
+
+![Dialog „Ziel wählen“ mit der Karte eines Hauses](docs/images/goal.png)
 
 ## Figuren anlegen
 
@@ -61,7 +64,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen und später weiterspielen. Als Nächstes kommen Portale zwischen Welten. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Figuren, die in den Welten leben. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

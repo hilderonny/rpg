@@ -16,7 +16,8 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Gesetztes Objekt | `Placed` | Name, zum Beispiel „Tür 1“ | An object on a cell of a world |
 | Eigenschaft | `Property`, `isWalkable` | Eigenschaft, begehbar | Value of an object that logic reads and sets |
 | Logik | `Rule` | Logik, „Wenn …“ | A trigger with its blocks |
-| Block | `Block` | Falls, Setze, Zeige, Bewege | One instruction |
+| Block | `Block` | Falls, Setze, Zeige, Bewege, Öffne Welt | One instruction |
+| Portal | `GotoBlock`, `Passage` | Öffne Welt, Ziel wählen | Block that puts the player into a cell of a world |
 | Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert | What starts a rule |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |

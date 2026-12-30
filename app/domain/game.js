@@ -22,7 +22,12 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, kind: 'set', target: string|null, property: string|null, mode: 'to'|'by', value: any }} SetBlock */
 /** @typedef {{ id: string, kind: 'say', text: string }} SayBlock */
 /** @typedef {{ id: string, kind: 'move', target: string|null, direction: Direction, count: number, duration: number }} MoveBlock  count: cells, duration: milliseconds for all of them */
-/** @typedef {IfBlock|SetBlock|SayBlock|MoveBlock} Block */
+/**
+ * Opens a world with the player at a place. worldId: null = no goal yet, then x and y are 0. x, y: counted from World.origin of that
+ * world, see cellOfGoal in logic.js. direction: where the player looks.
+ * @typedef {{ id: string, kind: 'goto', worldId: string|null, x: number, y: number, direction: Direction }} GotoBlock
+ */
+/** @typedef {IfBlock|SetBlock|SayBlock|MoveBlock|GotoBlock} Block */
 /** @typedef {{ id: string, name: string, picture: Cell|null, isWalkable: boolean, properties: Property[], rules: Rule[] }} Thing  an object, as a template (decision 0020) */
 /** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, boolean|number>, rules: Rule[]|null }} Placed  values: only the overridden ones; rules: null = those of the template */
 /** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[] }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */

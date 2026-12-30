@@ -5,7 +5,7 @@ import {
   buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
 } from '../art/things.js';
 import {
-  cliff, cloud, door, fire, flowers, grass, path, pathEdges, planks, roof, stone, tree, water,
+  bed, cliff, cloud, darkStone, door, fire, flowers, grass, mat, path, pathEdges, planks, roof, rug, stone, table, tree, water,
 } from '../art/world.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT } from './palette.js';
@@ -21,6 +21,10 @@ const CHARACTERS_ID = 'dorfbewohner';
 const WORLD_ID = 'quellental';
 const WIDTH = 28;
 const HEIGHT = 26;
+const HOUSE_ID = 'haus';
+const HOUSE = { width: 10, height: 8 };
+/** Where the mat lies, in front of the way out. */
+const EXIT = { x: 4, y: 7 };
 /** Upper left corners. */
 const TREES = [[10, 2], [20, 3], [13, 4], [20, 11], [0, 4], [2, 15], [8, 17], [13, 14], [20, 19]];
 const CLOUDS = [[1, 1], [14, 4], [19, 12], [5, 13], [12, 20]];
@@ -30,6 +34,12 @@ const THINGS_ID = 'gegenstaende';
 const THING_PICTURES = {
   'tuer-zu': door, 'tuer-offen': doorOpen, 'knopf-aus': buttonOff, 'knopf-an': buttonOn, 'hebel-aus': leverOff, 'hebel-an': leverOn,
   schild: sign, 'truhe-zu': chestShut, 'truhe-offen': chestOpen, klippe: cliff,
+  fussmatte: mat,
+};
+
+/** For the house, by tile id; behind all others in the tileset, because the ids of those count positions. @type {Record<string, Picture>} */
+const HOUSE_PICTURES = {
+  'mauer-dunkel': darkStone, teppich: rug, tisch: table, 'bett-oben': bed[0], 'bett-unten': bed[1],
 };
 
 /** @typedef {import('./game.js').Direction} Direction */
@@ -56,6 +66,7 @@ export function createExample() {
   const tiles = [
     ...single.map((picture) => ({ id: idOf(picture), pixels: picture.pixels })),
     ...[...treeParts, ...cloudParts].map(({ id, pixels }) => ({ id, pixels })),
+    ...Object.entries(HOUSE_PICTURES).map(([id, { pixels }]) => ({ id, pixels })),
   ];
   return {
     id: EXAMPLE_ID,
@@ -81,7 +92,7 @@ export function createExample() {
         ],
       },
     ],
-    worlds: [createValley(idOf, treeParts, cloudParts)],
+    worlds: [createValley(idOf, treeParts, cloudParts), createHouse(idOf)],
     start: { worldId: WORLD_ID, x: 6, y: 8 },
     actors: [
       { id: 'held', name: 'Held', looks: { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') } },
@@ -107,6 +118,21 @@ function partsOf(name, picture) {
   return parts;
 }
 
+/** Makes the layers of a world. @param {number} size number of cells */
+const layersOf = (size) => (/** @type {string} */ id, /** @type {string} */ name, fields = {}) => ({
+  id, name, opacity: 100, driftX: 0, driftY: 0, cells: Array(size).fill(null), ...fields,
+});
+
+/** Puts tiles into the layers of a world; equal cells share one object. @param {number} width */
+function penOf(width) {
+  /** @type {Map<string, import('./game.js').Cell>} */
+  const cells = new Map();
+  return ({ cells: target }, x, y, tileId, count = 1) => {
+    if (!cells.has(tileId)) cells.set(tileId, { tilesetId: TILESET_ID, tileId, count, duration: DEFAULT_DURATION });
+    target[y * width + x] = cells.get(tileId);
+  };
+}
+
 /**
  * A valley with a house, a pond, trees and a campfire. Door and cliff are objects.
  * @param {(picture: Picture) => string} idOf id of a single tile
@@ -115,21 +141,14 @@ function partsOf(name, picture) {
  * @returns {import('./game.js').World}
  */
 function createValley(idOf, treeParts, cloudParts) {
-  const layer = (id, name, fields = {}) => ({
-    id, name, opacity: 100, driftX: 0, driftY: 0, cells: Array(WIDTH * HEIGHT).fill(null), ...fields,
-  });
+  const layer = layersOf(WIDTH * HEIGHT);
   const [ground, objects, tops, clouds] = [
     layer('boden', 'Boden'), layer('objekte', 'Objekte'), layer('wipfel', 'Wipfel'),
     layer('wolken', 'Wolken', { opacity: 50, driftX: 6 }),
   ];
   const blocked = new Uint8Array(WIDTH * HEIGHT);
 
-  /** Equal cells share one object. @type {Map<string, import('./game.js').Cell>} */
-  const cells = new Map();
-  function put({ cells: target }, x, y, tileId, count = 1) {
-    if (!cells.has(tileId)) cells.set(tileId, { tilesetId: TILESET_ID, tileId, count, duration: DEFAULT_DURATION });
-    target[y * WIDTH + x] = cells.get(tileId);
-  }
+  const put = penOf(WIDTH);
   const block = (x, y) => (blocked[y * WIDTH + x] = 1);
 
   const [north, south, west, east] = pathEdges;
@@ -171,6 +190,34 @@ function createValley(idOf, treeParts, cloudParts) {
   };
 }
 
+/** The room behind the door of the valley. @param {(picture: Picture) => string} idOf id of a single tile @returns {import('./game.js').World} */
+function createHouse(idOf) {
+  const { width, height } = HOUSE;
+  const layer = layersOf(width * height);
+  const [ground, objects] = [layer('boden', 'Boden'), layer('objekte', 'Objekte')];
+  const blocked = new Uint8Array(width * height);
+  const put = penOf(width);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const isEdge = x === 0 || x === width - 1 || y === 0;
+      const isWall = isEdge || y === 1 || (y === height - 1 && x !== EXIT.x);
+      const isRug = (x === 4 || x === 5) && (y === 4 || y === 5);
+      put(ground, x, y, isEdge ? 'mauer-dunkel' : isWall ? idOf(stone) : isRug ? 'teppich' : idOf(planks));
+      if (isWall) blocked[y * width + x] = 1;
+    }
+  }
+  for (const [x, y, tileId, count] of /** @type {[number, number, string, number][]} */ ([
+    [8, 2, 'bett-oben', 1], [8, 3, 'bett-unten', 1], [2, 3, 'tisch', 1], [5, 2, idOf(fire[0]), fire.length],
+  ])) {
+    put(objects, x, y, tileId, count);
+    blocked[y * width + x] = 1;
+  }
+  return {
+    id: HOUSE_ID, name: 'Haus', width, height, cellWidth: SIZE, cellHeight: SIZE, layers: [ground, objects], characterLayerId: objects.id, blocked,
+    placed: [place('fussmatte', 'Fußmatte 1', EXIT.x, EXIT.y, whenEntered(open('hinaus', WORLD_ID, 5, 6, 'down')))], origin: { x: 0, y: 0 },
+  };
+}
+
 /** Places a figure at the bottom centre of a character tile, one row above the edge (decision 0054). @param {Picture} figure */
 const standing = (figure) =>
   paint(SIZE, 2 * SIZE, (pen) =>
@@ -187,20 +234,27 @@ const say = (id, text) => ({ id, kind: /** @type {const} */ ('say'), text });
 const ifIs = (id, target, property, value, then, otherwise) => ({
   id, kind: /** @type {const} */ ('if'), target, property, compare: /** @type {const} */ ('is'), value, then, else: otherwise,
 });
+/** @param {string} id @param {string} worldId @param {number} x @param {number} y @param {Direction} direction @returns {import('./game.js').GotoBlock} */
+const open = (id, worldId, x, y, direction) => ({ id, kind: 'goto', worldId, x, y, direction });
 /** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
 const whenTalkedTo = (...blocks) => [{ id: 'wenn', trigger: { kind: 'talk' }, blocks }];
+/** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
+const whenEntered = (...blocks) => [{ id: 'betreten', trigger: { kind: 'enter' }, blocks }];
+
+/** The picture of a door follows its property. @returns {import('./game.js').Rule[]} */
+const doorRules = () => [{
+  id: 'wenn', trigger: { kind: 'change', propertyId: 'offen' },
+  blocks: [ifIs('falls', 'self', 'offen', true,
+    [set('bild-offen', 'self', 'picture', showing('tuer-offen')), set('frei', 'self', 'walkable', true)],
+    [set('bild-zu', 'self', 'picture', showing('tuer-zu')), set('versperrt', 'self', 'walkable', false)],
+  )],
+}];
 
 /** The templates know only themselves and the player (decision 0058). @returns {import('./game.js').Thing[]} */
 const createThings = () => [
   {
     id: 'tuer', name: 'Tür', picture: showing('tuer-zu'), isWalkable: false, properties: [{ id: 'offen', name: 'offen', initial: false }],
-    rules: [{
-      id: 'wenn', trigger: { kind: 'change', propertyId: 'offen' },
-      blocks: [ifIs('falls', 'self', 'offen', true,
-        [set('bild-offen', 'self', 'picture', showing('tuer-offen')), set('frei', 'self', 'walkable', true)],
-        [set('bild-zu', 'self', 'picture', showing('tuer-zu')), set('versperrt', 'self', 'walkable', false)],
-      )],
-    }],
+    rules: doorRules(),
   },
   {
     id: 'knopf', name: 'Knopf', picture: showing('knopf-aus'), isWalkable: false,
@@ -233,13 +287,16 @@ const createThings = () => [
       blocks: [{ id: 'springen', kind: 'move', target: 'player', direction: 'down', count: 1, duration: 250 }],
     }],
   },
+  { id: 'fussmatte', name: 'Fußmatte', picture: showing('fussmatte'), isWalkable: true, properties: [], rules: [] },
 ];
 
-/** The button frees the lever, the lever opens the door. @returns {import('./game.js').Placed[]} */
+/** @param {string} thingId @param {string} name ends with a number @param {number} x @param {number} y @param {import('./game.js').Rule[]|null} [rules] @returns {import('./game.js').Placed} */
+const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
+
+/** The button frees the lever, the lever opens the door, the door leads into the house. @returns {import('./game.js').Placed[]} */
 function placeThings() {
-  const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
   return [
-    place('tuer', 'Tür 1', 5, 5),
+    place('tuer', 'Tür 1', 5, 5, [...whenEntered(open('hinein', HOUSE_ID, 4, 6, 'up')), ...doorRules()]),
     place('knopf', 'Knopf 1', 9, 7, whenTalkedTo(
       set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an')),
       say('text', 'Klick! Jetzt lässt sich der Hebel bewegen.'),

@@ -3,6 +3,7 @@ import { computed, provide, shallowRef } from '../vendor/vue.esm-browser.prod.js
 import { RpgButton } from './base.js';
 import { PixelIcon } from './icons.js';
 import { LOGIC } from './logic-state.js';
+import { ZOOMS } from './map-tools.js';
 import { LayerList } from './layer-list.js';
 import { PlacedSettings } from './placed-settings.js';
 import { ThingStrip } from './thing-strip.js';
@@ -13,7 +14,7 @@ import { WalkabilitySettings } from './walkability-settings.js';
 import { WorldDialog } from './world-dialogs.js';
 import { WorldList } from './world-list.js';
 import { WorldMap } from './world-map.js';
-import { WORLD_EDITOR, ZOOMS, createWorldEditor } from './world-state.js';
+import { WORLD_EDITOR, createWorldEditor } from './world-state.js';
 
 /** Emits: tilesets, things (the user wants to go to that editor) */
 export const WorldEditor = {

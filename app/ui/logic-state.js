@@ -3,7 +3,7 @@
 import { computed, inject, nextTick, onScopeDispose, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { lookOf } from '../domain/actor.js';
 import {
-  MAX_BLOCKS, addRule, allBlocks, allOf, branchesOf, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
+  MAX_BLOCKS, addRule, allBlocks, allOf, branchesOf, cellOfGoal, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
   insertBlock, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger, templateOf,
 } from '../domain/logic.js';
 import { thingOfTarget } from '../domain/thing.js';
@@ -34,9 +34,10 @@ const SIGN = 24;
  * @param {import('vue').ComputedRef<{ thing: import('../domain/game.js').Thing, world: import('../domain/game.js').World|null, rules: Rule[] }|null>} options.owner
  *   world: null for a template; null: no object is chosen
  * @param {(edit: (rules: Rule[]) => Rule[]) => void} options.edit changes the rules of the owner
+ * @param {() => string} options.openWorldId of the world editor, where the choice of a goal begins
  * @param {(blockId: string) => void} [options.aim] lets the user click a target; without it the slot is a menu
  */
-export function createLogic({ game, owner, edit, aim }) {
+export function createLogic({ game, owner, edit, openWorldId, aim }) {
   const rules = computed(() => owner.value?.rules ?? []);
   const isFull = computed(() => countBlocks(rules.value) >= MAX_BLOCKS);
   /** Element that holds the rules. @type {import('vue').Ref<HTMLElement|null>} */
@@ -58,6 +59,14 @@ export function createLogic({ game, owner, edit, aim }) {
     if (!thing) return null;
     const placed = owner.value?.world?.placed.find(({ id }) => id === target);
     return { name: templateOf(target) === null ? (placed?.name ?? 'Dieses') : `Alle ${thing.name}`, sign: signOf(thing.picture) };
+  }
+
+  /** @param {import('../domain/game.js').GotoBlock} goal @returns {string} empty: none is chosen */
+  function describeGoal(goal) {
+    const world = game.value.worlds.find(({ id }) => id === goal.worldId);
+    if (!world) return '';
+    const { x, y } = cellOfGoal(world, goal);
+    return `${world.name}, Feld ${x + 1} / ${y + 1}`;
   }
 
   /** Targets that mean every object of a template, for a menu. */
@@ -258,10 +267,13 @@ export function createLogic({ game, owner, edit, aim }) {
   }
   onScopeDispose(cancel);
 
-  // Picture dialog
+  // Dialogs
 
   /** Block whose picture is being chosen. */
   const pickingId = ref('');
+  /** Block whose goal is being chosen. */
+  const goalId = ref('');
+  const blockOf = (/** @type {string} */ id) => (id ? findBlock(rules.value, id)?.block : undefined);
 
   return reactive({
     owner, rules, isFull, root, drag, thingOf, signOf, describe, groups, aim, focus,
@@ -273,8 +285,13 @@ export function createLogic({ game, owner, edit, aim }) {
     wasDragged: (event) => hasDragged && event.detail > 0,
     /** It shows an empty target, whose place in the world is being clicked. */
     aimedId: ref(''),
-    picking: computed(() => (pickingId.value ? findBlock(rules.value, pickingId.value)?.block : undefined)),
+    picking: computed(() => blockOf(pickingId.value)),
     pick: (id) => (pickingId.value = id),
+    describeGoal, openWorldId,
+    game: computed(() => game.value),
+    choosingGoal: computed(() => blockOf(goalId.value)),
+    /** @param {string} id empty: closes the dialog */
+    chooseGoal: (id) => (goalId.value = id),
   });
 }
 

@@ -1,11 +1,11 @@
 // From the running game to a save and back (decisions 0014, 0059). A save holds only what differs from the beginning of the game, so
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
-import { typeOfProperty, mapBlocks, withoutProperty } from './logic.js';
-import { nextCell } from './movement.js';
+import { cellOfGoal, mapBlocks, typeOfProperty, withoutGoal, withoutProperty } from './logic.js';
+import { cellsOf, nextCell } from './movement.js';
 import { contains } from './paint.js';
-import { beginPlay, beginWorlds, finishStep, isFreeCell } from './play.js';
+import { beginPlay, beginWorlds, finishPassage, finishStep, isFreeCell, isHere } from './play.js';
 import { startOf } from './start.js';
-import { isSamePicture, thingOfTarget } from './thing.js';
+import { countGoals, isSamePicture, thingOfTarget } from './thing.js';
 
 /** @typedef {import('./game.js').Block} Block */
 /** @typedef {import('./game.js').Cell} Cell */
@@ -59,9 +59,10 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
  * @returns {Save}
  */
 export function toSave(game, play, { id, savedAt }) {
-  const { worldId, mover, worlds, runs, text } = finishStep(game, play);
+  const { worldId, mover, worlds, runs, text } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
-  const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) => key === worldId && isSamePlace(state, mover);
+  const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) =>
+    key === worldId && cellsOf(state).some((cell) => isSamePlace(cell, mover));
   const { x, y, motion } = shifted(mover, originOf(game, worldId), -1);
   const changes = Object.entries(worlds).map(([key, things]) => [
     key,
@@ -79,7 +80,7 @@ export function toSave(game, play, { id, savedAt }) {
 }
 
 /**
- * isAtPlayer: an object that has closed around the player is stored in any case, to tell it from one that the editor put there.
+ * isAtPlayer: an object that has closed around the player, or into which it has arrived, is stored in any case, to tell it from one that the editor put there.
  * @param {ThingState} state @param {ThingState} before @param {import('./paint.js').Point} origin @param {boolean} isAtPlayer @returns {SavedThing|null}
  */
 function differenceOf(state, before, origin, isAtPlayer) {
@@ -127,7 +128,9 @@ export function resumePlay(game, save) {
     /** Of objects that are not known to have closed around the player. */
     const others = Object.entries(play.worlds[world.id]).filter(([id]) => own(own(save.worlds, world.id) ?? {}, id)?.isWalkable !== false);
     const around = { ...play, worldId: world.id, worlds: { ...play.worlds, [world.id]: Object.fromEntries(others) } };
-    if (isFreeCell(game, around, { x, y })) play = { ...play, worldId: world.id, mover: { ...play.mover, x, y, facing, motion } };
+    // A goal counts even if it was blocked later: the player arrives there all the same (decision 0064)
+    const isGoal = contains(world, { x, y }) && countGoals(game, world.id, (place) => isSamePlace(place, save)) > 0;
+    if (isGoal || isFreeCell(game, around, { x, y })) play = { ...play, worldId: world.id, mover: { ...play.mover, x, y, facing, motion } };
   }
   play.runs = save.runs.flatMap((run) => {
     const world = game.worlds.find(({ id }) => id === run.worldId);
@@ -171,6 +174,10 @@ const hasTile = ({ tilesets }, picture) =>
 
 /** As if the editor had cleaned the block when it changed the game. @param {Game} game @param {{ thing: Thing, world: World }} owner @param {Block} block @returns {Block} */
 function usable(game, owner, block) {
+  if (block.kind === 'goto') {
+    const world = game.worlds.find(({ id }) => id === block.worldId);
+    return world && contains(world, cellOfGoal(world, block)) ? block : withoutGoal(block);
+  }
   if (!('property' in block)) return block;
   const type = typeOfProperty(thingOfTarget(game.things, owner, block.target), block.property);
   if (type === 'picture' && (block.value === null || typeof block.value === 'object')) {
@@ -187,12 +194,14 @@ function withPairedMotions(game, play) {
   const runs = play.runs.map((run) => {
     const { worldId, mover, waitsFor } = run;
     if (waitsFor !== 'motion' || mover === null) return run;
-    const body = mover === 'player' ? (worldId === play.worldId ? play.mover : undefined) : own(play.worlds[worldId], mover);
+    const isPlayer = mover === 'player';
+    const inWorld = isPlayer ? play.worldId : worldId;
+    const body = isPlayer ? (isHere(play, run) ? play.mover : undefined) : own(play.worlds[worldId], mover);
     // Objects and the player do not count: they may have come there after the movement began
     const isGoing =
-      body?.motion && !going[worldId].has(mover) &&
-      isFreeCell(game, { ...play, worldId, worlds: { [worldId]: {} } }, nextCell(body, body.motion.direction));
-    if (isGoing) going[worldId].add(mover);
+      body?.motion && !going[inWorld].has(mover) &&
+      isFreeCell(game, { ...play, worldId: inWorld, worlds: { [inWorld]: {} } }, nextCell(body, body.motion.direction));
+    if (isGoing) going[inWorld].add(mover);
     return isGoing ? run : { ...run, waitsFor: null, mover: null };
   });
   const settle = (/** @type {Record<string, ThingState>} */ things, /** @type {Set<string>} */ movers) =>
@@ -209,6 +218,6 @@ function withPairedMotions(game, play) {
 function withOpenText(play) {
   const [run, ...others] = play.runs;
   const [block, ...rest] = run?.rest ?? [];
-  if (block?.kind !== 'say' || block.text.trim() === '' || run.waitsFor !== null || run.worldId !== play.worldId) return play;
+  if (block?.kind !== 'say' || block.text.trim() === '' || run.waitsFor !== null || !isHere(play, run)) return play;
   return { ...play, text: block.text, runs: [{ ...run, waitsFor: 'text', rest }, ...others] };
 }

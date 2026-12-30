@@ -2,8 +2,9 @@
 import { altersAnimation, showsTile } from './animation.js';
 import { MAX_WORLD_SIZE, cleanName, copyName } from './game.js';
 import { changeEntry, moveEntry } from './list.js';
+import { cellOfGoal } from './logic.js';
 import { contains, linePoints } from './paint.js';
-import { shiftPlaced } from './thing.js';
+import { countGoals, emptyGoals, shiftPlaced, turnGoals } from './thing.js';
 
 /** @typedef {import('./game.js').Cell} Cell */
 /** @typedef {import('./game.js').Game} Game */
@@ -48,26 +49,56 @@ export const addWorld = (game, world) => ({ ...game, worlds: [...game.worlds, wo
 export const renameWorld = (game, id, name) => changeWorld(game, id, (world) => ({ ...world, name: cleanName(name) }));
 
 /** Puts a copy right behind the original. @param {Game} game @param {string} id @param {string} copyId @returns {Game} */
-export const duplicateWorld = (game, id, copyId) => ({
-  ...game,
-  worlds: game.worlds.flatMap((world) => (world.id === id ? [world, { ...world, id: copyId, name: copyName(world.name) }] : [world])),
-});
+export const duplicateWorld = (game, id, copyId) =>
+  turnGoals({
+    ...game,
+    worlds: game.worlds.flatMap((world) => (world.id === id ? [world, { ...world, id: copyId, name: copyName(world.name) }] : [world])),
+  }, id, copyId);
 
 /** @param {Game} game @param {string} id @returns {Game} */
-export const removeWorld = (game, id) => ({
+const withoutWorld = (game, id) => ({
   ...game,
   worlds: game.worlds.filter((world) => world.id !== id),
   start: game.start?.worldId === id ? null : game.start,
 });
 
+/** Blocks elsewhere that open it lose their goal. @param {Game} game @param {string} id */
+export const removeWorld = (game, id) => emptyGoals(withoutWorld(game, id), id);
+
+/** Blocks that lose their goal with the world. @param {Game} game @param {string} id */
+export const countWorldGoals = (game, id) => countGoals(withoutWorld(game, id), id);
+
 /**
- * Everything keeps its place in the picture; start point and objects outside are dropped.
+ * Everything keeps its place in the picture; start point, objects and goals outside are dropped.
+ * @param {Game} game
+ * @param {string} id
+ * @param {Sides} sides
+ */
+export function resizeWorld(game, id, sides) {
+  const resized = withSize(game, id, sides);
+  return resized === game ? game : emptyGoals(resized, id, isOutside(resized, id));
+}
+
+/** Blocks of what remains whose goal resizing would cut off. @param {Game} game @param {string} id @param {Sides} sides */
+export function countCutGoals(game, id, sides) {
+  const resized = withSize(game, id, sides);
+  return resized === game ? 0 : countGoals(resized, id, isOutside(resized, id));
+}
+
+/** @param {Game} game @param {string} id @returns {(place: import('./paint.js').Point) => boolean} */
+function isOutside(game, id) {
+  const world = /** @type {World} */ (worldOf(game, id));
+  return (place) => !contains(world, cellOfGoal(world, place));
+}
+
+/**
+ * Leaves the goals of blocks as they are.
  * @param {Game} game
  * @param {string} id
  * @param {Sides} sides
  * @returns {Game}
  */
-export function resizeWorld(game, id, { left, top, right, bottom }) {
+function withSize(game, id, { left, top, right, bottom }) {
   const world = worldOf(game, id);
   if (!world) return game;
   const width = world.width + left + right;
@@ -116,7 +147,7 @@ export function countLostCells(world, { left, top, right, bottom }) {
 }
 
 /** Resizing would cut off the cell with the flag. @param {Game} game @param {string} id @param {Sides} sides */
-export const losesStart = (game, id, sides) => game.start !== null && resizeWorld(game, id, sides).start === null;
+export const losesStart = (game, id, sides) => game.start !== null && withSize(game, id, sides).start === null;
 
 // Layers
 

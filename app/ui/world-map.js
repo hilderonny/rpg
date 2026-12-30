@@ -5,25 +5,10 @@ import { drawThings } from './game-scene.js';
 import { RpgButton } from './base.js';
 import { SlotMenu } from './logic-slots.js';
 import { ICON_SIZE, drawIcon } from './icons.js';
+import { CHOSEN, FADED, FORBIDDEN, checks, drawFrame, drawGrid, wheelFor } from './map-tools.js';
 import { makeCanvas } from './pictures.js';
 import { drawBlocked, drawWorld, placeCells } from './world-canvas.js';
 import { useWorldEditor } from './world-state.js';
-
-/** Opacity of the other layers when they are faded. */
-const FADED = 0.3;
-/** Wheel movement that makes one zoom step; touchpads send many small ones. */
-const ZOOM_WHEEL = 40;
-/** Pixels per line, for browsers that report the wheel in lines. */
-const LINE = 40;
-
-/** Ground that shows through empty cells. */
-const checks = makeCanvas(16, 16, (context) => {
-  context.fillStyle = '#ffffff';
-  context.fillRect(0, 0, 16, 16);
-  context.fillStyle = '#e3e8f3';
-  context.fillRect(0, 0, 8, 8);
-  context.fillRect(8, 8, 8, 8);
-});
 
 const flag = makeCanvas(ICON_SIZE, ICON_SIZE, (context) => drawIcon(context, 'flag'));
 
@@ -124,22 +109,15 @@ export const WorldMap = {
       isMoving.value = false;
     }
 
-    let turned = 0;
-    function onWheel(event) {
-      event.preventDefault();
-      const factor = event.deltaMode === 0 ? 1 : LINE;
-      const [x, y] = [event.deltaX * factor, event.deltaY * factor];
-      if (event.ctrlKey || event.metaKey) {
-        if (Math.sign(turned) !== Math.sign(y)) turned = 0;
-        turned += y;
-        if (Math.abs(turned) < ZOOM_WHEEL) return;
-        editor.zoom(turned < 0 ? 1 : -1, spotOf(event));
-        turned = 0;
-      } else {
+    const turn = wheelFor({
+      zoom: (step, event) => editor.zoom(step, spotOf(event)),
+      move(right, down) {
         const { view } = editor;
-        const [right, down] = event.shiftKey && x === 0 ? [y, 0] : [x, y];
         editor.look({ ...view, x: view.x + right / view.zoom, y: view.y + down / view.zoom });
-      }
+      },
+    });
+    function onWheel(event) {
+      turn(event);
       hover.value = cellAt(event);
     }
 
@@ -208,7 +186,7 @@ export const WorldMap = {
       });
       wait = Math.min(wait, worldWait);
       if (wait < Infinity) timer = setTimeout(request, wait);
-      drawOverlay(place, area, ratio);
+      drawOverlay(place, ratio);
     }
 
     /** What lies below the characters stays clear with walkability, because it decides what is blocked. */
@@ -273,37 +251,20 @@ export const WorldMap = {
       }
     }
 
-    function drawOverlay(place, [left, top, width, height], ratio) {
+    function drawOverlay(place, ratio) {
       const { world } = editor;
       const element = overlay.value;
       const context = element.getContext('2d');
       context.clearRect(0, 0, element.width, element.height);
-      if (editor.grid) {
-        const line = Math.max(1, Math.round(ratio));
-        context.fillStyle = '#10122a24';
-        for (let x = 0; x <= world.width; x++) {
-          const at = place.x(x);
-          if (at >= 0 && at <= element.width) context.fillRect(at, top, line, height);
-        }
-        for (let y = 0; y <= world.height; y++) {
-          const at = place.y(y);
-          if (at >= 0 && at <= element.height) context.fillRect(left, at, width, line);
-        }
-      }
+      if (editor.grid) drawGrid(context, world, place, ratio, '#10122a24');
       if (editor.isWalkability) drawBlocked(context, { world, view: editor.view, scale: editor.view.zoom * ratio });
       if (editor.mode === 'things') drawPlaced(context, place, ratio);
       const { start } = editor.game;
       if (start?.worldId === world.id) drawFlag(context, place, start, editor.isPlacing ? 0.4 : 1);
       const isForbidden = editor.isPlacing && hover.value && !editor.canPlace(hover.value);
       if (hover.value && !isHolding.value && !isMoving.value && contains(world, hover.value)) {
-        const { x, y } = hover.value;
-        const box = [place.x(x), place.y(y), place.x(x + 1) - place.x(x), place.y(y + 1) - place.y(y)];
         if (editor.isPlacing && !isForbidden) drawFlag(context, place, hover.value, 1);
-        for (const [color, thick] of [['#262a52', 6], [isForbidden ? '#ef7a5a' : '#ffc64a', 3]]) {
-          context.strokeStyle = color;
-          context.lineWidth = thick * ratio;
-          context.strokeRect(...box);
-        }
+        drawFrame(context, place, hover.value, ratio, isForbidden ? FORBIDDEN : CHOSEN);
       }
     }
 

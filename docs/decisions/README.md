@@ -86,3 +86,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0062](0062-m4b-assumptions.md) | Details of the save | accepted |
 | [0063](0063-portal-as-block.md) | A portal is a logic block | accepted |
 | [0064](0064-portal-details.md) | Details of portals | assumption |
+| [0065](0065-m5-assumptions.md) | Details found while building portals | assumption |

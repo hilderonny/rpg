@@ -3,7 +3,7 @@
 import { altersAnimation, showsTile } from './animation.js';
 import { MAX_NAME_LENGTH, cleanName, copyName } from './game.js';
 import { mapSame } from './list.js';
-import { allBlocks, allOf, copyRules, mapBlocks, templateOf, withoutProperty } from './logic.js';
+import { allBlocks, allOf, copyRules, mapBlocks, templateOf, withoutGoal, withoutProperty } from './logic.js';
 import { contains, linePoints } from './paint.js';
 
 /** @typedef {import('./game.js').Block} Block */
@@ -84,6 +84,25 @@ function changeBlocks(game, matches, change, changeRule = (rule) => rule) {
   );
   return withFields(game, { things, worlds });
 }
+
+// Goals of "Öffne Welt"
+
+/** Blocks that open the world. isMeant: only with such a place, which counts from the origin. @param {string} worldId @param {(place: Point) => boolean} isMeant @returns {Matches} */
+const opens = (worldId, isMeant) => (block) => block.kind === 'goto' && block.worldId === worldId && isMeant(block);
+
+/** @param {Game} game @param {string} worldId @param {(place: Point) => boolean} [isMeant] see opens */
+export const countGoals = (game, worldId, isMeant = () => true) => sumOf(usesOf(game, opens(worldId, isMeant)));
+
+/** @param {Game} game @param {string} worldId @param {(place: Point) => boolean} [isMeant] see opens */
+export const emptyGoals = (game, worldId, isMeant = () => true) => changeBlocks(game, opens(worldId, isMeant), withoutGoal);
+
+/** For a copy of a world: portals within the original stay within the copy. @param {Game} game @param {string} worldId @param {string} copyId */
+export const turnGoals = (game, worldId, copyId) =>
+  changeBlocks(
+    game,
+    (block, owner) => owner.world?.id === copyId && opens(worldId, () => true)(block, owner),
+    (block) => /** @type {Block} */ ({ ...block, worldId: copyId }),
+  );
 
 // Templates
 

@@ -43,6 +43,7 @@ export function createThingEditor(workspace) {
       const { id } = thing.value;
       change((now) => editRules(now, id, edit));
     },
+    openWorldId: () => workspace.worldId,
   });
 
   /** @param {Parameters<typeof editThing>[2]} fields */

@@ -1,12 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
-import { addActors, addOrigins, addThings, addWorlds } from '../domain/file.js';
+import { addActors, addFollows, addOrigins, addThings, addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 5;
+const VERSION = 6;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -34,7 +34,14 @@ export async function openDatabase(createFirst) {
       games.add(createFirst());
       return;
     }
-    /** @type {IDBTransaction} */ (request.transaction).objectStore('saves').clear(); // before 5 they had no content
+    const saves = /** @type {IDBTransaction} */ (request.transaction).objectStore('saves');
+    if (oldVersion < 5) saves.clear(); // they had no content
+    else saves.openCursor().onsuccess = ({ target }) => {
+      const cursor = target.result;
+      if (!cursor) return;
+      cursor.update(addFollows(cursor.value));
+      cursor.continue();
+    };
     const upgrade = (game) => [addWorlds, addActors, addThings, addOrigins].slice(oldVersion - 1).reduce((now, step) => step(now), game);
     const example = createFirst();
     const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');

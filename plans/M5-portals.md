@@ -82,8 +82,8 @@
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 390x844, matches the mockups
-- [ ] Example game: open the door, into the house, out by the mat; the door is still open. Close the tab in the house, "Weiterspielen" continues there
-- [ ] A save made with M4b still works after the upgrade
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 390x844, matches the mockups
+- [x] Example game: open the door, into the house, out by the mat; the door is still open. Close the tab in the house, "Weiterspielen" continues there
+- [x] A save made with M4b still works after the upgrade
+- [x] Docs and `docs/status.md` updated in the same commit
