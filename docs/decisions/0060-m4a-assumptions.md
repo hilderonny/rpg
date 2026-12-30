@@ -1,6 +1,6 @@
 # 0060 – Details of objects and logic blocks
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
 
 ## Context
