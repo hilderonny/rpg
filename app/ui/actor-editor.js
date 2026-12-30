@@ -56,7 +56,7 @@ export const ActorEditor = {
         </div>
         <ActorCross v-if="editor.mode === 'looks'"/>
         <div v-else class="panel logic-panel scrolls">
-          <p v-if="!editor.hasLogic" class="muted">Die Spielfigur steuerst du selbst.</p>
+          <p v-if="!editor.hasLogic" class="muted">Die Spielfigur steuerst du selbst, sie braucht keine Logik. Ihre Eigenschaften können alle Objekte und Figuren mit „Falls“ und „Setze“ lesen und ändern.</p>
           <LogicEditor v-else :key="editor.actor.id"/>
         </div>
       </section>

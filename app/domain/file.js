@@ -3,8 +3,8 @@ import {
   DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
 import {
-  FIXED_IDS, MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
-  countBlocks, templateOf, typeOfProperty,
+  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
+  countBlocks, templateOf, typeFor, typeOfProperty,
 } from './logic.js';
 import { ticksOf } from './movement.js';
 import { contains } from './paint.js';
@@ -16,7 +16,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 8;
+export const VERSION = 9;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -30,6 +30,7 @@ export const MIGRATIONS = {
   5: (file) => ({ ...file, game: addOrigins(file.game), saves: [] }), // saves had no content
   6: (file) => ({ ...file, saves: file.saves.map(addFollows) }),
   7: (file) => ({ ...file, game: addActorLogic(file.game), saves: file.saves.map(addRepeats) }),
+  8: (file) => ({ ...file, saves: file.saves.map(addPartyValues) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -63,6 +64,9 @@ export function addRepeats(save) {
     runs: save.runs.map((run) => ({ ...run, repeats: false, ticks: 0 })),
   };
 }
+
+/** Version 8 to 9, also for stored saves: the player character has values. @returns {any} */
+export const addPartyValues = (save) => ({ ...save, party: save.party.map((member) => ({ ...member, values: {} })) });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -249,6 +253,7 @@ function readTemplates(game, tilesets) {
   const tiles = pictureTiles(tilesets);
   const characterTiles = tileIds(tilesets.filter((set) => set.usage === 'character'));
   const templates = {
+    playerId: game.playerId, // checked with the rest of the game
     things: readList(game.things, (thing) => readThing(thing, tiles)),
     actors: readList(game.actors, (actor) => readActor(actor, characterTiles)),
   };
@@ -257,7 +262,7 @@ function readTemplates(game, tilesets) {
   // Rules can mean any template
   const withRules = (list, source) =>
     list.map((template, index) => ({ ...template, rules: readRules(source[index].rules, { templates, template, world: null, worlds: game.worlds, tiles }) }));
-  return { things: withRules(things, game.things), actors: withRules(actors, game.actors) };
+  return { playerId: templates.playerId, things: withRules(things, game.things), actors: withRules(actors, game.actors) };
 }
 
 /** Without its rules. @returns {import('./game.js').Actor} */
@@ -378,6 +383,17 @@ const BLOCKS = {
     check(typeof text === 'string' && text.length <= MAX_TEXT);
     return { text };
   },
+  ask({ text, answers }, context, depth) {
+    check(typeof text === 'string' && text.length <= MAX_TEXT);
+    check(Array.isArray(answers) && answers.length >= 1 && answers.length <= MAX_ANSWERS);
+    return {
+      text,
+      answers: readList(answers, (answer) => {
+        check(typeof answer.text === 'string' && answer.text.length <= MAX_ANSWER);
+        return { id: readId(answer.id), text: answer.text, blocks: readBlocks(answer.blocks, context, depth + 1) };
+      }),
+    };
+  },
   move({ target, direction, count, duration }, context) {
     if (context) check(target === null || target === 'player' || (templateOf(target) === null && templateOfTarget(context.templates, context, target)));
     check(direction !== 'toPlayer' || target !== 'player');
@@ -402,8 +418,8 @@ function readChoice(block, context, word, words) {
     return { target: readReference(target), property: readReference(property), [word]: block[word], value: readAnyValue(value) };
   }
   const template = templateOfTarget(context.templates, context, target);
-  check(target === null || (template && (word === 'mode' || templateOf(target) === null)));
-  const type = typeOfProperty(template, property);
+  check(target === null || target === 'player' || (template && (word === 'mode' || templateOf(target) === null)));
+  const type = typeFor(target, template, property);
   check(type !== null || (property === null && value === null));
   check(words.includes(block[word]) && (type === 'number' || block[word] === words[0]));
   const readTyped = () => {
@@ -412,7 +428,7 @@ function readChoice(block, context, word, words) {
       return null;
     }
     if (type === 'picture') return readCell(value, context.tiles);
-    return type === 'direction' && word === 'mode' ? readDirection(value, 'toPlayer') : readValue(value, type);
+    return type === 'direction' && word === 'mode' && target !== 'player' ? readDirection(value, 'toPlayer') : readValue(value, type);
   };
   return { target, property, [word]: block[word], value: readTyped() };
 }
@@ -544,7 +560,9 @@ function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, w
     id: readId(id),
     gameId: readId(gameId),
     savedAt: readInt(savedAt, 0, MAX_TIME),
-    party: readList(party, ({ actorId }) => ({ actorId: readId(actorId) }), ({ actorId }) => actorId),
+    party: readList(party, ({ actorId, values }) => ({
+      actorId: readId(actorId), values: readRecord(values, (value) => /** @type {boolean|number} */ (readValue(value, typeof value))),
+    }), ({ actorId }) => actorId),
     worldId: readId(worldId),
     ...readPoint({ x, y }),
     facing: readDirection(facing),

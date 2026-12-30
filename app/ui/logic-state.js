@@ -3,8 +3,8 @@
 import { computed, inject, nextTick, onScopeDispose, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { isActor } from '../domain/game.js';
 import {
-  MAX_BLOCKS, addRule, allBlocks, allOf, branchesOf, cellOfGoal, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
-  insertBlock, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger, templateOf,
+  MAX_BLOCKS, addAnswer, addRule, allBlocks, allOf, blocksIn, cellOfGoal, changeBlock, chooseProperty, chooseTarget, countBlocks, createBlock, createRule, findBlock,
+  insertBlock, moveBlock, moveRule, nextPlace, removeAnswer, removeBlock, removeRule, setTrigger, templateOf, writeAnswer,
 } from '../domain/logic.js';
 import { countTemplateUses, templateOfTarget } from '../domain/template.js';
 import { signOfCell, signOfTemplate } from './base.js';
@@ -280,6 +280,14 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
 
   /** Block whose picture is being chosen. */
   const pickingId = ref('');
+  /** Answer to be deleted, if blocks get lost with it. @type {import('vue').ShallowRef<{ blockId: string, answerId: string }|null>} */
+  const losing = shallowRef(null);
+  /** @param {string} blockId @param {string} answerId */
+  function askRemoval(blockId, answerId) {
+    const block = blockOf(blockId);
+    if (block && blocksIn(block, answerId).length) losing.value = { blockId, answerId };
+    else edit((now) => removeAnswer(now, blockId, answerId));
+  }
   /** Block whose goal is being chosen. */
   const goalId = ref('');
   const blockOf = (/** @type {string} */ id) => (id ? findBlock(rules.value, id)?.block : undefined);
@@ -297,6 +305,15 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
     picking: computed(() => blockOf(pickingId.value)),
     pick: (id) => (pickingId.value = id),
     describeGoal, openWorldId,
+    addAnswer: (blockId) => edit((now) => addAnswer(now, blockId, newId())),
+    writeAnswer: (blockId, answerId, text) => edit((now) => writeAnswer(now, blockId, answerId, text)),
+    removeAnswer: askRemoval, losing,
+    /** @param {boolean} isSure */
+    closeLosing(isSure) {
+      const lost = losing.value;
+      losing.value = null;
+      if (isSure && lost) edit((now) => removeAnswer(now, lost.blockId, lost.answerId));
+    },
     game: computed(() => game.value),
     choosingGoal: computed(() => blockOf(goalId.value)),
     /** @param {string} id empty: closes the dialog */
@@ -353,12 +370,9 @@ function placeAt(root, x, y, heldId) {
   }
   const { rule = '', parent, branch } = list.dataset;
   return {
-    ruleId: rule, parentId: parent || null, branch: /** @type {'then'|'else'|undefined} */ (branch || undefined) ?? null,
+    ruleId: rule, parentId: parent || null, branch: branch || null,
     index: countAbove(childBlocks(list), y),
   };
 }
 /** @param {Element} list @returns {HTMLElement[]} */
 const childBlocks = (list) => /** @type {HTMLElement[]} */ ([...list.children].filter((child) => child instanceof HTMLElement && child.dataset.id));
-
-/** @param {Block} block */
-export const hasBranches = (block) => branchesOf(block).length > 0;

@@ -1,12 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
-import { addActorLogic, addActors, addFollows, addOrigins, addRepeats, addThings, addWorlds } from '../domain/file.js';
+import { addActorLogic, addActors, addFollows, addOrigins, addPartyValues, addRepeats, addThings, addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 7;
+const VERSION = 8;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -42,7 +42,7 @@ export async function openDatabase(createFirst) {
     else saves.openCursor().onsuccess = ({ target }) => {
       const cursor = target.result;
       if (!cursor) return;
-      cursor.update(applied([addFollows, addRepeats].slice(oldVersion - 5), cursor.value));
+      cursor.update(applied([addFollows, addRepeats, addPartyValues].slice(oldVersion - 5), cursor.value));
       cursor.continue();
     };
     // Version 6 changed nothing in games

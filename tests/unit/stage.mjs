@@ -1,11 +1,13 @@
 // For tests of the running game: small blocks, and a world drawn with letters.
 import { createBlock } from '../../app/domain/logic.js';
-import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { advancePlay, beginPlay, interact, speechOf } from '../../app/domain/play.js';
 
 export const picture = (tileId) => ({ tilesetId: 's', tileId, count: 1, duration: 250 });
 export const set = (target, property, value, mode = 'to') => ({ ...createBlock('set', 'x'), target, property, value, mode });
 export const when = (target, property, value, then, otherwise = [], compare = 'is') => ({ ...createBlock('if', 'x'), target, property, value, compare, then, else: otherwise });
 export const say = (text) => ({ id: 'x', kind: 'say', text });
+/** answers: text to blocks; the text is also the id. */
+export const ask = (text, answers) => ({ id: 'x', kind: 'ask', text, answers: Object.entries(answers).map(([id, blocks]) => ({ id: id.trim() || 'empty', text: id, blocks })) });
 export const move = (target, direction, count = 1, duration = 250 * count) => ({ id: 'x', kind: 'move', target, direction, count, duration });
 export const goto = (worldId, x, y, direction = 'down') => ({ ...createBlock('goto', 'x'), worldId, x, y, direction });
 export const on = (kind, ...blocks) => ({ id: `${kind}-${Math.round(blocks.length)}`, trigger: { kind }, blocks });
@@ -13,7 +15,8 @@ export const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`
 
 /**
  * Rows of a map: '#' blocked, '@' player, other letters an object each, described in `things`:
- * { isWalkable, properties: { name: initial }, values, rules }, for characters { isActor: true, facing, isVisible, ... }
+ * { isWalkable, properties: { name: initial }, values, rules }, for characters { isActor: true, facing, isVisible, ... };
+ * '@' describes the player character, which is not placed
  */
 export function begin(rows, things = {}, more = [], seed = 0) {
   const width = rows[0].length;
@@ -25,17 +28,18 @@ export function begin(rows, things = {}, more = [], seed = 0) {
     properties: Object.entries(properties).map(([name, initial]) => ({ id: name, name, initial })),
   });
   const placed = letters.flatMap((letter, index) =>
-    things[letter] ? [{ id: letter, thingId: letter, name: letter, ...at(index), values: things[letter].values ?? {}, rules: null }] : [],
+    letter !== '@' && things[letter] ? [{ id: letter, thingId: letter, name: letter, ...at(index), values: things[letter].values ?? {}, rules: null }] : [],
   );
   placed.push(...more);
   const world = { id: 'w', width, height: rows.length, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)), placed };
-  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true) };
+  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true), playerId: things['@'] ? '@' : null };
   let play = beginPlay(game, { world, ...at(letters.indexOf('@')) }, seed);
   return {
     game, world,
     get play() { return play; },
     get at() { return [play.mover.x, play.mover.y]; },
     get text() { return play.text; },
+    get speech() { return speechOf(game, play); },
     thing: (id) => play.worlds.w[id],
     /** Holds a direction, or nothing, for some seconds. */
     wait(seconds, wanted = null, frame = 1 / 60) {
@@ -43,6 +47,6 @@ export function begin(rows, things = {}, more = [], seed = 0) {
       return this;
     },
     step(direction) { return this.wait(1 / 60, direction).wait(0.4); },
-    press() { play = interact(game, play); return this; },
+    press(answerId) { play = interact(game, play, answerId); return this; },
   };
 }

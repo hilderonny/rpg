@@ -97,7 +97,7 @@ export function createWorldEditor(workspace) {
   /** As the game begins with them, for the map. */
   const shownThings = computed(() => {
     if (!world.value) return [];
-    const templates = { things: things.value, actors: actors.value };
+    const templates = { things: things.value, actors: actors.value, playerId: game.value.playerId };
     const shownWorld = { ...world.value, placed: placedList.value };
     return shownOf(templates, shownWorld, beginThings(templates, shownWorld));
   });

@@ -246,6 +246,8 @@ const set = (id, target, property, value) => ({ id, kind: /** @type {const} */ (
 const move = (id, target, direction, count, duration) => ({ id, kind: 'move', target, direction, count, duration });
 const wait = (id, duration) => ({ id, kind: /** @type {const} */ ('wait'), duration });
 const say = (id, text) => ({ id, kind: /** @type {const} */ ('say'), text });
+/** @param {string} id @param {string} text @param {[string, import('./game.js').Block[]][]} answers @returns {import('./game.js').AskBlock} */
+const ask = (id, text, answers) => ({ id, kind: 'ask', text, answers: answers.map(([answer, blocks], index) => ({ id: `antwort-${index + 1}`, text: answer, blocks })) });
 const ifIs = (id, target, property, value, then, otherwise) => ({
   id, kind: /** @type {const} */ ('if'), target, property, compare: /** @type {const} */ ('is'), value, then, else: otherwise,
 });
@@ -307,15 +309,23 @@ const createThings = () => [
   { id: 'fussmatte', name: 'Fußmatte', picture: showing('fussmatte'), isWalkable: true, properties: [], rules: [] },
 ];
 
-/** The hero, and three who show what can be built: a path, wandering and following. @returns {import('./game.js').Actor[]} */
+/** The hero, who remembers the story, and three who show what can be built: a path with a dialogue, wandering and following. @returns {import('./game.js').Actor[]} */
 function createActors() {
   /** @returns {import('./game.js').Actor} */
   const actor = (id, name, looks, rules = [], properties = []) => ({ id, name, looks, facing: 'down', isVisible: true, properties, rules });
   return [
-    actor('held', 'Held', { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') }),
+    actor('held', 'Held', { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') }, [], [
+      { id: 'hilft', name: 'hilft', initial: false }, { id: 'truhe', name: 'Truhe gefunden', initial: false },
+    ]),
     actor('dorfaelteste', 'Dorfälteste', { ...looksOf('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
       ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
-      ...whenTalkedTo(say('text', 'Guten Tag! Ich vertrete mir nur ein wenig die Beine.')),
+      ...whenTalkedTo(ifIs('gefunden', 'player', 'truhe', true, [say('dank', 'Du hast meine Truhe gefunden! Hab vielen Dank.')], [
+        ifIs('hilft', 'player', 'hilft', true, [say('schon', 'Hast du die Truhe schon gefunden?')], [
+          ask('bitte', 'Hilfst du mir, meine Truhe zu finden?', [
+            ['Ja, gern', [set('helfen', 'player', 'hilft', true), say('hinweis', 'Danke! Sie steht irgendwo an der Klippe.')]], ['Nein', []],
+          ]),
+        ]),
+      ])),
     ]),
     actor('fischer', 'Fischer', looksOf('fischer'), [
       ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(say('text', 'Heute beißt nichts an.')),
@@ -336,7 +346,7 @@ const settle = (actorId, name, x, y) => ({ id: `${actorId}-1`, thingId: actorId,
 /** @param {string} thingId @param {string} name ends with a number @param {number} x @param {number} y @param {import('./game.js').Rule[]|null} [rules] @returns {import('./game.js').Placed} */
 const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
 
-/** The button frees the lever, the lever opens the door, the door leads into the house. The characters are on their way. @returns {import('./game.js').Placed[]} */
+/** The button frees the lever, the lever opens the door, the door leads into the house. The chest belongs to the elder. The characters are on their way. @returns {import('./game.js').Placed[]} */
 function placeAll() {
   return [
     place('tuer', 'Tür 1', 5, 5, [...whenEntered(open('hinein', HOUSE_ID, 4, 6, 'up')), ...doorRules()]),
@@ -349,7 +359,15 @@ function placeAll() {
       [say('text', 'Der Hebel klemmt noch.')],
     ))),
     place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe! Hinunter geht es schnell, hinauf nur außen herum.'))),
-    place('truhe', 'Truhe 1', 14, 11),
+    place('truhe', 'Truhe 1', 14, 11, whenTalkedTo(ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
+      ifIs('hilft', 'player', 'hilft', true,
+        [
+          set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), set('gefunden', 'player', 'truhe', true),
+          say('fund', 'Das muss die Truhe der Dorfältesten sein! Darin liegt ein alter Stiefel.'),
+        ],
+        [say('fremd', 'Eine fremde Truhe. Wem sie wohl gehört?')],
+      ),
+    ]))),
     ...Array.from({ length: 14 }, (_, x) => place('klippe', `Klippe ${x + 1}`, x, 12)),
     settle('dorfaelteste', 'Dorfälteste', 9, 9), settle('fischer', 'Fischer', 17, 8), settle('kind', 'Kind', 3, 9),
   ];

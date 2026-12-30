@@ -15,7 +15,7 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M5 | Portals | plans/M5-portals.md | done |
 | M14 | Paste images as tiles | – | done |
 | M6a | Characters in worlds | plans/M6a-characters-in-worlds.md | done |
-| M6b | Dialogues | plans/M6b-dialogues.md | planned |
+| M6b | Dialogues | plans/M6b-dialogues.md | in progress |
 | M7 | Inventory, equipment, kind of ground, swimming, jumping | – | idea |
 | M8 | Player levels, achievements | – | idea |
 | M9 | Quests | – | idea |
@@ -28,4 +28,4 @@ _Read at every session start, updated at the end (`/close-session`)._
 Only work list, every idea a row, ordered (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M6a, M14. Next: build M6b; owner tests M5 (0064, 0065) and M6a (0069, 0070 with one skipped review finding). After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M6a, M14. Building M6b; owner tests M5 (0064, 0065) and M6a (0069, 0070, one finding skipped). After changing `app/`: `npm run precache`.

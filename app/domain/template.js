@@ -14,11 +14,11 @@ import { contains, linePoints } from './paint.js';
 /** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').World} World */
 /** @typedef {import('./paint.js').Point} Point */
-/** @typedef {Pick<Game, 'things'|'actors'>} Templates */
+/** @typedef {Pick<Game, 'things'|'actors'|'playerId'>} Templates */
 /** Where a rule belongs to. @typedef {{ template: Template, world: World|null, placed: Placed|null }} Owner  world, placed: null for the logic of a template */
 /** @typedef {(block: Block, owner: Owner) => boolean} Matches */
 
-/** @param {Templates} game @param {string|undefined} id @returns {Template|undefined} */
+/** @param {Pick<Templates, 'things'|'actors'>} game @param {string|undefined} id @returns {Template|undefined} */
 export const templateById = ({ things, actors }, id) => things.find((entry) => entry.id === id) ?? actors.find((entry) => entry.id === id);
 
 /** @template T @param {T} old @param {Partial<T>} fields @returns {T} the same if nothing changes */
@@ -40,9 +40,10 @@ const changePlaced = (game, worldId, id, change) =>
 
 // Blocks of the whole game
 
-/** The template of what a target means; null for the player, an empty target or one that is gone. @param {Templates} game @param {Pick<Owner, 'template'> & { world: Pick<World, 'placed'>|null }} owner @param {string|null} target @returns {Template|null} */
+/** The template of what a target means; for the player its character; null for an empty target or one that is gone. @param {Templates} game @param {Pick<Owner, 'template'> & { world: Pick<World, 'placed'>|null }} owner @param {string|null} target @returns {Template|null} */
 export function templateOfTarget(game, { template, world }, target) {
   if (target === 'self') return template;
+  if (target === 'player') return game.actors.find(({ id }) => id === game.playerId) ?? null;
   const id = templateOf(target) ?? world?.placed.find((entry) => entry.id === target)?.thingId;
   return templateById(game, id) ?? null;
 }

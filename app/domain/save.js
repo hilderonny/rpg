@@ -1,9 +1,9 @@
 // From the running game to a save and back (decisions 0014, 0059). A save holds only what differs from the beginning of the game, so
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
-import { cellOfGoal, mapBlocks, typeOfProperty, withoutGoal, withoutProperty } from './logic.js';
+import { cellOfGoal, isSpeech, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
 import { cellsOf, nextCell } from './movement.js';
 import { contains } from './paint.js';
-import { beginPlay, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
+import { beginPlay, beginValues, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
 import { startOf } from './start.js';
 import { countGoals, templateById, templateOfTarget } from './template.js';
 import { isSamePicture } from './thing.js';
@@ -60,8 +60,9 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
  * @returns {Save}
  */
 export function toSave(game, play, { id, savedAt }) {
-  const { worldId, mover, worlds, runs, text } = finishStep(game, finishPassage(game, play));
+  const { worldId, mover, worlds, runs, values } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
+  const values0 = beginValues(game);
   const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) =>
     key === worldId && cellsOf(state).some((cell) => isSamePlace(cell, mover));
   const { x, y, motion } = shifted(mover, originOf(game, worldId), -1);
@@ -73,10 +74,10 @@ export function toSave(game, play, { id, savedAt }) {
   ]);
   return {
     id, gameId: game.id, savedAt,
-    party: game.playerId === null ? [] : [{ actorId: game.playerId }],
+    party: game.playerId === null ? [] : [{ actorId: game.playerId, values: Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== values0[key])) }],
     worldId, x, y, facing: mover.facing, motion,
     worlds: filled(/** @type {[string, Record<string, SavedThing>|null][]} */ (changes)) ?? {},
-    runs: text === null ? runs : withText(runs, text),
+    runs: withOpenFirst(runs),
   };
 }
 
@@ -102,12 +103,11 @@ function differenceOf(state, before, origin, isAtPlayer) {
   return Object.keys(saved).length ? saved : null;
 }
 
-/** The open text becomes a block again, of the first run, which shows it at once. @param {Run[]} runs @param {string} text @returns {Run[]} */
-const withText = (runs, text) =>
-  runs
-    .filter((run) => run.waitsFor === 'text')
-    .map((run) => /** @type {Run} */ ({ ...run, waitsFor: null, rest: [{ id: 'text', kind: 'say', text }, ...run.rest] }))
-    .concat(runs.filter((run) => run.waitsFor !== 'text'));
+/** The rule whose text is open comes first and shows it at once when the game goes on. @param {Run[]} runs @returns {Run[]} */
+const withOpenFirst = (runs) => [
+  ...runs.filter((run) => run.waitsFor === 'text').map((run) => ({ ...run, waitsFor: null })),
+  ...runs.filter((run) => run.waitsFor !== 'text'),
+];
 
 // Resuming
 
@@ -125,6 +125,7 @@ export function resumePlay(game, save, seed = 0) {
   play.worlds = Object.fromEntries(
     game.worlds.map((world) => [world.id, withChanges(game, world, play.worlds[world.id], own(save.worlds, world.id) ?? {})]),
   );
+  play.values = withKnown(play.values, save.party[0]?.values ?? {});
   const world = game.worlds.find(({ id }) => id === save.worldId);
   if (world) {
     const { x, y, facing, motion } = shifted(save, world.origin, 1);
@@ -146,6 +147,10 @@ export function resumePlay(game, save, seed = 0) {
   });
   return withOpenText(game, withPairedMotions(game, play));
 }
+
+/** Saved values count for properties that are still there with the same type. @template {Record<string, any>} T @param {T} values @param {Record<string, any>} saved @returns {T} */
+const withKnown = (values, saved) =>
+  /** @type {T} */ (Object.fromEntries(Object.entries(values).map(([id, value]) => [id, typeof own(saved, id) === typeof value ? saved[id] : value])));
 
 /** @param {Game} game @param {World} world @param {Record<string, ThingState>} states @param {Record<string, SavedThing>} saved */
 const withChanges = (game, world, states, saved) =>
@@ -186,12 +191,12 @@ function usable(game, owner, block) {
     return world && contains(world, cellOfGoal(world, block)) ? block : withoutGoal(block);
   }
   if (!('property' in block)) return block;
-  const type = typeOfProperty(templateOfTarget(game, owner, block.target), block.property);
+  const type = typeFor(block.target, templateOfTarget(game, owner, block.target), block.property);
   if (type === 'picture' && (block.value === null || typeof block.value === 'object')) {
     return hasTile(game, block.value) ? block : { ...block, value: null };
   }
   if (type === 'direction') {
-    const isFitting = typeof block.value === 'string' && (block.kind === 'set' ? block.mode === 'to' : block.compare === 'is' && block.value !== 'toPlayer');
+    const isFitting = typeof block.value === 'string' && (block.kind === 'set' ? block.mode === 'to' && (block.target !== 'player' || block.value !== 'toPlayer') : block.compare === 'is' && block.value !== 'toPlayer');
     return isFitting ? block : withoutProperty(block);
   }
   const isWord = type === 'number' || (block.kind === 'if' ? block.compare === 'is' : block.mode === 'to');
@@ -228,7 +233,7 @@ function withPairedMotions(game, play) {
 /** @param {Game} game @param {Play} play @returns {Play} */
 function withOpenText(game, play) {
   const [run, ...others] = play.runs;
-  const [block, ...rest] = run?.rest ?? [];
-  if (block?.kind !== 'say' || block.text.trim() === '' || run.waitsFor !== null || !isHere(play, run) || isRestingRun(game, play, run)) return play;
-  return { ...play, text: block.text, runs: [{ ...run, waitsFor: 'text', rest }, ...others] };
+  const block = run?.rest[0];
+  if (!isSpeech(block) || run.waitsFor !== null || !isHere(play, run) || isRestingRun(game, play, run)) return play;
+  return { ...play, text: block.text, runs: [{ ...run, waitsFor: 'text' }, ...others] };
 }

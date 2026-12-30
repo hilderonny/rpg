@@ -22,10 +22,10 @@ export const ActorSettings = {
   },
   template: `
     <aside class="panel side">
-      <PropertyList v-if="editor.mode === 'logic' && editor.hasLogic" :template="editor.actor" :actions="editor.properties" is-character>
+      <PropertyList v-if="editor.mode === 'logic'" :template="editor.actor" :actions="editor.properties" is-character>
         <div class="property"><span>Blickrichtung</span>
           <PropertyValue :value="editor.actor.facing" label="Blickrichtung" @choose="(facing) => editor.edit({ facing })"/></div>
-        <div class="property"><span>sichtbar</span>
+        <div v-if="editor.hasLogic" class="property"><span>sichtbar</span>
           <PropertyValue :value="editor.actor.isVisible" label="sichtbar" @choose="(isVisible) => editor.edit({ isVisible })"/></div>
       </PropertyList>
       <template v-if="editor.mode === 'looks'">

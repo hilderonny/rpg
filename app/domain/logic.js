@@ -6,7 +6,7 @@ import { mapSame } from './list.js';
 /** @typedef {import('./game.js').Rule} Rule */
 /** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').NewId} NewId */
-/** @typedef {{ ruleId: string, parentId: string|null, branch: 'then'|'else'|null, index: number }} Place  index: gap in the list as it is now, 0 = before the first block */
+/** @typedef {{ ruleId: string, parentId: string|null, branch: string|null, index: number }} Place  branch: see branchesOf; index: gap in the list as it is now, 0 = before the first block */
 /** @typedef {'picture'|'direction'|'boolean'|'number'} ValueType */
 
 export const MAX_MOVE = 200;
@@ -15,6 +15,9 @@ export const MAX_MOVE_TIME = 600_000;
 export const MIN_WAIT = 50;
 export const MAX_WAIT = 600_000;
 export const MAX_TEXT = 200;
+/** Answers of a question, and characters of each. */
+export const MAX_ANSWERS = 4;
+export const MAX_ANSWER = 40;
 export const MAX_NUMBER = 999_999;
 export const MAX_DEPTH = 8;
 /** Blocks per object, "Wenn" included. */
@@ -25,6 +28,7 @@ const FRESH = {
   if: () => ({ target: 'self', property: null, compare: 'is', value: null, then: [], else: [] }),
   set: () => ({ target: 'self', property: null, mode: 'to', value: null }),
   say: () => ({ text: '' }),
+  ask: () => ({ text: '', answers: [{ id: 'ja', text: 'Ja', blocks: [] }, { id: 'nein', text: 'Nein', blocks: [] }] }),
   move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250 }),
   wait: () => ({ duration: 1000 }),
   goto: () => ({ worldId: null, x: 0, y: 0, direction: 'down' }),
@@ -59,8 +63,22 @@ export const withoutGoal = (block) => ({ ...block, worldId: null, x: 0, y: 0 });
 
 // Walking through
 
-/** Names of the lists inside a block. @param {Block} block @returns {('then'|'else')[]} */
-export const branchesOf = (block) => (block.kind === 'if' ? ['then', 'else'] : []);
+/** Keys of the lists inside a block: "then" and "else", or the ids of the answers. @param {Block} block @returns {string[]} */
+export const branchesOf = (block) => {
+  if (block.kind === 'if') return ['then', 'else'];
+  return block.kind === 'ask' ? block.answers.map(({ id }) => id) : [];
+};
+
+/** The list inside a block. @param {Block} block @param {string} key one of branchesOf @returns {Block[]} */
+export const blocksIn = (block, key) =>
+  block.kind === 'ask' ? (block.answers.find(({ id }) => id === key)?.blocks ?? []) : /** @type {any} */ (block)[key];
+
+/** @param {Block} block @param {string} key one of branchesOf @param {Block[]} blocks @returns {Block} the same if nothing changes */
+export function withBlocks(block, key, blocks) {
+  if (blocksIn(block, key) === blocks) return block;
+  if (block.kind !== 'ask') return /** @type {Block} */ ({ ...block, [key]: blocks });
+  return { ...block, answers: block.answers.map((answer) => (answer.id === key ? { ...answer, blocks } : answer)) };
+}
 
 /**
  * Applies a change to every block, the inner ones first; null drops the block.
@@ -70,11 +88,8 @@ export const branchesOf = (block) => (block.kind === 'if' ? ['then', 'else'] : [
  */
 export const mapBlocks = (blocks, change) =>
   mapSame(blocks, (block) => {
-    let next = /** @type {any} */ (block);
-    for (const branch of branchesOf(block)) {
-      const inner = mapBlocks(next[branch], change);
-      if (inner !== next[branch]) next = { ...next, [branch]: inner };
-    }
+    let next = block;
+    for (const branch of branchesOf(block)) next = withBlocks(next, branch, mapBlocks(blocksIn(next, branch), change));
     return change(next);
   });
 
@@ -91,7 +106,7 @@ export function* allBlocks(rules) {
   function* walk(blocks, place, depth) {
     for (const [index, block] of blocks.entries()) {
       yield { block, place: { ...place, index }, depth };
-      for (const branch of branchesOf(block)) yield* walk(block[branch], { ruleId: place.ruleId, parentId: block.id, branch }, depth + 1);
+      for (const branch of branchesOf(block)) yield* walk(blocksIn(block, branch), { ruleId: place.ruleId, parentId: block.id, branch }, depth + 1);
     }
   }
   for (const rule of rules) yield* walk(rule.blocks, { ruleId: rule.id, parentId: null, branch: null }, 1);
@@ -124,9 +139,7 @@ export function insertBlock(rules, { ruleId, parentId, branch, index }, block) {
     if (rule.id !== ruleId) return rule;
     if (parentId === null) return { ...rule, blocks: insert(rule.blocks) };
     const blocks = mapBlocks(rule.blocks, (entry) =>
-      entry.id === parentId && branch && branchesOf(entry).includes(branch)
-        ? { ...entry, [branch]: insert(/** @type {any} */ (entry)[branch]) }
-        : entry,
+      entry.id === parentId && branch && branchesOf(entry).includes(branch) ? withBlocks(entry, branch, insert(blocksIn(entry, branch))) : entry,
     );
     return blocks === rule.blocks ? rule : { ...rule, blocks };
   });
@@ -155,6 +168,38 @@ export const changeBlock = (rules, id, fields) =>
       ? /** @type {Block} */ ({ ...block, ...fields })
       : block,
   );
+
+// Answers
+
+/** @typedef {import('./game.js').Answer} Answer */
+/** @param {Rule[]} rules @param {string} id of a question @param {(answers: Answer[]) => Answer[]} edit @returns {Rule[]} */
+const editAnswers = (rules, id, edit) =>
+  mapRules(rules, (block) => {
+    if (block.id !== id || block.kind !== 'ask') return block;
+    const answers = edit(block.answers);
+    return answers === block.answers ? block : { ...block, answers };
+  });
+
+/** An empty one at the end. @param {Rule[]} rules @param {string} id of a question @param {string} answerId */
+export const addAnswer = (rules, id, answerId) =>
+  editAnswers(rules, id, (answers) => (answers.length < MAX_ANSWERS ? [...answers, { id: answerId, text: '', blocks: [] }] : answers));
+
+/** With its blocks; the last one stays. @param {Rule[]} rules @param {string} id of a question @param {string} answerId */
+export const removeAnswer = (rules, id, answerId) =>
+  editAnswers(rules, id, (answers) => (answers.length > 1 ? mapSame(answers, (answer) => (answer.id === answerId ? null : answer)) : answers));
+
+/** @param {Rule[]} rules @param {string} id of a question @param {string} answerId @param {string} text */
+export const writeAnswer = (rules, id, answerId, text) =>
+  editAnswers(rules, id, (answers) =>
+    mapSame(answers, (answer) => (answer.id === answerId && answer.text !== text ? { ...answer, text: text.slice(0, MAX_ANSWER) } : answer)),
+  );
+
+/** Those that the player can choose. @param {Block} block @returns {Answer[]} */
+export const shownAnswers = (block) => (block.kind === 'ask' ? block.answers.filter(({ text }) => text.trim() !== '') : []);
+
+/** It opens the text box; an empty one is skipped. @param {Block|undefined} block @returns {block is import('./game.js').SayBlock|import('./game.js').AskBlock} */
+export const isSpeech = (block) =>
+  block !== undefined && (block.kind === 'say' || block.kind === 'ask') && (block.text.trim() !== '' || shownAnswers(block).length > 0);
 
 // Rules
 
@@ -200,6 +245,13 @@ export function typeOfProperty(template, property) {
   return own ? /** @type {ValueType} */ (typeof own.initial) : null;
 }
 
+/** Not what the player lacks: it is always visible. @param {string|null} target @param {string} property */
+const isMissing = (target, property) => target === 'player' && property === 'visible';
+/** Fixed properties that a block can mean. @param {string|null} target @param {Template} template of the target */
+export const fixedIdsFor = (target, template) => fixedIdsOf(template).filter((id) => !isMissing(target, id));
+/** @param {string|null} target @param {Template|undefined|null} template of the target @param {string|null} property @returns {ValueType|null} null: a block cannot mean it */
+export const typeFor = (target, template, property) => (property !== null && isMissing(target, property) ? null : typeOfProperty(template, property));
+
 /** Without property and value; for a block that has none, nothing changes. @param {Block} block @returns {Block} */
 export const withoutProperty = (block) =>
   'property' in block && block.property !== null ? { ...block, property: null, value: null, ...PLAIN[block.kind] } : block;
@@ -221,14 +273,15 @@ export function chooseProperty(block, template, property) {
 }
 
 /**
- * Fields of a block after choosing a target: the property stays if the new target has it too. The player cannot walk to itself.
+ * Fields of a block after choosing a target: the property stays if the new target has it too. The player cannot walk or turn to itself.
  * @param {Block} block
  * @param {string} target
- * @param {Template|null} template of the target, null for the player
+ * @param {Template|null} template of the target, null for the player in a game without characters
  */
 export function chooseTarget(block, target, template) {
   if (block.kind === 'move' && target === 'player' && block.direction === 'toPlayer') return { target, direction: 'down' };
-  if (!('property' in block) || typeOfProperty(template, block.property) !== null) return { target };
+  if (!('property' in block)) return { target };
+  if (typeFor(target, template, block.property) !== null) return target === 'player' && block.value === 'toPlayer' ? { target, value: 'down' } : { target };
   const { property, value, ...rest } = /** @type {any} */ (withoutProperty(block));
   return { target, property, value, ...('compare' in rest ? { compare: rest.compare } : { mode: rest.mode }) };
 }
@@ -251,20 +304,20 @@ export function nextPlace(rules, id, way) {
   if (!found) return null;
   const { place, block, depth } = found;
   const { ruleId, parentId, branch, index } = place;
-  const parent = /** @type {any} */ (parentId === null ? rules.find((rule) => rule.id === ruleId) : findBlock(rules, parentId)?.block);
-  const list = /** @type {Block[]} */ (parentId === null ? parent.blocks : parent[/** @type {string} */ (branch)]);
+  const parent = parentId === null ? undefined : findBlock(rules, parentId)?.block;
+  const list = parent && branch !== null ? blocksIn(parent, branch) : /** @type {Rule} */ (rules.find((rule) => rule.id === ruleId)).blocks;
   /** First or last gap of a list, seen from the direction of the movement. @param {Block[]} blocks */
   const entry = (blocks) => (way > 0 ? 0 : blocks.length);
   const neighbour = list[index + way];
   if (neighbour) {
     const inner = branchesOf(neighbour).at(way > 0 ? 0 : -1);
-    if (inner && depth + heightOf(block) <= MAX_DEPTH) return { ruleId, parentId: neighbour.id, branch: inner, index: entry(/** @type {any} */ (neighbour)[inner]) };
+    if (inner && depth + heightOf(block) <= MAX_DEPTH) return { ruleId, parentId: neighbour.id, branch: inner, index: entry(blocksIn(neighbour, inner)) };
     return { ...place, index: way > 0 ? index + 2 : index - 1 };
   }
-  if (parentId !== null) {
+  if (parent && parentId !== null && branch !== null) {
     const branches = branchesOf(parent);
-    const other = branches[branches.indexOf(/** @type {any} */ (branch)) + way];
-    if (other) return { ruleId, parentId, branch: other, index: entry(parent[other]) };
+    const other = branches[branches.indexOf(branch) + way];
+    if (other) return { ruleId, parentId, branch: other, index: entry(blocksIn(parent, other)) };
     const outer = /** @type {{ place: Place }} */ (findBlock(rules, parentId)).place;
     return { ...outer, index: way > 0 ? outer.index + 1 : outer.index };
   }

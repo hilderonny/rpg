@@ -1,7 +1,7 @@
 // State of the character editor and everything that changes it. Mechanisms: docs/architecture/actor-editor.md
 import { computed, inject, reactive, ref } from '../vendor/vue.esm-browser.prod.js';
 import {
-  addActor, createActor, editActor, lookFor, lookOf, removeActor, setLook, setPlayer,
+  addActor, countPlayerBlocks, createActor, editActor, lookFor, lookOf, removeActor, setLook, setPlayer,
 } from '../domain/actor.js';
 import { countTemplateUses, duplicateTemplate, editRules, renameTemplate } from '../domain/template.js';
 import { createLogic } from './logic-state.js';
@@ -136,7 +136,8 @@ export function createActorEditor(workspace) {
       change((now) => editActor(now, id, fields));
     },
     properties: propertyActions(workspace),
-    usesOfActor: (id) => countTemplateUses(game.value, id),
+    /** player: blocks that mean the player character, if nobody is left to play. */
+    usesOfActor: (id) => ({ ...countTemplateUses(game.value, id), player: actors.value.length === 1 ? countPlayerBlocks(game.value) : 0 }),
     deleteActor: (id) => change((now) => removeActor(now, id)),
     setPlayer: (id) => change((now) => setPlayer(now, id)),
   });

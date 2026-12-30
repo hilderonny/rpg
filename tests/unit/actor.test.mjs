@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, createActor, inDrawingOrder, lookFor, lookIndexAt,
+  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, countPlayerBlocks, createActor, inDrawingOrder, lookFor, lookIndexAt,
   lookOf, placeOnCell, removeActor, setLook, setPlayer,
 } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { createGame } from '../../app/domain/game.js';
-import { duplicateTemplate, renameTemplate } from '../../app/domain/template.js';
+import { decodeGame, encodeGame } from '../../app/domain/file.js';
+import { countPropertyUses, duplicateTemplate, removeProperty, renameTemplate } from '../../app/domain/template.js';
 import { duplicateTile, moveTile, removeTile } from '../../app/domain/tileset.js';
 
 const look = (tileId, count = 1, duration = 125) => ({ tilesetId: 's', tileId, count, duration });
@@ -108,4 +109,45 @@ test('several figures are sorted by row, the last one of the same row is in fron
   const at = (name, x, y, isWalkable = false) => ({ name, x, y, isWalkable });
   const order = inDrawingOrder([at('mat', 1, 3, true), at('chest', 5, 2)], [at('child', 1, 2.5), at('elder', 3, 4), at('player', 2, 2)]);
   assert.deepEqual(order.map(({ name }) => name), ['chest', 'player', 'mat', 'child', 'elder']);
+});
+
+/** Two worlds whose signs mean the player; the hero has a property that nobody uses too. */
+const storyGame = () => {
+  const game = createExample();
+  game.actors[0].properties.push({ id: 'n', name: 'ungenutzt', initial: 0 });
+  game.worlds[1].placed[0].rules.push({
+    id: 'r', trigger: { kind: 'talk' }, blocks: [{ id: 'dreh', kind: 'set', target: 'player', property: 'facing', mode: 'to', value: 'up' }, { id: 'h', kind: 'set', target: 'player', property: 'hilft', mode: 'to', value: true }],
+  });
+  return game;
+};
+const isReadable = (game) => assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+
+test('another player gets the properties that the story uses', () => {
+  const game = storyGame();
+  const next = setPlayer(game, 'kind');
+  assert.deepEqual(next.actors[3].properties.map(({ id }) => id), ['folgt', 'hilft', 'truhe']);
+  assert.deepEqual(next.worlds, game.worlds);
+  isReadable(next);
+  assert.equal(setPlayer(next, 'held').actors[0], game.actors[0], 'it has them already');
+  const heir = removeActor(game, 'held');
+  assert.deepEqual([heir.playerId, heir.actors[0].properties.map(({ id }) => id)], ['dorfaelteste', ['hilft', 'truhe']]);
+  isReadable(heir);
+});
+
+test('without a character the blocks of the story lose their property', () => {
+  let game = storyGame();
+  for (const id of ['dorfaelteste', 'fischer', 'kind']) game = removeActor(game, id);
+  assert.equal(countPlayerBlocks(game), 4);
+  const empty = removeActor(game, 'held');
+  assert.equal(countPlayerBlocks(empty), 0);
+  assert.equal(/** @type {any} */ (empty.worlds[1].placed[0].rules?.[1].blocks[0]).target, 'player');
+  isReadable(empty);
+});
+
+test('deleting a property of the player cleans the blocks of all worlds', () => {
+  const game = storyGame();
+  assert.deepEqual(countPropertyUses(game, 'held', 'hilft'), { blocks: 4, placed: 0 });
+  const next = removeProperty(game, 'held', 'hilft');
+  assert.equal(countPlayerBlocks(next), countPlayerBlocks(game) - 4);
+  isReadable(next);
 });

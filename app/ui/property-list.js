@@ -90,6 +90,7 @@ export const PropertyList = {
       </div>
       <RpgButton class="picture-button" @click="open('new')">+ Eigenschaft</RpgButton>
       <p class="muted property-note">Eigene Eigenschaften sind Ja/Nein oder eine Zahl. Hier steht, womit {{ isCharacter ? 'die Figur' : 'das Objekt' }} beginnt.</p>
+      <p v-if="isCharacter" class="muted property-note">Die Eigenschaften der Spielfigur kennt jede Welt. Dort merkt sich das Spiel, was in der Geschichte schon passiert ist.</p>
     </section>
 
     <PropertyDialog v-if="dialog?.kind === 'new'" @close="close" @done="(fields) => { actions.add(dialog.id, fields); close(); }"/>

@@ -1,6 +1,6 @@
 // The white fields inside the blocks.
 import { computed } from '../vendor/vue.esm-browser.prod.js';
-import { MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsOf, typeOfProperty } from '../domain/logic.js';
+import { MAX_ANSWER, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, typeFor } from '../domain/logic.js';
 import { TilePicture } from './base.js';
 import { useLogic } from './logic-state.js';
 
@@ -68,7 +68,7 @@ export const TargetSlot = {
     const logic = useLogic();
     const shown = computed(() => logic.describe(props.block.target));
     /** Without a world to click in: no single other object. */
-    const options = computed(() => [['self', logic.selfName], ...({ set: logic.groups, move: [['player', 'Spielfigur']] }[props.block.kind] ?? [])]);
+    const options = computed(() => [['self', logic.selfName], ['player', 'Spielfigur'], ...(props.block.kind === 'set' ? logic.groups : [])]);
     const isAimed = computed(() => logic.aimedId === props.block.id);
     const aim = (event) => logic.wasDragged(event) || logic.aim(props.block.id);
     return { logic, shown, options, isAimed, aim };
@@ -89,7 +89,7 @@ export const PropertySlot = {
     const logic = useLogic();
     const options = computed(() => {
       const template = logic.meantBy(props.block.target);
-      return template ? [...fixedIdsOf(template).map((id) => [id, FIXED_NAMES[id]]), ...template.properties.map(({ id, name }) => [id, name])] : [];
+      return template ? [...fixedIdsFor(props.block.target, template).map((id) => [id, FIXED_NAMES[id]]), ...template.properties.map(({ id, name }) => [id, name])] : [];
     });
     return { logic, options };
   },
@@ -97,7 +97,7 @@ export const PropertySlot = {
 };
 
 /** The type of the chosen property. */
-const useType = (props, logic) => computed(() => typeOfProperty(logic.meantBy(props.block.target), props.block.property));
+const useType = (props, logic) => computed(() => typeFor(props.block.target, logic.meantBy(props.block.target), props.block.property));
 
 /** A fixed word, for numbers a menu. key: field of the block */
 const wordSlot = (key, word, options, label) => ({
@@ -122,7 +122,7 @@ export const ValueSlot = {
     const sign = computed(() => logic.signOf(props.block.value));
     const pick = (event) => logic.wasDragged(event) || logic.pick(props.block.id);
     const set = (value) => logic.change(props.block.id, { value });
-    const directions = computed(() => (props.block.kind === 'set' ? [...DIRECTIONS, TO_PLAYER] : DIRECTIONS));
+    const directions = computed(() => (props.block.kind === 'set' && props.block.target !== 'player' ? [...DIRECTIONS, TO_PLAYER] : DIRECTIONS));
     return { logic, type: useType(props, logic), sign, pick, set, directions, YES_NO, EMPTY, MAX_NUMBER };
   },
   template: `
@@ -136,19 +136,36 @@ export const ValueSlot = {
     <span v-else class="slot missing">{{ EMPTY }}</span>`,
 };
 
-/** Grows with its text: the copy behind it gives the size. */
-export const TextSlot = {
-  props: BLOCK,
-  setup(props) {
-    const logic = useLogic();
-    const write = (event) => logic.change(props.block.id, { text: event.target.value.replace(/\n/g, ' ') });
-    return { write, MAX_TEXT };
-  },
+/** Grows with its text: the copy behind it gives the size. Emits: write(text) */
+const SlotText = {
+  props: { value: { type: String, required: true }, max: { type: Number, required: true }, label: { type: String, default: 'Text' } },
+  emits: ['write'],
   template: `
-    <label class="slot text-slot" :class="{ missing: !block.text.trim() }" :data-text="block.text || 'Text'">
-      <textarea rows="1" :maxlength="MAX_TEXT" :value="block.text" placeholder="Text" aria-label="Text" @input="write"
+    <label class="slot text-slot" :class="{ missing: !value.trim() }" :data-text="value || 'Text'">
+      <textarea rows="1" :maxlength="max" :value="value" placeholder="Text" :aria-label="label" @input="$emit('write', $event.target.value.replace(/\\n/g, ' '))"
         @keydown.enter.prevent="$event.target.blur()"></textarea>
     </label>`,
+};
+
+export const TextSlot = {
+  components: { SlotText },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), MAX_TEXT }),
+  template: `<SlotText :value="block.text" :max="MAX_TEXT" @write="(text) => logic.change(block.id, { text })"/>`,
+};
+
+/** One answer of a question, and a button that takes it away. */
+export const AnswerSlot = {
+  components: { SlotText },
+  props: { ...BLOCK, answer: { type: Object, required: true } },
+  setup(props) {
+    const logic = useLogic();
+    const remove = (event) => logic.wasDragged(event) || logic.removeAnswer(props.block.id, props.answer.id);
+    return { logic, remove, MAX_ANSWER };
+  },
+  template: `
+    <SlotText :value="answer.text" :max="MAX_ANSWER" label="Antwort" @write="(text) => logic.writeAnswer(block.id, answer.id, text)"/>
+    <button v-if="block.answers.length > 1" type="button" class="answer-delete" :aria-label="'Antwort ' + answer.text + ' löschen'" title="Antwort löschen" @click="remove">✕</button>`,
 };
 
 export const DirectionSlot = {

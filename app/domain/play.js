@@ -1,7 +1,7 @@
 // The running game: player, objects, characters and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 // and docs/architecture/characters-in-worlds.md
 import { DIRECTIONS, isActor } from './game.js';
-import { MIN_MOVE_TIME, allBlocks, cellOfGoal, createRule, limitNumber, templateOf, typeOfProperty } from './logic.js';
+import { MIN_MOVE_TIME, allBlocks, blocksIn, cellOfGoal, createRule, isSpeech, limitNumber, shownAnswers, templateOf, typeFor } from './logic.js';
 import {
   PRECISION, STEP_TIME, TICK, cellsOf, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
   withWalkingTick,
@@ -30,7 +30,7 @@ import { showsSameTile } from './thing.js';
  * @typedef {{ x: number, y: number, picture: Cell|null, isWalkable: boolean, values: Record<string, Value>, motion: Motion|null, facing?: Direction, walked?: number }} ThingState
  */
 /**
- * A rule at work. rest: blocks still to do. waitsFor: a text to be closed, the movement that it started, or time; mover: who moves
+ * A rule at work. rest: blocks still to do; an open text or question is the first of them. waitsFor: a text to be closed, the movement that it started, or time; mover: who moves
  * then, 'player' or the id of a placed object; ticks: how long it still waits, else 0. repeats: its trigger is "repeat". follows: it has opened a world and goes on where the player is; its blocks still mean the
  * objects of its own world.
  * @typedef {{ worldId: string, placedId: string, ruleId: string, follows: boolean, repeats: boolean, waitsFor: 'text'|'motion'|'time'|null, mover: string|null, ticks: number, rest: Block[] }} Run
@@ -38,9 +38,10 @@ import { showsSameTile } from './thing.js';
 /** The player on the way to a cell of a world. ticks: how many have passed. @typedef {{ worldId: string, x: number, y: number, facing: Direction, ticks: number }} Passage */
 /**
  * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
+ * values: own properties of the player character, known in every world. text: of the open text or question, see speechOf.
  * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. pushed: ticks that the player has been
  * pushing against a character. seed: see random.js.
- * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
+ * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
  */
 /** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
@@ -68,6 +69,11 @@ function find(list, id) {
 const templateIn = (game, id) => find(game.things, id) ?? find(game.actors, id);
 /** Template of what is placed. @param {Templates} game @param {Pick<World, 'placed'>} world @param {string} placedId */
 export const templateOfPlaced = (game, world, placedId) => templateIn(game, find(world.placed, placedId)?.thingId ?? '');
+
+/** @param {Templates} game @returns {import('./game.js').Actor|undefined} */
+const playerIn = ({ actors, playerId }) => (playerId ? find(actors, playerId) : undefined);
+/** What the player character begins with. @param {Templates} game @returns {Play['values']} */
+export const beginValues = (game) => Object.fromEntries((playerIn(game)?.properties ?? []).map(({ id, initial }) => [id, initial]));
 
 /** @param {Template} template @param {Placed} placed @returns {ThingState} */
 function stateOf(template, placed) {
@@ -272,8 +278,14 @@ class Stage {
 
   /** A block without target or property is skipped. @param {{ target: string|null, property: string|null }} block @param {Run} run */
   propertyOf({ target, property }, run) {
+    if (target === 'player') {
+      const type = typeFor(target, playerIn(this.game), property);
+      if (property === null || type === null) return null;
+      const { mover, values } = this.play;
+      return { id: target, property, type, value: property === 'facing' ? mover.facing : values[property] };
+    }
     const id = this.idOf(target, run);
-    const type = id === null ? null : typeOfProperty(templateOfPlaced(this.game, this.worldOf(run.worldId), id), property);
+    const type = id === null ? null : typeFor(target, templateOfPlaced(this.game, this.worldOf(run.worldId), id), property);
     if (id === null || property === null || type === null) return null;
     const { picture, isWalkable, facing, values } = this.play.worlds[run.worldId][id];
     const fixed = { picture, walkable: isWalkable, facing, visible: !isWalkable };
@@ -520,13 +532,14 @@ const WORK = {
     atBeginning: true,
     run(stage, block, run) {
       const found = stage.propertyOf(block, run);
-      if (found) run.rest = [...block[compares(found.value, block) ? 'then' : 'else'], ...run.rest];
+      if (found) run.rest = [...blocksIn(block, compares(found.value, block) ? 'then' : 'else'), ...run.rest];
       return 'done';
     },
   },
   set: {
     atBeginning: true,
     run(stage, block, run, at) {
+      if (block.target === 'player') return setPlayerProperty(stage, block, run);
       const ids = stage.idsOf(block.target, run);
       const { worldId, worlds } = stage.play;
       // Nobody walks backwards: it turns when it stands
@@ -537,14 +550,8 @@ const WORK = {
       return 'done';
     },
   },
-  say: {
-    run(stage, block, run) {
-      if (block.text.trim() === '') return 'done';
-      stage.play.text = block.text;
-      run.waitsFor = 'text';
-      return 'done';
-    },
-  },
+  say: { run: speak },
+  ask: { run: speak },
   move: {
     run(stage, block, run) {
       if (block.target === 'player') {
@@ -593,6 +600,30 @@ const WORK = {
   },
 };
 
+/** Opens the text box. The block stays until the player has closed it or answered. @param {Stage} stage @param {any} block @param {Run} run @returns {Outcome} */
+function speak(stage, block, run) {
+  if (!isSpeech(block)) return 'done';
+  stage.play.text = block.text;
+  Object.assign(run, { waitsFor: 'text', rest: [block, ...run.rest] });
+  return 'done';
+}
+
+/** No rules start with it, because the logic of the player character does not run. @param {Stage} stage @param {any} block @param {Run} run @returns {Outcome} */
+function setPlayerProperty(stage, block, run) {
+  const found = stage.propertyOf(block, run);
+  if (!found || stage.isBeginning) return 'done';
+  const { play } = stage;
+  const { property, value: old } = found;
+  if (property === 'facing') {
+    if (!isStanding(play.mover)) return 'busy';
+    if (DIRECTIONS.includes(block.value)) play.mover = { ...play.mover, facing: block.value };
+    return 'done';
+  }
+  const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
+  if (value !== old) play.values = { ...play.values, [property]: value };
+  return 'done';
+}
+
 /** For one object. @param {Stage} stage @param {any} block @param {Run} run @param {number} at place for rules that start @returns {void} */
 function setProperty(stage, block, run, at) {
   const found = stage.propertyOf(block, run);
@@ -637,8 +668,8 @@ export function beginThings(game, world) {
   );
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
-  const stage = new Stage({ things: game.things, actors: game.actors, worlds: [world] }, {
-    worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], text: null, passage: null,
+  const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, worlds: [world] }, {
+    worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), text: null, passage: null,
     hailed: null, pushed: 0, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
@@ -664,6 +695,7 @@ export const beginPlay = (game, start, seed = 0) => ({
   mover: standAt(start),
   worlds: beginWorlds(game),
   runs: [],
+  values: beginValues(game),
   text: null,
   passage: null,
   hailed: null,
@@ -729,13 +761,48 @@ export function advancePlay(game, play, wanted, seconds) {
 const isMovedByOther = ({ worldId, runs }, id) =>
   runs.some((run) => run.worldId === worldId && run.waitsFor === 'motion' && run.mover === id && !run.repeats);
 
-/** The button A: closes the text, or speaks to the object or character in front of the standing player. @param {Game} game @param {Play} play @returns {Play} */
-export function interact(game, play) {
+/** The rule whose text or question is open. @param {Play} play @returns {Run|undefined} */
+const openRun = ({ runs }) => runs.find(({ waitsFor }) => waitsFor === 'text');
+
+/**
+ * What the text box shows. name: of the character that speaks; objects have none.
+ * @param {Game} game
+ * @param {Play} play
+ * @returns {{ name: string|null, text: string, answers: { id: string, text: string }[] }|null} null: it is closed
+ */
+export function speechOf(game, play) {
+  const run = play.text === null ? undefined : openRun(play);
+  if (!run) return null;
+  const world = /** @type {World} */ (find(game.worlds, run.worldId));
+  const template = templateOfPlaced(game, world, run.placedId);
+  return {
+    name: template && isActor(template) ? /** @type {Placed} */ (find(world.placed, run.placedId)).name : null,
+    text: /** @type {string} */ (play.text),
+    answers: shownAnswers(run.rest[0]).map(({ id, text }) => ({ id, text })),
+  };
+}
+
+/**
+ * The button A: closes the text, or speaks to the object or character in front of the standing player.
+ * @param {Game} game
+ * @param {Play} play
+ * @param {string} [answerId] chosen for the open question; without a valid one a question stays open
+ * @returns {Play}
+ */
+export function interact(game, play, answerId) {
   if (play.passage) return play;
   const stage = new Stage(game, play);
   if (play.text !== null) {
+    const run = /** @type {Run} */ (openRun(play));
+    const [block, ...rest] = run.rest;
+    const answers = shownAnswers(block);
+    const answer = answers.find(({ id }) => id === answerId);
+    if (answers.length && !answer) return play;
+    const next = { ...run, waitsFor: null, rest: answer ? [...answer.blocks, ...rest] : rest };
+    const { runs } = stage.play;
+    runs[runs.indexOf(run)] = next;
     stage.play.text = null;
-    stage.resume((run) => run.waitsFor === 'text');
+    stage.finish(next);
   } else {
     if (!isStanding(play.mover) || play.hailed !== null) return play;
     const states = play.worlds[play.worldId];

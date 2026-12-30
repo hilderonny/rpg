@@ -1,8 +1,8 @@
 // The blocks of the logic, with everything they contain.
-import { computed } from '../vendor/vue.esm-browser.prod.js';
-import { branchesOf } from '../domain/logic.js';
+import { computed, nextTick } from '../vendor/vue.esm-browser.prod.js';
+import { MAX_ANSWERS, blocksIn, branchesOf } from '../domain/logic.js';
 import {
-  CompareSlot, CountSlot, DirectionSlot, DurationSlot, GoalSlot, ModeSlot, PropertySlot, SlotMenu, TargetSlot, TextSlot, ValueSlot,
+  AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GoalSlot, ModeSlot, PropertySlot, SlotMenu, TargetSlot, TextSlot, ValueSlot,
 } from './logic-slots.js';
 import { useLogic } from './logic-state.js';
 
@@ -11,6 +11,7 @@ export const KINDS = {
   if: { label: 'Falls …', lines: [['Falls', TargetSlot, PropertySlot, CompareSlot, ValueSlot]] },
   set: { label: 'Setze …', lines: [['Setze', TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
   say: { label: 'Zeige …', lines: [['Zeige', TextSlot]] },
+  ask: { label: 'Frage …', lines: [['Frage', TextSlot]] },
   move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot]] },
   wait: { label: 'Warte …', lines: [['Warte', DurationSlot]] },
   goto: { label: 'Öffne …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
@@ -43,12 +44,19 @@ const BlockList = {
 
 export const LogicBlock = {
   name: 'LogicBlock',
-  components: { BlockList },
+  components: { AnswerSlot, BlockList },
   props: { block: { type: Object, required: true }, ruleId: { type: String, required: true } },
   setup(props) {
     const logic = useLogic();
+    /** The new one is ready to be written. */
+    function addAnswer(event) {
+      if (logic.wasDragged(event)) return;
+      const element = event.currentTarget.closest('.block');
+      logic.addAnswer(props.block.id);
+      nextTick(() => [...element.querySelectorAll(':scope > .answer-line textarea')].at(-1)?.focus());
+    }
     return {
-      logic, KINDS, BETWEEN,
+      logic, KINDS, BETWEEN, MAX_ANSWERS, blocksIn, addAnswer,
       branches: computed(() => branchesOf(props.block)),
       isHeld: computed(() => logic.drag?.block?.id === props.block.id),
     };
@@ -62,10 +70,12 @@ export const LogicBlock = {
           <span v-if="typeof part === 'string'">{{ part }}</span><component :is="part" v-else :block="block"/>
         </template>
       </div>
-      <template v-for="branch in branches" :key="branch">
-        <div v-if="BETWEEN[branch]" class="block-line">{{ BETWEEN[branch] }}</div>
-        <BlockList :blocks="block[branch]" :rule-id="ruleId" :parent-id="block.id" :branch="branch"/>
+      <template v-for="(branch, index) in branches" :key="branch">
+        <div v-if="block.kind === 'ask'" class="block-line answer-line"><span>Antwort</span><AnswerSlot :block="block" :answer="block.answers[index]"/></div>
+        <div v-else-if="BETWEEN[branch]" class="block-line">{{ BETWEEN[branch] }}</div>
+        <BlockList :blocks="blocksIn(block, branch)" :rule-id="ruleId" :parent-id="block.id" :branch="branch"/>
       </template>
+      <button v-if="block.kind === 'ask' && block.answers.length < MAX_ANSWERS" type="button" class="answer-add" @click="addAnswer">+ Antwort</button>
     </div>`,
 };
 BlockList.components = { LogicBlock };

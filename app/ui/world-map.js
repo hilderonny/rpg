@@ -314,7 +314,7 @@ export const WorldMap = {
       <div v-if="editor.aimed" class="panel map-note">
         <span>Klicke auf das Objekt oder die Figur. &nbsp; Esc: abbrechen</span>
         <RpgButton @click="editor.aimAt('self')">{{ editor.logic.selfName }}</RpgButton>
-        <RpgButton v-if="!('property' in editor.aimed)" @click="editor.aimAt('player')">Spielfigur</RpgButton>
+        <RpgButton @click="editor.aimAt('player')">Spielfigur</RpgButton>
         <SlotMenu v-if="editor.aimed.kind === 'set'" label="Alle einer Vorlage" empty="Alle …" :options="editor.logic.groups" @choose="editor.aimAt"/>
       </div>
     </div>`,

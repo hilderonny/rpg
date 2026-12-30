@@ -2,7 +2,8 @@
 import { altersAnimation, showsTile, tileIndexAt } from './animation.js';
 import { DEFAULT_LOOK_DURATION, MAX_COUNT, cleanName } from './game.js';
 import { changeEntry } from './list.js';
-import { changeTemplate, removeTemplate, withFields } from './template.js';
+import { withoutProperty } from './logic.js';
+import { changeBlocks, changeTemplate, removeTemplate, sumOf, usesOf, withFields } from './template.js';
 
 /** @typedef {import('./game.js').Actor} Actor */
 /** @typedef {import('./game.js').Cell} Cell */
@@ -29,15 +30,40 @@ export const addActor = (game, actor) => ({
   ...game, actors: [...game.actors, actor], playerId: game.playerId ?? actor.id,
 });
 
+/** Blocks that read or set a property of the player character. @type {import('./template.js').Matches} */
+const usesPlayer = (block) => 'property' in block && block.target === 'player' && block.property !== null;
+/** @param {Game} game */
+export const countPlayerBlocks = (game) => sumOf(usesOf(game, usesPlayer));
+
+/**
+ * Another character becomes the player. It gets the properties that blocks use and that it lacks, so that the story keeps working;
+ * without a character these blocks lose their property.
+ * @param {Game} game
+ * @param {Actor|undefined} old
+ * @param {Actor|undefined} next
+ * @returns {Game}
+ */
+function playWith(game, old, next) {
+  if (!next) return { ...changeBlocks(game, usesPlayer, withoutProperty), playerId: null };
+  const isUsed = (/** @type {string} */ id) => usesOf(game, (block, owner) => usesPlayer(block, owner) && /** @type {any} */ (block).property === id).length > 0;
+  const missing = (old?.properties ?? []).filter(({ id }) => !next.properties.some((entry) => entry.id === id) && isUsed(id));
+  const changed = missing.length ? changeTemplate(game, next.id, (actor) => ({ ...actor, properties: [...actor.properties, ...missing] })) : game;
+  return { ...changed, playerId: next.id };
+}
+
 /** With all placed ones. After the player the first remaining one is played. @param {Game} game @param {string} id @returns {Game} */
 export function removeActor(game, id) {
-  if (!actorOf(game, id)) return game;
+  const actor = actorOf(game, id);
+  if (!actor) return game;
   const next = removeTemplate(game, id);
-  return { ...next, playerId: game.playerId === id ? (next.actors[0]?.id ?? null) : game.playerId };
+  return game.playerId === id ? playWith(next, actor, next.actors[0]) : next;
 }
 
 /** @param {Game} game @param {string} id @returns {Game} */
-export const setPlayer = (game, id) => (actorOf(game, id) && game.playerId !== id ? { ...game, playerId: id } : game);
+export function setPlayer(game, id) {
+  const next = actorOf(game, id);
+  return next && game.playerId !== id ? playWith(game, actorOf(game, game.playerId ?? ''), next) : game;
+}
 
 /** What it begins with. @param {Game} game @param {string} id @param {Partial<Pick<Actor, 'facing'|'isVisible'>>} fields */
 export const editActor = (game, id, fields) => changeTemplate(game, id, (/** @type {Actor} */ actor) => withFields(actor, fields));

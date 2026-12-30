@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
 import { path, pathEdges } from '../../app/art/world.js';
 import { tilesInTurn } from '../../app/domain/animation.js';
-import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { advancePlay, beginPlay, interact, speechOf } from '../../app/domain/play.js';
 import { allBlocks } from '../../app/domain/logic.js';
 import { canStartAt } from '../../app/domain/start.js';
 import { solidCells } from '../../app/domain/template.js';
@@ -141,6 +141,32 @@ test('the story works: first the button, then the lever opens the door', () => {
   assert.equal(things(outside)['tuer-1'].isWalkable, true, 'the door is still open');
 });
 
+test('the story of the chest can be played to its end', () => {
+  const start = beginPlay(game, { world: game.worlds[0], x: 14, y: 10 });
+  const back = (play) => ({ ...play, mover: { ...play.mover, x: 14, y: 10, step: null } });
+  /** Speaks to the elder, who walks up and down: the player waits beside the end of its path. */
+  const meet = (play) => {
+    let now = perform(back(play), 'u');
+    for (let tick = 0; tick < 1200 && now.text === null; tick++) now = interact(game, advancePlay(game, now, 'left', 1 / 60));
+    return now;
+  };
+  const asked = meet(start);
+  assert.deepEqual(speechOf(game, asked), {
+    name: 'Dorfälteste', text: 'Hilfst du mir, meine Truhe zu finden?', answers: [{ id: 'antwort-1', text: 'Ja, gern' }, { id: 'antwort-2', text: 'Nein' }],
+  });
+  assert.equal(interact(game, asked, 'antwort-2').text, null);
+  const promised = interact(game, asked, 'antwort-1');
+  assert.match(promised.text, /^Danke!/);
+  const helping = interact(game, promised);
+  assert.match(meet(helping).text, /schon gefunden\?$/);
+  const toChest = (play) => perform(back(play), 'dA');
+  const found = toChest(helping);
+  assert.match(found.text, /^Das muss die Truhe der Dorfältesten sein/);
+  const later = interact(game, found);
+  assert.match(toChest(later).text, /leer/);
+  assert.match(meet(later).text, /^Du hast meine Truhe gefunden/);
+});
+
 test('every goal is a free cell', () => {
   const rules = [...game.things, ...game.worlds.flatMap(({ placed }) => placed)].flatMap((owner) => owner.rules ?? []);
   const goals = [...allBlocks(rules)].flatMap(({ block }) => (block.kind === 'goto' ? [block] : []));
@@ -152,9 +178,7 @@ test('every goal is a free cell', () => {
 test('sign and chest show a text, the cliff leads only downwards', () => {
   const at = (x, y) => beginPlay(game, { world: game.worlds[0], x, y });
   assert.match(perform(at(8, 10), 'dA').text, /^Vorsicht, Klippe/);
-  const chest = perform(at(14, 10), 'dA');
-  assert.equal(chest.text, 'Darin liegt nur ein alter Stiefel.');
-  assert.equal(perform(chest, 'AA').text, 'Die Truhe ist leer.');
+  assert.match(perform(at(14, 10), 'dA').text, /^Eine fremde Truhe/);
   assert.equal(perform(at(3, 11), 'd').mover.y, 13);
   assert.equal(perform(at(3, 13), 'u').mover.y, 13);
 });

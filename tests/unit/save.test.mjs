@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { setPlayer } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 import { allOf, createBlock } from '../../app/domain/logic.js';
-import { PASSAGE_TICKS, advancePlay, beginPlay, interact } from '../../app/domain/play.js';
+import { PASSAGE_TICKS, advancePlay, beginPlay, interact, speechOf } from '../../app/domain/play.js';
 import { isSameProgress, latestSave, resumePlay, toSave } from '../../app/domain/save.js';
 import { startOf } from '../../app/domain/start.js';
 import { removeWorld, resizeWorld } from '../../app/domain/world.js';
@@ -46,7 +47,7 @@ const things = (play) => play.worlds.quellental;
 test('nothing is stored about what has not changed', () => {
   const game = gameWith(set('self', 'gedrueckt', true));
   const save = toSave(game, began(game), FIELDS);
-  assert.deepEqual([save.worlds, save.runs, save.party], [{}, [], [{ actorId: 'held' }]]);
+  assert.deepEqual([save.worlds, save.runs, save.party], [{}, [], [{ actorId: 'held', values: {} }]]);
   assert.deepEqual(toSave(game, pressed(game), FIELDS).worlds, { quellental: { 'knopf-1': { values: { gedrueckt: true } } } });
   assert.deepEqual(resumePlay(game, save), began(game));
 });
@@ -310,4 +311,41 @@ test('the player stays where it arrived while an object moves onto the cell', ()
   const play = wait(game, interact(game, wait(game, pressed(game), 0.1, 'right')), 1);
   assert.deepEqual([play.mover.x, things(play)['truhe-1'].x, things(play)['truhe-1'].motion !== null], [15, 14, true]);
   assert.deepEqual(essence(reopened(game, play).play), essence(play));
+});
+
+const ask = (text, ...answers) => ({ id: `ask-${text.length}`, kind: /** @type {const} */ ('ask'), text, answers: answers.map(([answer, ...blocks]) => ({ id: answer, text: answer, blocks })) });
+
+test('an open question is asked again, also a nested one, then its chain goes on', () => {
+  const game = gameWith(ask('Hilfst du?', ['Ja', set('player', 'hilft', true), ask('Sicher?', ['Ja', say('Danke')], ['Nein'])], ['Nein']), say('Ende'));
+  const first = pressed(game);
+  const save = toSave(game, first, FIELDS);
+  assert.deepEqual([save.runs[0].waitsFor, save.runs[0].rest.length], [null, 2]);
+  const later = reopened(game, first);
+  assert.deepEqual(essence(later.play), essence(first));
+  const second = interact(later.game, later.play, 'Ja');
+  const again = reopened(later.game, second);
+  assert.deepEqual([speechOf(again.game, again.play)?.text, again.play.values.hilft], ['Sicher?', true]);
+  const thanks = interact(again.game, again.play, 'Ja');
+  assert.deepEqual([thanks.text, interact(again.game, thanks).text], ['Danke', 'Ende']);
+});
+
+test('the player keeps its values as far as they still fit, whoever plays', () => {
+  const game = gameWith(set('player', 'hilft', true), set('player', 'truhe', true));
+  const play = pressed(game);
+  const save = toSave(game, play, FIELDS);
+  assert.deepEqual(save.party, [{ actorId: 'held', values: { hilft: true, truhe: true } }]);
+  assert.deepEqual(essence(reopened(game, play).play), essence(play));
+  const withPlayer = (properties) => ({ ...game, actors: game.actors.map((actor) => (actor.id === 'held' ? { ...actor, properties } : actor)) });
+  const changed = withPlayer([{ id: 'hilft', name: 'hilft', initial: 7 }, { id: 'truhe', name: 'x', initial: false }, { id: 'neu', name: 'neu', initial: 3 }]);
+  assert.deepEqual(resumePlay(changed, save).values, { hilft: 7, truhe: true, neu: 3 });
+  assert.deepEqual(resumePlay(setPlayer(game, 'fischer'), save).values, { hilft: true, truhe: true });
+  assert.deepEqual(resumePlay({ ...game, actors: [], playerId: null }, save).values, {});
+});
+
+test('a save that an older version made of an open text goes on', () => {
+  const game = gameWith(say('eins'), say('zwei'));
+  const save = toSave(game, pressed(game), FIELDS);
+  const old = { ...save, runs: [{ ...save.runs[0], rest: [{ id: 'text', kind: /** @type {const} */ ('say'), text: 'eins' }, say('zwei')] }] };
+  const play = resumePlay(game, old);
+  assert.deepEqual([play.text, interact(game, play).text], ['eins', 'zwei']);
 });

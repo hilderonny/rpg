@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_BLOCKS, MAX_DEPTH, addRule, allBlocks, changeBlock, chooseProperty, chooseTarget, copyRules, countBlocks, createBlock, createRule, findBlock,
-  insertBlock, limitNumber, moveBlock, moveRule, nextPlace, removeBlock, removeRule, setTrigger,
+  MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, addAnswer, addRule, allBlocks, changeBlock, chooseProperty, chooseTarget, copyRules, countBlocks, createBlock, createRule, findBlock,
+  insertBlock, limitNumber, moveBlock, moveRule, nextPlace, removeAnswer, removeBlock, removeRule, setTrigger, shownAnswers, writeAnswer,
 } from '../../app/domain/logic.js';
 
 const say = (id) => ({ id, kind: 'say', text: id });
@@ -14,7 +14,8 @@ const start = () => [
 ];
 /** For example "r: a i(b|c) d; s:" */
 const show = (rules) => {
-  const text = (blocks) => blocks.map((block) => (block.kind === 'if' ? `${block.id}(${text(block.then)}|${text(block.else)})` : block.id)).join(' ');
+  const inner = (block) => ({ if: () => [block.then, block.else], ask: () => block.answers.map(({ blocks }) => blocks) })[block.kind]?.();
+  const text = (blocks) => blocks.map((block) => (inner(block) ? `${block.id}(${inner(block).map(text).join('|')})` : block.id)).join(' ');
   return rules.map((rule) => `${rule.id}: ${text(rule.blocks)}`.trim()).join('; ');
 };
 
@@ -122,4 +123,60 @@ test('by keys a block passes over a branch that is too deep for it', () => {
   const parent = /** @type {string} */ (findBlock(rules, 'x')?.place.parentId);
   assert.deepEqual(nextPlace(rules, 'x', 1), place('r', 2, parent, 'then'));
   assert.notEqual(moveBlock(rules, 'x', place('r', 2, parent, 'then')), rules);
+});
+
+/** r: a, q(b | | c), d */
+const asking = () => {
+  const answers = [['x', [say('b')]], ['y', []], ['z', [say('c')]]].map(([id, blocks]) => ({ id, text: id, blocks }));
+  return [{ ...createRule('r'), blocks: [say('a'), { ...createBlock('ask', 'q'), answers }, say('d')] }];
+};
+
+test('blocks go into answers, out of them and never into their own', () => {
+  assert.equal(show(insertBlock(asking(), place('r', 0, 'q', 'y'), say('n'))), 'r: a q(b|n|c) d');
+  const rules = asking();
+  assert.equal(insertBlock(rules, place('r', 0, 'q', 'then'), say('n')), rules, 'no such answer');
+  assert.equal(show(moveBlock(asking(), 'c', place('r', 0, 'q', 'x'))), 'r: a q(c b||) d');
+  assert.equal(show(moveBlock(asking(), 'b', place('r', 3))), 'r: a q(||c) d b');
+  assert.equal(moveBlock(rules, 'q', place('r', 0, 'q', 'y')), rules);
+  const nested = insertBlock(rules, place('r', 0, 'q', 'y'), createBlock('ask', 'p'));
+  assert.equal(moveBlock(nested, 'q', place('r', 0, 'p', 'ja')), nested);
+  assert.equal(show(removeBlock(nested, 'c')), 'r: a q(b|p(|)|) d');
+  assert.equal(findBlock(changeBlock(rules, 'c', { text: 'neu' }), 'c').block.text, 'neu');
+  let count = 0;
+  assert.equal(show(copyRules(asking(), () => `n${++count}`)), 'n1: n2 n5(n3||n4) n6');
+});
+
+test('the keys lead through all answers', () => {
+  const seen = [];
+  let now = asking();
+  for (let to = nextPlace(now, 'a', 1); to; to = nextPlace(now, 'a', 1)) seen.push(show((now = moveBlock(now, 'a', to))));
+  assert.deepEqual(seen, ['r: q(a b||c) d', 'r: q(b a||c) d', 'r: q(b|a|c) d', 'r: q(b||a c) d', 'r: q(b||c a) d', 'r: q(b||c) a d', 'r: q(b||c) d a']);
+  for (const back of [...seen.slice(0, -1).reverse(), show(asking())]) assert.equal(show((now = moveBlock(now, 'a', nextPlace(now, 'a', -1)))), back);
+});
+
+test('depth counts in answers too', () => {
+  let rules = [createRule('r')];
+  for (let depth = 0; depth < 9; depth++) rules = insertBlock(rules, depth ? place('r', 0, `q${depth - 1}`, 'nein') : place('r', 0), createBlock('ask', `q${depth}`));
+  assert.equal([...allBlocks(rules)].length, MAX_DEPTH);
+});
+
+test('a question has one to four answers', () => {
+  let rules = [{ ...createRule('r'), blocks: [createBlock('ask', 'q')] }];
+  const texts = () => findBlock(rules, 'q').block.answers.map(({ text }) => text);
+  for (let at = 0; at < 5; at++) rules = addAnswer(rules, 'q', `n${at}`);
+  assert.deepEqual([texts().length, shownAnswers(findBlock(rules, 'q').block).length], [MAX_ANSWERS, 2]);
+  rules = writeAnswer(rules, 'q', 'n0', 'x'.repeat(50));
+  assert.deepEqual(texts(), ['Ja', 'Nein', 'x'.repeat(MAX_ANSWER), '']);
+  assert.equal(writeAnswer(rules, 'q', 'ja', 'Ja'), rules);
+  for (const id of ['n0', 'ja', 'n1', 'nein']) rules = removeAnswer(rules, 'q', id);
+  assert.deepEqual(texts(), ['Nein'], 'the last one stays');
+  assert.equal(addAnswer(asking(), 'a', 'n')[0].blocks[0].answers, undefined);
+});
+
+test('the player cannot turn to itself and is always visible', () => {
+  const player = { looks: {}, properties: [{ id: 'p', name: 'hilft', initial: false }] };
+  const turn = { ...createBlock('set', 'b'), property: 'facing', value: 'toPlayer' };
+  assert.deepEqual(chooseTarget(turn, 'player', player), { target: 'player', value: 'down' });
+  assert.deepEqual(chooseTarget({ ...turn, property: 'visible', value: true }, 'player', player), { target: 'player', property: null, value: null, mode: 'to' });
+  assert.deepEqual(chooseTarget({ ...turn, property: 'p', value: true }, 'player', player), { target: 'player' });
 });

@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allOf } from '../../app/domain/logic.js';
 import { placeOf } from '../../app/domain/movement.js';
-import { PASSAGE_TICKS, advancePlay, beginPlay, darknessOf, interact } from '../../app/domain/play.js';
-import { begin, goto, move, on, onChange, picture, say, set, when } from './stage.mjs';
+import { PASSAGE_TICKS, advancePlay, beginPlay, darknessOf, interact, speechOf } from '../../app/domain/play.js';
+import { ask, begin, goto, move, on, onChange, picture, say, set, when } from './stage.mjs';
 
 const door = {
   properties: { open: false },
@@ -330,4 +330,79 @@ test('if two rules open a world at once the first counts, others wait for the re
   assert.deepEqual([stage.at, stage.play.runs.map(({ ruleId }) => ruleId)], ['b 0/0', ['third']]);
   stage.step('right').wait(2);
   assert.deepEqual([stage.at, stage.text, stage.thing('a', 'P').values.n, stage.play.runs], ['a 0/0', null, 1, []]);
+});
+
+test('each answer runs its blocks, then the chain goes on', () => {
+  const things = { S: { properties: { n: 0 }, rules: [on('talk', ask('Und?', { Ja: [set('self', 'n', 1), say('gut')], Nein: [], ' ': [say('nie')] }), set('self', 'n', 10, 'by'), say('Ende'))] } };
+  const asked = () => begin(['@S'], things).step('right').press();
+  assert.deepEqual(asked().speech, { name: null, text: 'Und?', answers: [{ id: 'Ja', text: 'Ja' }, { id: 'Nein', text: 'Nein' }] });
+  const yes = asked().press('Ja');
+  assert.deepEqual([yes.text, yes.thing('S').values.n], ['gut', 1]);
+  assert.deepEqual([yes.press().text, yes.thing('S').values.n, yes.press().text, yes.play.runs], ['Ende', 11, null, []]);
+  const no = asked().press('Nein');
+  assert.deepEqual([no.text, no.thing('S').values.n], ['Ende', 10]);
+  const open = asked();
+  const before = open.play;
+  for (const wrong of [undefined, 'gone', 'empty']) assert.equal(open.press(wrong).play, before);
+  assert.equal(open.wait(1, 'left').play, before, 'everything stands still');
+});
+
+test('a question without answers is a text, an empty one is skipped', () => {
+  const press = (...blocks) => begin(['@S'], { S: { rules: [on('talk', ...blocks, say('Ende'))] } }).step('right').press();
+  const plain = press(ask('Hm', { ' ': [say('nie')] }));
+  assert.deepEqual([plain.speech, plain.press().text], [{ name: null, text: 'Hm', answers: [] }, 'Ende']);
+  assert.equal(press(ask(' ', { ' ': [] })).text, 'Ende');
+  assert.deepEqual(press(ask('', { Ja: [] })).speech, { name: null, text: '', answers: [{ id: 'Ja', text: 'Ja' }] });
+});
+
+test('a character speaks with the name of the placed one, also in another world', () => {
+  const villager = { isActor: true, rules: [on('talk', say('eins'), goto('x', 0, 0), say('zwei'))] };
+  const stage = begin(['@S'], { S: villager });
+  stage.world.placed[0].name = 'Oma';
+  stage.world.origin = { x: 0, y: 0 };
+  stage.game.worlds.push({ ...stage.world, id: 'x', placed: [] });
+  const play = interact(stage.game, advancePlay(stage.game, beginPlay(stage.game, { world: stage.world, x: 0, y: 0 }), 'right', 1 / 60));
+  assert.equal(speechOf(stage.game, play)?.name, 'Oma');
+  let next = interact(stage.game, play);
+  assert.equal(speechOf(stage.game, next), null);
+  for (let tick = 0; tick < 60; tick++) next = advancePlay(stage.game, next, null, 1 / 60);
+  assert.deepEqual([next.worldId, speechOf(stage.game, next)?.name, next.text], ['x', 'Oma', 'zwei']);
+});
+
+test('what the player remembers holds in every world', () => {
+  const things = {
+    '@': { isActor: true, properties: { hilft: false, n: 5 } },
+    S: { rules: [on('talk', set('player', 'hilft', true), set('player', 'n', 2, 'by'), set('player', 'facing', 'up'), goto('x', 0, 0))] },
+    T: { rules: [on('talk', when('player', 'hilft', true, [when('player', 'n', 7, [say('Danke')])], [say('Wer bist du?')]))] },
+  };
+  const stage = begin(['@S', '.T'], things);
+  const world = { ...stage.world, origin: { x: 0, y: 0 } };
+  const game = { ...stage.game, worlds: [world, { ...world, id: 'x' }] };
+  const wait = (play, wanted) => {
+    let now = advancePlay(game, play, wanted, 1 / 60);
+    for (let tick = 0; tick < 60; tick++) now = advancePlay(game, now, null, 1 / 60);
+    return now;
+  };
+  const start = beginPlay(game, { world, x: 0, y: 0 });
+  assert.deepEqual(start.values, { hilft: false, n: 5 });
+  const changed = interact(game, advancePlay(game, start, 'right', 1 / 60));
+  assert.deepEqual([changed.values, changed.mover.facing], [{ hilft: true, n: 7 }, 'up']);
+  const there = wait(changed, null);
+  assert.equal(there.worldId, 'x');
+  const talk = (play) => interact(game, advancePlay(game, wait(play, 'down'), 'right', 1 / 60));
+  assert.equal(talk(there).text, 'Danke');
+  assert.equal(talk(start).text, 'Wer bist du?');
+});
+
+test('the player turns when it stands', () => {
+  const things = { '@': { isActor: true }, E: { isWalkable: true, rules: [on('enter', set('player', 'facing', 'up'))] }, S: { isWalkable: true, rules: [{ ...on('repeat', set('player', 'facing', 'left')) }] } };
+  assert.equal(begin(['@E'], things).step('right').play.mover.facing, 'up');
+  const walking = begin(['@.S'], things).wait(0.1, 'right');
+  assert.equal(walking.play.mover.facing, 'right');
+  assert.deepEqual([walking.wait(0.4).play.mover.facing, walking.at], ['left', [1, 0]]);
+});
+
+test('without a player character its blocks do nothing', () => {
+  const stage = begin(['@S'], { S: { rules: [on('talk', set('player', 'n', 1), when('player', 'n', 1, [say('ja')], [say('nein')]), say('Ende'))] } });
+  assert.deepEqual([stage.step('right').press().text, stage.play.values], ['Ende', {}]);
 });
