@@ -76,6 +76,8 @@ const bare = (cls, ...parts) => `<div class="block ${cls}">${line(...parts)}</di
 const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls … sonst …'], ['set', 'Setze … auf …'], ['say-b', 'Zeige Text'], ['move', 'Bewege …']].map(([c, t]) => bare(c, t)).join('')}</div>`;
 const prop = (name, v, own) => `<div class="prop"><span>${name}</span>${slot(v)}${own ? '<span class="x" style="padding:0 2px">✕</span>' : ''}</div>`;
 
+const TILES = ['doorShut', 'doorOpen', 'buttonOff', 'buttonOn', 'leverOff', 'leverOn', 'sign', 'chestShut', 'chestOpen', 'cliff'];
+const picker = `<div style="position:absolute;inset:0;background:#0d0f2bb0;display:grid;place-items:center"><div class="panel" style="width:640px;padding:26px 28px"><h1 style="margin-bottom:16px">Bild wählen</h1><div class="row"><span>Tileset</span>${button('Wiese')}${button('Gegenstände', 1)}</div><div class="tiles" style="margin:14px 0 0;gap:14px"><span class="tile-button tile nothing" style="width:64px;height:64px;display:grid;place-items:center">Leer</span>${TILES.map((n) => `<span class="tile-button ${n === 'doorShut' ? 'chosen' : ''}">${pic(n, 4, 'tile')}</span>`).join('')}</div><div class="dialog-buttons">${button('Abbrechen')}</div></div></div>`;
 function objectEditor() {
   const cliff = scr === 'klippe';
   const chosen = cliff ? 'cliff' : 'doorShut';
@@ -84,10 +86,10 @@ function objectEditor() {
   <section class="bench"><div class="panel logic"><h3>Logik</h3><p class="muted" style="margin:6px 0 14px">Gilt für jede ${cliff ? 'Klippe' : 'Tür'}, solange du beim gesetzten Objekt nichts Eigenes baust.</p><div style="width:460px">${cliff
     ? when('betreten', [move('Spielfigur', 'hero', '1', 'nach unten', '250')])
     : when('„offen“ sich ändert', [when_if('Dieses', 'doorShut', 'offen', 'ja', [set('Dieses', 'doorShut', 'Bild', { art: 'doorOpen' }), set('Dieses', 'doorShut', 'begehbar', 'ja')], [set('Dieses', 'doorShut', 'Bild', { art: 'doorShut' }), set('Dieses', 'doorShut', 'begehbar', 'nein')])])}</div></div></section>
-  <section class="panel strip"><div class="row strip-head">${button('Blöcke', 1)}${button('Wiese')}${button('Gegenstände')}<span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
-  <aside class="panel side"><div><h3>Bild</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${cliff ? 10 : 1} von 10</span></span></div></div>
+  <section class="panel strip"><div class="row strip-head"><h3>Blöcke</h3><span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
+  <aside class="panel side"><div><h3>Bild</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${cliff ? 10 : 1} von 10</span></span></div><div style="margin-top:12px">${button('Bild wählen')}</div></div>
   <div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<b class="count">1</b>${button('+')}</div>
-  <div><h3>Eigenschaften</h3>${prop('begehbar', cliff ? 'ja' : 'nein')}${cliff ? '' : prop('offen', 'nein', 1)}<div style="margin-top:14px">${button('+ Eigenschaft')}</div><p class="muted" style="margin-top:12px">Eigene Eigenschaften sind Ja/Nein oder eine Zahl. Hier steht, womit das Objekt beginnt.</p></div></aside></div></div></main>`;
+  <div><h3>Eigenschaften</h3>${prop('begehbar', cliff ? 'ja' : 'nein')}${cliff ? '' : prop('offen', 'nein', 1)}<div style="margin-top:14px">${button('+ Eigenschaft')}</div><p class="muted" style="margin-top:12px">Eigene Eigenschaften sind Ja/Nein oder eine Zahl. Hier steht, womit das Objekt beginnt.</p></div></aside></div></div>${scr === 'bild' ? picker : ''}</main>`;
 }
 const layer = (n, on, feet) => `<div class="entry layer ${on ? 'on' : ''}"><span class="eye">${mine('eye')}</span><span class="entry-button"><span class="entry-name">${n}</span>${feet ? mine('walk') : ''}</span></div>`;
 const PLACED = [['doorShut', 5, 5], ['buttonOff', 9, 7], ['sign', 8, 11], ['chestShut', 14, 11], ['leverOff', 13, 7]];
