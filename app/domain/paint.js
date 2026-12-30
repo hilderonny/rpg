@@ -135,11 +135,16 @@ export const copy = (image, rect) =>
 
 /** Empty pixels of the piece leave the ground visible. @param {Image} image @param {Image} piece @param {Point} at */
 export const paste = (image, piece, at) =>
-  painted(image, (set) =>
-    piece.pixels.forEach((slot, index) => {
-      if (slot !== EMPTY_SLOT) set(at.x + (index % piece.width), at.y + Math.floor(index / piece.width), slot);
-    }),
-  );
+  painted(image, (set) => {
+    const rect = clipRect(image, { x: at.x, y: at.y, width: piece.width, height: piece.height });
+    if (!rect) return;
+    for (let y = rect.y; y < rect.y + rect.height; y++) {
+      for (let x = rect.x; x < rect.x + rect.width; x++) {
+        const slot = piece.pixels[(y - at.y) * piece.width + x - at.x];
+        if (slot !== EMPTY_SLOT) set(x, y, slot);
+      }
+    }
+  });
 
 /** Left to right. @param {Image} image */
 export const mirror = ({ width, height, pixels }) =>

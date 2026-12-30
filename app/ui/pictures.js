@@ -50,6 +50,18 @@ export function putPicture(context, { width, height, pixels }, palette, x = 0, y
   context.putImageData(image, x, y);
 }
 
+/** Larger images are cut, so that a photo cannot block the editor. */
+const MAX_SIDE = 2048;
+
+/** @param {Blob} file an image @returns {Promise<ImageData>} */
+export async function readPixels(file) {
+  const bitmap = await createImageBitmap(file, { colorSpaceConversion: 'none' });
+  const [width, height] = [bitmap.width, bitmap.height].map((side) => Math.min(side, MAX_SIDE));
+  const context = makeCanvas(width, height, (target) => target.drawImage(bitmap, 0, 0)).getContext('2d');
+  bitmap.close();
+  return /** @type {CanvasRenderingContext2D} */ (context).getImageData(0, 0, width, height);
+}
+
 /** @param {Picture} picture @param {readonly string[]} [palette] */
 export const toCanvas = (picture, palette = DEFAULT_PALETTE) =>
   makeCanvas(picture.width, picture.height, (context) => putPicture(context, picture, palette));

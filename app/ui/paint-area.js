@@ -88,11 +88,17 @@ export const PaintArea = {
       },
       select(start) {
         const area = inside(editor.selection, start) ? editor.lift() : null;
+        /** One pixel stays on the tile, else the selection could not be grabbed again. */
+        const reach = (value, length, side) => Math.max(1 - length, Math.min(side - 1, value));
         if (area) {
           return {
             move(event) {
               const { x, y } = pointOf(event);
-              frame.value = { ...area, x: area.x + x - start.x, y: area.y + y - start.y };
+              frame.value = {
+                ...area,
+                x: reach(area.x + x - start.x, area.width, editor.image.width),
+                y: reach(area.y + y - start.y, area.height, editor.image.height),
+              };
               working.value = paste(area.base, area.piece, frame.value);
             },
             end: () => frame.value && editor.drop(frame.value),

@@ -108,9 +108,17 @@ export function createEditor(workspace) {
     selection.value = null;
   }
 
+  /** The selection to copy or turn: of a pasted image larger than the tile only the part on it. @returns {Selection|null} */
+  function shownPart() {
+    const area = lift();
+    if (!area || (area.width <= image.value.width && area.height <= image.value.height)) return area;
+    const rect = clipRect(image.value, area);
+    return rect && { ...rect, piece: copy(area.piece, { ...rect, x: rect.x - area.x, y: rect.y - area.y }), base: area.base };
+  }
+
   /** @returns {boolean} something was selected */
   function copySelection() {
-    const area = lift();
+    const area = shownPart();
     if (area) clipboard.value = { piece: area.piece, x: area.x, y: area.y };
     return Boolean(area);
   }
@@ -119,25 +127,24 @@ export function createEditor(workspace) {
     if (!clipboard.value || !image.value) return;
     const { piece, x, y } = clipboard.value;
     const { width, height } = image.value;
+    pastePiece(piece, Math.max(0, Math.min(x, width - piece.width)), Math.max(0, Math.min(y, height - piece.height)));
+  }
+
+  /** Lets a piece float above the tile; it may be larger. @param {Image} piece @param {number} [x] @param {number} [y] */
+  function pastePiece(piece, x = 0, y = 0) {
+    if (!image.value) return;
     tool.value = 'select';
-    drop({
-      x: Math.max(0, Math.min(x, width - piece.width)),
-      y: Math.max(0, Math.min(y, height - piece.height)),
-      width: piece.width,
-      height: piece.height,
-      piece,
-      base: image.value,
-    });
+    drop({ x, y, width: piece.width, height: piece.height, piece, base: image.value });
   }
 
   /** Acts on the selection, else on the whole image. @param {(image: Image) => Image} turn */
   function transform(turn) {
-    const area = lift();
+    const area = shownPart();
     if (area) drop({ ...area, piece: turn(area.piece) });
     else if (image.value) setPixels(turn(image.value).pixels);
   }
   const canRotate = computed(() => {
-    const area = selection.value ? lift() : image.value;
+    const area = selection.value ? shownPart() : image.value;
     return Boolean(area && area.width === area.height);
   });
 
@@ -248,7 +255,7 @@ export function createEditor(workspace) {
   return reactive({
     game, tilesets, palette, tileset, tile, tileIndex, image, tool, slot, selection, clipboard, drawing, trialPalette,
     question, animated, maxAnimation, canRotate,
-    setPixels, lift, drop, clearSelection, copySelection, pasteClipboard, chooseTool,
+    setPixels, lift, drop, clearSelection, copySelection, pasteClipboard, pastePiece, chooseTool,
     mirror: () => transform(mirror),
     rotate: () => transform(rotate),
     chooseTile: (id) => (tileId.value = id),

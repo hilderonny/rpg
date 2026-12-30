@@ -74,6 +74,8 @@ test('copy, clear and paste; empty pixels leave the ground visible', () => {
   is(paste(start, piece, { x: 1, y: 0 }), '112', '334', '...');
   is(paste(start, piece, { x: 2, y: 2 }), '12.', '3.4', '..1');
   is(paste(start, piece, { x: -1, y: -1 }), '12.', '3.4', '...');
+  is(paste(createImage(2, 1), start, { x: -1, y: -1 }), '.4');
+  is(paste(piece, start, { x: 5, y: 0 }), '12', '3.');
   is(copy(start, { x: 2, y: 1, width: 2, height: 1 }), '4.');
 });
 

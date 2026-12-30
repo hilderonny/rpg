@@ -17,5 +17,8 @@
 ## Selection
 Pixel arrays are never modified, so `===` tells whether something changed: a moved or pasted selection floats (`piece` above `base`) while the image still shows its `result`; moving it again does not damage the ground. Another tile ends the selection.
 
+## Clipboard
+`shortcuts.js` handles the browser events `copy`, `cut` and `paste`. Selections stay in `editor.clipboard`; copying writes a text to the system clipboard, so an image there is always newer. `toSlots` in `domain/palette.js` turns an image into slots, and it floats as a `piece` that may be larger than the tile (0066).
+
 ## Drawing
 Canvases have the size of the image and are scaled by CSS. `putPicture` writes slots through a colour table cached per palette. While the colour dialog is open, `palette` is a trial copy.

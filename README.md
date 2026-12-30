@@ -55,6 +55,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Tileset-Editor mit einem Lagerfeuer in vier Animationsschritten](docs/images/editor.png)
 
 - Stift, Füllen, Linie, Rechteck, Pipette und Auswahl; die Taste steht im Hinweis zum Werkzeug. Radiert wird mit einer durchsichtigen Farbe.
+- **Strg+V** fügt ein kopiertes Bild in Originalgröße ein, in den ähnlichsten Farben der Palette. Durch Ziehen wählt man, welcher Teil auf dem Tile liegt.
 - Jedes Spiel hat 64 Farben. **Ändern** färbt alle Tiles um, die eine Farbe benutzen.
 - **Animation** zeigt das gewählte Tile im Wechsel mit seinen Nachfolgern. Tiles lassen sich durch Ziehen sortieren.
 
