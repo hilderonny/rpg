@@ -45,22 +45,22 @@ export const ActorEditor = {
     return { editor, creating, hint };
   },
   template: `
-    <div v-if="editor.actor" class="editor world-editor" :class="{ 'thing-editor': editor.mode === 'logic', tall: editor.mode === 'logic' && editor.isPlayer }">
+    <div v-if="editor.actor" class="editor world-editor" :class="{ 'thing-editor': editor.mode === 'logic', tall: editor.mode === 'logic' && !editor.hasLogic }">
       <ActorList/>
       <section class="bench" :aria-label="editor.mode === 'looks' ? 'Aussehen' : 'Logik'">
         <div class="row bench-bar">
           <RpgButton :gold="editor.mode === 'looks'" :aria-pressed="editor.mode === 'looks'" @click="editor.mode = 'looks'">Aussehen</RpgButton>
           <RpgButton :gold="editor.mode === 'logic'" :aria-pressed="editor.mode === 'logic'" @click="editor.mode = 'logic'">Logik</RpgButton>
           <span class="space"></span>
-          <span v-if="editor.mode === 'logic' && !editor.isPlayer" class="muted">Gilt für jede gesetzte Figur „{{ editor.actor.name }}“</span>
+          <span v-if="editor.mode === 'logic' && editor.hasLogic" class="muted">Gilt für jede gesetzte Figur „{{ editor.actor.name }}“</span>
         </div>
         <ActorCross v-if="editor.mode === 'looks'"/>
         <div v-else class="panel logic-panel scrolls">
-          <p v-if="editor.isPlayer" class="muted">Die Spielfigur steuerst du selbst.</p>
+          <p v-if="!editor.hasLogic" class="muted">Die Spielfigur steuerst du selbst.</p>
           <LogicEditor v-else :key="editor.actor.id"/>
         </div>
       </section>
-      <section v-if="editor.mode === 'logic' && !editor.isPlayer" class="panel strip" aria-label="Blöcke" data-supply>
+      <section v-if="editor.mode === 'logic' && editor.hasLogic" class="panel strip" aria-label="Blöcke" data-supply>
         <div class="row strip-head"><h3>Blöcke</h3><span class="space"></span><span class="muted">{{ hint }}</span></div>
         <BlockSupply/>
       </section>

@@ -141,6 +141,22 @@ test('followers never take the last free cell beside the player', () => {
   assert.deepEqual([place(deadEnd, 'F'), deadEnd.thing('F').facing], [[1, 0], 'right']);
 });
 
+test('nor at the end of a longer way', () => {
+  const stage = begin(['F...@#'], { F: figure(on('repeat', move('self', 'toPlayer', 5, 500))) }).wait(3);
+  assert.deepEqual([place(stage, 'F'), stage.thing('F').motion], [[2, 0], null]);
+});
+
+test('a follower that is in the way steps aside when the player keeps pushing', () => {
+  const follow = (...rules) => figure(on('repeat', move('self', 'toPlayer', 1, 100)), ...rules);
+  const stage = begin(['F...@#'], { F: follow() }).wait(1);
+  assert.deepEqual(stage.wait(0.3, 'left').wait(0.3).at, [3, 0]);
+  assert.deepEqual(stage.wait(0.1, 'left').wait(1).at, [3, 0], 'a short press only turns');
+  assert.deepEqual(stage.wait(2.5, 'left').wait(0.5).at, [1, 0]);
+  assert.deepEqual(stage.play.runs.filter(({ repeats }) => !repeats), []);
+  const guard = begin(['.G@#'], { G: figure(on('talk', say('Halt'))) }).wait(3, 'left');
+  assert.deepEqual(guard.at, [2, 0], 'nobody else does');
+});
+
 test('two characters never share a cell, nor one with the player', () => {
   const wander = figure(on('repeat', move('self', 'random', 2, 200)));
   const follow = figure(on('repeat', move('self', 'toPlayer', 1, 150)));
@@ -161,6 +177,29 @@ test('who is spoken to while walking ends the step, turns, answers and walks the
   stage.wait(0.3);
   assert.deepEqual([stage.text, place(stage, 'F'), stage.thing('F').facing, stage.play.hailed], ['Hallo', [1, 0], 'left', null]);
   assert.deepEqual(place(stage.press().wait(1.6), 'F'), [4, 0]);
+});
+
+test('a slow walker that is spoken to does not keep the player waiting', () => {
+  const walker = figure(on('repeat', move('self', 'right', 2, 40_000)), on('talk', say('Hallo')));
+  const stage = begin(['F..', '@..'], { F: walker }).wait(0.1, 'up').press().wait(0.4);
+  assert.equal(stage.text, 'Hallo');
+  assert.equal(stage.press().wait(1).thing('F').motion.stepTime, 20, 'the rest is as slow as before');
+});
+
+test('a character answers before an object on which it stands', () => {
+  const things = { S: { isWalkable: true, rules: [on('talk', say('Blume'))] }, F: figure(on('talk', say('Fischer'))) };
+  const stage = begin(['@S', 'F.'], things);
+  stage.world.placed.find(({ id }) => id === 'F').y = 0;
+  Object.assign(stage.play.worlds.w.F, { x: 1, y: 0 });
+  assert.equal(stage.wait(0.05, 'right').press().text, 'Fischer');
+});
+
+test('who is turned while walking ends the way first', () => {
+  const things = { F: figure(on('repeat', move('self', 'right', 2, 1000), wait(5000))), S: { rules: [on('talk', set('F', 'facing', 'up'), say('fertig'))] } };
+  const stage = begin(['F...', '...@', '...S'], things).wait(0.1).press();
+  assert.deepEqual([stage.text, stage.thing('F').facing], [null, 'right']);
+  stage.wait(1);
+  assert.deepEqual([stage.text, stage.thing('F').facing, place(stage, 'F')], ['fertig', 'up', [2, 0]]);
 });
 
 test('an invisible character is not in the way and does not answer', () => {

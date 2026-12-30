@@ -128,8 +128,8 @@ export function resumePlay(game, save, seed = 0) {
   const world = game.worlds.find(({ id }) => id === save.worldId);
   if (world) {
     const { x, y, facing, motion } = shifted(save, world.origin, 1);
-    /** Of objects that are not known to have closed around the player. */
-    const others = Object.entries(play.worlds[world.id]).filter(([id]) => own(own(save.worlds, world.id) ?? {}, id)?.isWalkable !== false);
+    /** Of objects that are not known to have closed around the player. Characters walk off again. */
+    const others = Object.entries(play.worlds[world.id]).filter(([id, state]) => !isFigure(state) && own(own(save.worlds, world.id) ?? {}, id)?.isWalkable !== false);
     const around = { ...play, worldId: world.id, worlds: { ...play.worlds, [world.id]: Object.fromEntries(others) } };
     // A goal counts even if it was blocked later: the player arrives there all the same (decision 0064)
     const isGoal = contains(world, { x, y }) && countGoals(game, world.id, (place) => isSamePlace(place, save)) > 0;

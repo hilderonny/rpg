@@ -3,7 +3,7 @@
 import { DIRECTIONS, isActor } from './game.js';
 import { MIN_MOVE_TIME, allBlocks, cellOfGoal, createRule, limitNumber, templateOf, typeOfProperty } from './logic.js';
 import {
-  PRECISION, TICK, cellsOf, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
+  PRECISION, STEP_TIME, TICK, cellsOf, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
   withWalkingTick,
 } from './movement.js';
 import { contains } from './paint.js';
@@ -38,8 +38,9 @@ import { showsSameTile } from './thing.js';
 /** The player on the way to a cell of a world. ticks: how many have passed. @typedef {{ worldId: string, x: number, y: number, facing: Direction, ticks: number }} Passage */
 /**
  * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
- * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. seed: see random.js.
- * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], text: string|null, passage: Passage|null, hailed: string|null, seed: number, rest: number }} Play
+ * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. pushed: ticks that the player has been
+ * pushing against a character. seed: see random.js.
+ * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
  */
 /** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
@@ -47,6 +48,9 @@ import { showsSameTile } from './thing.js';
 export const MAX_BLOCKS_PER_TICK = 1000;
 /** Length of a passage; at half of it the picture is dark and the player changes the place. */
 export const PASSAGE_TICKS = 24;
+/** So long the player pushes until a follower gives way, and so long it then stays away, in ticks. */
+const PUSH_TICKS = 18;
+const AWAY_TIME = 500;
 
 // Finding things quickly: lists of a game are never modified
 
@@ -352,7 +356,12 @@ class Stage {
       const id = /** @type {string} */ (mover);
       const before = worlds[worldId][id];
       const isHailed = this.play.hailed === id;
-      const after = tickMotion(before, (cell) => !isHailed && this.isFree(cell, id));
+      const { way = null, stepTime = 0 } = before.motion ?? {};
+      const mayGo = (/** @type {Point} */ cell) => !isHailed && this.isFree(cell, id) && (way !== 'toPlayer' || this.leavesWayOut(cell));
+      // The player waits for whoever has been spoken to, so it hurries
+      const body = isHailed && before.motion ? { ...before, motion: { ...before.motion, stepTime: Math.min(stepTime, STEP_TIME) } } : before;
+      const after = tickMotion(body, mayGo);
+      if (after.motion) after.motion = { ...after.motion, stepTime };
       this.putThing(worldId, id, isFigure(after) ? withWalkingTick(after) : after);
       if (after.motion) continue;
       this.keepRest(id, before, after, isHailed);
@@ -450,6 +459,31 @@ class Stage {
     this.play.mover = startStep(mover, wanted, (cell) => this.isFree(cell));
   }
 
+  /** Against a wall or a character. After a while a follower that is in the way steps aside. @param {Direction|null} wanted */
+  push(wanted) {
+    const { text, passage, hailed, mover, worldId, worlds } = this.play;
+    const cell = wanted && text === null && passage === null && hailed === null && isStanding(mover) ? nextCell(mover, wanted) : null;
+    this.play.pushed = cell && wanted === mover.facing ? this.play.pushed + 1 : 0;
+    if (!cell || !wanted || this.play.pushed < PUSH_TICKS) return;
+    this.play.pushed = 0;
+    for (const id of this.idsAt(cell)) {
+      const state = worlds[worldId][id];
+      if (!isFigure(state) || state.isWalkable || state.motion || !this.isFollower(id) || this.isBusy(worldId, id)) continue;
+      const direction = [wanted, ...DIRECTIONS].find((way) => this.isFree(nextCell(state, way), id));
+      if (!direction) continue;
+      this.putThing(worldId, id, startMotion({ ...state, facing: direction }, { direction, count: 1, duration: STEP_TIME * 1000 }, () => true));
+      this.play.runs.push({
+        worldId, placedId: id, ruleId: 'give-way', follows: false, repeats: false, waitsFor: 'motion', mover: id, ticks: 0,
+        rest: [{ id: 'away', kind: 'wait', duration: AWAY_TIME }],
+      });
+    }
+  }
+
+  /** Some rule of it leads it to the player. @param {string} id in the world of the player */
+  isFollower(id) {
+    return [...allBlocks(this.rulesOf(this.play.worldId, id))].some(({ block }) => block.kind === 'move' && block.target === 'self' && block.direction === 'toPlayer');
+  }
+
   /** @param {Direction|null} wanted */
   tick(wanted) {
     if (this.play.passage) {
@@ -463,6 +497,7 @@ class Stage {
     this.startRepeating();
     this.work();
     this.walk(wanted);
+    this.push(wanted);
   }
 }
 
@@ -493,6 +528,9 @@ const WORK = {
     atBeginning: true,
     run(stage, block, run, at) {
       const ids = stage.idsOf(block.target, run);
+      const { worldId, worlds } = stage.play;
+      // Nobody walks backwards: it turns when it stands
+      if (block.property === 'facing' && run.worldId === worldId && ids.some((id) => worlds[worldId][id].motion)) return 'busy';
       stage.budget -= Math.max(0, ids.length - 1); // each object counts as a block
       // Rules that start here come one after the other in the order of the objects
       for (const id of ids.toReversed()) setProperty(stage, { ...block, target: id }, run, at);
@@ -601,7 +639,7 @@ export function beginThings(game, world) {
   if (!overridden.length) return states;
   const stage = new Stage({ things: game.things, actors: game.actors, worlds: [world] }, {
     worldId: world.id, mover: standAt({ x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], text: null, passage: null,
-    hailed: null, seed: 0, rest: 0,
+    hailed: null, pushed: 0, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
     stage.fire({ worldId: world.id, placedId: id, follows: false }, (trigger) => trigger.kind === 'change' && trigger.propertyId !== null && Object.hasOwn(values, trigger.propertyId));
@@ -629,6 +667,7 @@ export const beginPlay = (game, start, seed = 0) => ({
   text: null,
   passage: null,
   hailed: null,
+  pushed: 0,
   seed,
   rest: 0,
 });
@@ -703,7 +742,8 @@ export function interact(game, play) {
     const answers = (/** @type {string} */ entry) =>
       stage.rulesOf(play.worldId, entry).some((rule) => isTalk(rule.trigger) && rule.blocks.length > 0) &&
       !(isFigure(states[entry]) && (states[entry].isWalkable || isMovedByOther(play, entry)));
-    const id = stage.idsAt(nextCell(play.mover, play.mover.facing)).find(answers);
+    const asked = stage.idsAt(nextCell(play.mover, play.mover.facing)).filter(answers);
+    const id = asked.find((entry) => isFigure(states[entry])) ?? asked[0]; // a character may stand on an object
     if (id === undefined) return play;
     if (isFigure(states[id]) && states[id].motion) {
       stage.play.hailed = id;

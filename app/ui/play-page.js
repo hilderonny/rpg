@@ -28,15 +28,23 @@ export const PlayPage = {
     let checkedAt = performance.now();
     /** One message is enough; the game goes on. */
     let hasFailed = false;
+    /** When the save was stored that this window knows; another one means that somebody plays in another window. */
+    let known = old?.savedAt;
 
     async function store() {
       checkedAt = performance.now();
       const save = currentSave();
       if (isSameProgress(save, stored)) return;
+      // Characters move by themselves: an idle window must not overwrite what is being played elsewhere
+      const isIdle = ['worldId', 'x', 'y', 'facing'].every((key) => save[key] === stored[key]);
+      if (isIdle && findSave(props.id)?.savedAt !== known) return;
       const before = stored;
+      const knownBefore = known;
       stored = save;
+      known = save.savedAt;
       if (await storeSave(save, hasFailed)) return;
       hasFailed = true;
+      if (known === save.savedAt) known = knownBefore;
       if (stored === save) stored = before; // the next attempt
     }
     function onProgress(next) {

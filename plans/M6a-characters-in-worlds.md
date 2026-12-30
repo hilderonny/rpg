@@ -96,9 +96,9 @@ Order in a tick: passage, player, things, waiting times, hailed one, repeat rule
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900 and 390x844, matches the mockups
-- [ ] Example game: all three behaviours of `verhalten.png` can be seen and built by hand
-- [ ] 50 wandering characters in a world of 100 x 100 cells run smoothly
-- [ ] A game and a save made with M5 still work after the upgrade
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900 and 390x844, matches the mockups
+- [x] Example game: all three behaviours of `verhalten.png` can be seen and built by hand
+- [x] 50 wandering characters in a world of 100 x 100 cells run smoothly
+- [x] A game and a save made with M5 still work after the upgrade
+- [x] Docs and `docs/status.md` updated in the same commit

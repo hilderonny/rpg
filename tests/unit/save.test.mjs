@@ -39,8 +39,8 @@ function reopened(game, play) {
   const content = decodeGame(encodeGame({ game, saves: [toSave(game, play, FIELDS)] }));
   return { game: content.game, play: resumePlay(content.game, content.saves[0]) };
 }
-/** Without what a pause may change: time below a tick and the foot in front. */
-const essence = ({ rest, mover: { walked, ...mover }, ...play }) => ({ ...play, mover });
+/** Without what a pause may change: time below a tick, the foot in front and pushing. */
+const essence = ({ rest, pushed, mover: { walked, ...mover }, ...play }) => ({ ...play, mover });
 const things = (play) => play.worlds.quellental;
 
 test('nothing is stored about what has not changed', () => {
@@ -174,6 +174,14 @@ test('the player stands at the start if its cell is blocked, taken or outside; e
     const play = resumePlay({ ...game, worlds: [/** @type {any} */ (changed)] }, /** @type {any} */ (saved));
     assert.deepEqual([play.mover.x, play.mover.y, play.mover.motion, things(play)['tuer-1'].isWalkable], [9, 8, null, true]);
   }
+});
+
+test('the player stays where a character has been placed since', () => {
+  const game = gameWith();
+  const save = toSave(game, began(game), FIELDS);
+  game.worlds[0].placed = [...game.worlds[0].placed, { id: 'f', thingId: 'fischer', name: 'Fischer', x: 9, y: 8, values: {}, rules: [] }];
+  const { mover } = resumePlay({ ...game, start: { worldId: 'quellental', x: 6, y: 8 } }, save);
+  assert.deepEqual([mover.x, mover.y], [9, 8]);
 });
 
 test('the player stays in an object that has closed around it', () => {

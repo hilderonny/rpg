@@ -111,9 +111,11 @@ export function createActorEditor(workspace) {
   // Logic. The player character has none: the user steers it (decision 0069)
 
   const isPlayer = computed(() => Boolean(actor.value) && actor.value.id === player.value?.id);
+  /** One that was placed before it became the player still walks around with its logic. */
+  const hasLogic = computed(() => Boolean(actor.value) && (!isPlayer.value || countTemplateUses(game.value, actor.value.id).placed > 0));
   const logic = createLogic({
     game,
-    owner: computed(() => (actor.value && !isPlayer.value ? { template: actor.value, world: null, rules: actor.value.rules } : null)),
+    owner: computed(() => (actor.value && hasLogic.value ? { template: actor.value, world: null, rules: actor.value.rules } : null)),
     edit(edit) {
       const { id } = actor.value;
       change((now) => editRules(now, id, edit));
@@ -122,7 +124,7 @@ export function createActorEditor(workspace) {
   });
 
   return reactive({
-    game, mode, logic, isPlayer, actors, tilesets, palette, player, actor, direction, tileset, shown, time,
+    game, mode, logic, isPlayer, hasLogic, actors, tilesets, palette, player, actor, direction, tileset, shown, time,
     show, chooseActor, chooseDirection,
     chooseTileset: (id) => (tilesetId.value = id),
     chooseTile, animate, newActor, copyActor,

@@ -1,6 +1,6 @@
 # Status
 
-_Read at every session start, updated at the end (`/close-session`). Finished detail moves to `docs/archive.md`._
+_Read at every session start, updated at the end (`/close-session`)._
 
 ## Milestones
 | # | Milestone | Plan | State |
@@ -14,7 +14,7 @@ _Read at every session start, updated at the end (`/close-session`). Finished de
 | M4b | Save | plans/M4b-save.md | done |
 | M5 | Portals | plans/M5-portals.md | done |
 | M14 | Paste images as tiles | – | done |
-| M6a | Characters in worlds | plans/M6a-characters-in-worlds.md | planned |
+| M6a | Characters in worlds | plans/M6a-characters-in-worlds.md | done |
 | M6b | Dialogues | plans/M6b-dialogues.md | planned |
 | M7 | Inventory, equipment, kind of ground, swimming, jumping | – | idea |
 | M8 | Player levels, achievements | – | idea |
@@ -28,4 +28,4 @@ _Read at every session start, updated at the end (`/close-session`). Finished de
 Only work list, every idea a row, ordered (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M5, M14. Next: build M6a; owner tests M5 (0064, 0065). After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M6a, M14. Next: build M6b; owner tests M5 (0064, 0065) and M6a (0069, 0070 with one skipped review finding). After changing `app/`: `npm run precache`.

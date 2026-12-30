@@ -12,13 +12,14 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Figur | `Actor` | Figur | Player character or NPC |
 | Spielfigur | `playerId` | Spielfigur, Stern | The character that the user plays |
 | Blickrichtung | `looks`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
+| Vorlage | `Template` | Vorlage | An object or a character as built in its editor |
 | Objekt | `Thing` | Objekt | Door, button, chest: picture, properties and logic as a template |
-| Gesetztes Objekt | `Placed` | Name, zum Beispiel „Tür 1“ | An object on a cell of a world |
-| Eigenschaft | `Property`, `isWalkable` | Eigenschaft, begehbar | Value of an object that logic reads and sets |
+| Gesetztes Objekt, gesetzte Figur | `Placed` | Name, zum Beispiel „Tür 1“, „Fischer“ | An object or a character on a cell of a world |
+| Eigenschaft | `Property`, `isWalkable`, `facing`, `isVisible` | Eigenschaft, begehbar, Blickrichtung, sichtbar | Value of an object that logic reads and sets |
 | Logik | `Rule` | Logik, „Wenn …“ | A trigger with its blocks |
-| Block | `Block` | Falls, Setze, Zeige, Bewege, Öffne Welt | One instruction |
+| Block | `Block` | Falls, Setze, Zeige, Bewege, Warte, Öffne Welt | One instruction |
 | Portal | `GotoBlock`, `Passage` | Öffne Welt, Ziel wählen | Block that puts the player into a cell of a world |
-| Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert | What starts a rule |
+| Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
