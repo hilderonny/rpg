@@ -26,6 +26,7 @@ Editieren und Spielen sind getrennt:
 - Gemalt werden nur einzelne Tiles, keine großen Motive und keine Stempel.
 - Felder merken sich ihr Tile über eine feste Kennung, Umsortieren verändert fertige Welten also nicht. Nur die Bilder einer Animation müssen beieinander bleiben.
 - (V) Neue Tiles kommen ans Ende; der Editor warnt, wenn Umsortieren oder Löschen eine benutzte Animation verändert.
+- Später (M14): Strg+V fügt ein Bild aus der Zwischenablage in Originalgröße als verschiebbare Auswahl ein, zuerst mit der Ecke oben links; durch Verschieben wählt man den Ausschnitt. Jeder Pixel bekommt die ähnlichste Farbe der vorhandenen Palette, die Palette bleibt unverändert.
 - Ein kleines mitgeliefertes Beispielspiel mit Starterset zum Abwandeln.
 
 ### Welten

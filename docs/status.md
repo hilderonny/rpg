@@ -1,6 +1,6 @@
 # Status
 
-_Read at the start of every session, updated at the end (`/close-session`). Finished detail moves to `docs/archive.md`._
+_Read at every session start, updated at the end (`/close-session`). Finished detail moves to `docs/archive.md`._
 
 ## Milestones
 | # | Milestone | Plan | State |
@@ -20,9 +20,9 @@ _Read at the start of every session, updated at the end (`/close-session`). Fini
 | M10 | Time of day | – | idea |
 | M11 | Edit the UI design per game | – | idea |
 | M12 | Simple AI steers an NPC or character | – | idea |
-| M13 | Link the project from hilderonny.github.io (separate session) | – | idea |
-| M14 | Tileset editor: Ctrl+V pastes an image in original size as a movable selection, from the top left, colours to the nearest palette slot, palette unchanged | – | idea |
-| LL | Lessons learned: compare with the template, carry improvements back (agenda: `docs/lessons-learned.md`) | – | idea |
+| M13 | Link from hilderonny.github.io | – | idea |
+| M14 | Paste images as tiles | – | idea |
+| LL | Lessons learned (agenda: `docs/lessons-learned.md`) | – | idea |
 
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
