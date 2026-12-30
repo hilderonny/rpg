@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M6 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. World, icons, hero and objects come from M2 to M4. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.i{width:24px;height:24px}.i.s{width:20px;height:20px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" var(--strip,158px) / 226px minmax(0,1fr) 290px}
+.logic{flex:1;margin:4px;padding:16px 20px}
+.block{position:relative;width:max-content;max-width:100%;padding:5px 10px 6px;background:var(--c);color:#fff;box-shadow:var(--frame);margin:3px;font-weight:800}
+.block>.line{display:flex;align-items:center;gap:5px;min-height:36px;white-space:nowrap}
+.block::after{content:"";position:absolute;z-index:1;left:22px;bottom:-9px;width:20px;height:6px;background:var(--c);box-shadow:0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.block.wrap{width:auto;padding:5px 0 14px 14px}.block.wrap::after{display:none}
+.block.wrap.inner::after{display:block}
+.block.wrap>.line{padding-right:10px}
+.body{padding:3px 6px 6px 3px;background:var(--panel);box-shadow:-3px 0 0 var(--ink),0 -3px 0 var(--ink),0 3px 0 var(--ink);margin:4px 0}
+.body>.block{margin-bottom:6px}.body>.block:last-of-type::after{display:none}
+.when{--c:#c97f1c}.say-b{--c:#3f6fb5}.set{--c:#4a8a3a}.if{--c:#7a55a8}.move{--c:#b8503c}.go{--c:#1c7f86}.ask{--c:#a83f74}.wait{--c:#5d6480}
+.slot{display:inline-flex;align-items:center;gap:5px;padding:3px 6px 4px;background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink);font-weight:700}
+.slot.drop::after{content:"";border:5px solid transparent;border-top-color:var(--ink);margin-top:5px}
+.slot.aim{margin:0 5px;background:var(--gold);box-shadow:0 0 0 2px var(--ink),0 0 0 6px #fff,0 0 0 8px var(--ink)}
+.end{height:14px;margin:9px 3px 2px;outline:2px dashed var(--line)}
+.end.big{height:44px;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.drop-here{height:8px;margin:4px 3px 8px;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.supply{flex-shrink:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px 10px;padding:10px 0}
+.supply .block::after{display:none}
+.held{position:absolute;z-index:5;transform:rotate(-2deg);filter:drop-shadow(8px 10px 0 #10122a40)}
+.held .block::after{display:none}
+.hand{position:absolute;z-index:6}
+.prop{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.prop>span:first-child{flex:1}
+.map{box-shadow:var(--frame-wide)}
+.map .note{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:9px 16px;white-space:nowrap}
+.map canvas{inset:auto;width:auto;height:auto}
+.fact{display:flex;align-items:center;justify-content:space-between;margin:12px 3px 0}
+.objects{display:flex;gap:10px;padding:4px 0}
+.object{width:84px;text-align:center;font-size:14px;padding:5px 0 3px}
+.object canvas,.object .nothing{margin:0 auto 6px;width:48px;height:48px;background-color:var(--empty)}
+.object .nothing{display:grid;place-items:center;font-size:13px}
+.object.on{background:var(--gold);color:var(--gold-ink)}
+.link{display:flex;align-items:center;gap:10px;margin:8px 0;padding:6px 8px;background:var(--panel-deep)}
+.phone{position:absolute;border:14px solid var(--ink);border-radius:46px;overflow:hidden;box-shadow:0 0 0 4px #0d0f2b;background:var(--ink)}
+.phone>canvas{position:absolute}
+.phone .pad{left:24px;bottom:22px}
+.a{position:absolute;right:30px;bottom:52px;width:84px;height:84px;display:grid;place-items:center;background:var(--gold);color:var(--gold-ink);box-shadow:inset 0 -6px 0 var(--gold-deep),var(--frame-wide);font:400 40px/1 Pixel}
+.say{position:absolute;left:20px;right:20px;bottom:20px;padding:16px 20px 18px;font-size:19px}
+.say i{position:absolute;right:18px;bottom:12px;border:8px solid transparent;border-top-color:var(--ink);margin-bottom:-8px}
+.caption{position:absolute;padding:0 4px}
+.sign.fig{height:40px;overflow:hidden;align-items:end}.sign.fig canvas{margin:-24px auto 0}
+.figcut{display:inline-block;width:24px;height:26px;overflow:hidden}.figcut canvas{margin-top:-20px}
+.object .figcut{width:48px;height:48px;margin:0 auto 6px;background:var(--empty)}.object .figcut canvas{margin:-46px 0 0;width:48px;height:96px;background:none}
+.name{position:absolute;left:14px;top:-22px;padding:2px 12px 3px;background:var(--gold);color:var(--gold-ink);box-shadow:var(--frame);font:400 20px/1.2 Pixel}
+.answers{position:absolute;right:20px;bottom:112px;padding:8px;display:grid;gap:4px;font-size:19px}
+.answers span{padding:5px 18px 6px}.answers .on{background:var(--gold);color:var(--gold-ink)}
+.recipe{min-width:0;display:flex;flex-direction:column;gap:14px;padding:24px 22px;flex:1}
+.more{align-self:flex-start;font-weight:700;opacity:.9}
+.way{position:relative;height:250px;margin:3px;box-shadow:var(--frame);overflow:hidden}.way canvas{position:absolute}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from '../M2-mockups/scene.js';
+import { hero, elder } from '../M3-mockups/figures.js';
+import { O } from '../M4-mockups/objects.js';
+import { makeCanvas } from '../../app/ui/pictures.js';
+const { S } = Z, scr = location.hash.slice(1) || 'welt';
+Z.ICONS.star = ['.....##.....', '.....##.....', '....#++#....', '....#++#....', '#####++#####', '.#++++++++#.', '..#++++++#..', '...#++++#...', '..#++++++#..', '..#++##++#..', '.#+##..##+#.', '.##......##.'];
+/** Another villager: the hero with other colours */
+const recolour = (map) => (picture) => makeCanvas(16, 32, (g) => {
+  g.drawImage(picture, 0, 0);
+  const data = g.getImageData(0, 0, 16, 32), d = data.data;
+  for (let i = 0; i < d.length; i += 4) { const near = (c) => Math.abs((c >> 16) - d[i]) + Math.abs(((c >> 8) & 255) - d[i + 1]) + Math.abs((c & 255) - d[i + 2]) < 60, from = Object.keys(map).find((c) => near(+c)), to = map[from]; if (to && d[i + 3]) [d[i], d[i + 1], d[i + 2]] = [to >> 16, (to >> 8) & 255, to & 255]; }
+  g.putImageData(data, 0, 0);
+});
+const dress = (map) => Object.fromEntries(Object.entries(hero).map(([way, list]) => [way, list.map(recolour(map))]));
+const fisher = dress({ 0x6b3f22: 0xd9a441, 0xc8412f: 0x2f8f8a, 0x3465a4: 0x5a4a3a });
+const elderSide = dress({ 0x6b3f22: 0xc9ccd1, 0xc8412f: 0x7a4fa0, 0x3465a4: 0x5e3a80 }).left[0];
+const child = dress({ 0x6b3f22: 0x2b2233, 0xc8412f: 0xe0a92e, 0x3465a4: 0x7a4fa0 });
+Object.assign(O, { hero: hero.down[0], elder, fisher: fisher.down[0], child: child.down[0], grass: Z.T.grass[0], planks: Z.T.planks });
+const FIGURES = ['hero', 'elder', 'fisher', 'child'];
+const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
+const mine = (name) => `<canvas width="12" height="12" class="i s" data-i="${name}"></canvas>`;
+const pic = (name, k, cls = '') => FIGURES.includes(name) && k < 2 ? `<span class="figcut"><canvas data-p="${name}" data-k="1.5"></canvas></span>` : `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
+const bar = (tab) => `<header class="panel row bar"><span class="button">‹ Spiele</span><h2>Beispielspiel</h2><span class="tabs">${['Welten', 'Objekte', 'Figuren', 'Tilesets'].map((x) => button(x, x === tab)).join('')}</span><span class="space"></span>${button('Speichern', 1)}${button('Exportieren')}${button(mine('play') + 'Testen')}</header>`;
+const slot = (text, art, cls = 'drop') => `<span class="slot ${cls}">${art ? pic(art, 1.5) : ''}${text}</span>`;
+const line = (...parts) => `<div class="line">${parts.join('')}</div>`;
+const body = (list) => `<div class="body">${list.join('')}<div class="end"></div></div>`;
+const when = (what, list) => `<div class="block wrap when">${line('Wenn', slot(what))}${body(list)}</div>`;
+const again = (list) => `<div class="block wrap when">${line(slot('Immer wieder'))}${body(list)}</div>`;
+const say = (text) => `<div class="block say-b">${line('Zeige', slot(text, null, ''))}</div>`;
+const set = (who, art, name, v) => `<div class="block set">${line('Setze', slot(who, art), slot(name), 'auf', slot(v))}</div>`;
+const move = (who, art, n, way, duration) => `<div class="block move">${line('Bewege', slot(who, art), slot(way))}${line(slot(n, null, ''), n === '1' ? 'Feld weit in' : 'Felder weit in', slot(duration, null, ''), 'ms')}</div>`;
+const wait = (ms) => `<div class="block wait">${line('Warte', slot(ms, null, ''), 'ms')}</div>`;
+const when_if = (who, art, name, v, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), slot(name), 'ist', slot(v))}${body(yes)}${line('sonst')}${body(no)}</div>`;
+const ask = (text, answers) => `<div class="block wrap inner ask">${line('Frage', slot(text, null, ''))}${answers.map(([a, list]) => line('Antwort', slot(a, null, '')) + body(list)).join('')}${line('<span class="more">+ Antwort</span>')}</div>`;
+const bare = (cls, ...parts) => `<div class="block ${cls}">${line(...parts)}</div>`;
+const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls …'], ['set', 'Setze …'], ['say-b', 'Zeige …'], ['ask', 'Frage …'], ['move', 'Bewege …'], ['wait', 'Warte …'], ['go', 'Öffne …']].map(([c, t]) => bare(c, t)).join('')}</div>`;
+const prop = (name, v, own) => `<div class="prop"><span>${name}</span>${slot(v)}${own ? '<span class="x" style="padding:0 2px">✕</span>' : ''}</div>`;
+const layer = (n, on, feet) => `<div class="entry layer ${on ? 'on' : ''}"><span class="eye">${mine('eye')}</span><span class="entry-button"><span class="entry-name">${n}</span>${feet ? mine('walk') : ''}</span></div>`;
+const entry = (name, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign">${pic(sign, 2)}</span><span class="entry-name">${name}</span></span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const figure = (name, art, on, player) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign fig"><canvas data-p="${art}" data-k="2"></canvas></span><span class="entry-name">${name}</span>${player ? mine('star') : ''}</span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const pick = (name, art, on) => `<div class="object ${on ? 'on' : ''}"><span class="figcut" style="display:block"><canvas data-p="${art}" data-k="3"></canvas></span>${name}</div>`;
+const OBJECTS = [['doorShut', 5, 5], ['buttonOff', 9, 7], ['sign', 8, 11], ['chestShut', 14, 11], ['leverOff', 13, 7]];
+const roam = (n = '1500') => again([move('Diese Figur', 'fisher', '1', 'zufällig', '400'), wait(n)]);
+
+const world = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="--strip:212px;grid-template-columns:226px minmax(0,1fr) 452px">
+  <nav class="panel tilesets"><h3>Welten</h3>${entry('Quellental', 'grass', 1)}${entry('Haus', 'planks')}<span class="button">+ Neue Welt</span><h3>Ebenen</h3>${layer('Wolken')}${layer('Wipfel')}${layer('Objekte', 0, 1)}${layer('Boden')}<p class="muted layer-note">Objekte und Figuren sind immer auf der Ebene mit den Fußspuren.</p></nav>
+  <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit')}${button('Objekte', 1)}<span class="space"></span>${button('−')}<output class="count zoom">200 %</output>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'))}</div><div class="map" id="map"></div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Objekte')}${button('Figuren', 1)}${button('Blöcke')}<span class="space"></span><span class="muted">Anklicken und in die Welt setzen</span></div><div class="objects" style="margin-top:8px">${pick('Dorfälteste', 'elder')}${pick('Fischer', 'fisher', 1)}${pick('Kind', 'child')}</div></section>
+  <aside class="panel side" style="gap:20px;overflow:hidden"><div class="row"><span style="box-shadow:0 0 0 3px var(--ink);height:64px;overflow:hidden;margin:3px"><canvas data-p="fisher" data-k="3" class="tile" style="margin-top:-31px;display:block"></canvas></span><span class="field" style="margin:3px 3px 3px 8px">Fischer</span></div>
+  <div><h3>Eigenschaften</h3>${prop('Blickrichtung', 'nach unten')}${prop('sichtbar', 'ja')}</div>
+  <div><h3 style="margin-bottom:12px">Logik</h3>${roam()}<div style="height:12px"></div>${when('angesprochen', [say('Heute beißt nichts an.')])}</div><div>${button('Logik der Vorlage')}</div></aside></div></div></main>`;
+
+const dialog = () => `<main class="desk fixed">${bar('Figuren')}<div class="editor-room"><div class="editor" style="--strip:134px">
+  <nav class="panel tilesets"><h3>Figuren</h3>${figure('Held', 'hero', 0, 1)}${figure('Dorfälteste', 'elder', 1)}${figure('Fischer', 'fisher')}${figure('Kind', 'child')}<span class="button">+ Neue Figur</span><p class="muted" style="margin:18px 4px 0">Die Figur mit dem Stern spielst du selbst.</p></nav>
+  <section class="bench"><div class="row bench-bar">${button('Aussehen')}${button('Logik', 1)}<span class="space"></span><span class="muted">Gilt für jede gesetzte Figur „Dorfälteste“</span></div><div class="panel logic" style="overflow:hidden;min-height:0;padding:10px 16px">
+  ${when('angesprochen', [when_if('Spielfigur', 'hero', 'hilft', 'ja', [say('Hast du die Truhe schon gefunden?')], [ask('Hilfst du mir, meine Truhe zu finden?', [['Ja, gern', [set('Spielfigur', 'hero', 'hilft', 'ja'), say('Danke! Sie steht irgendwo am Zaun.')]], ['Nein', []]])])])}</div></section>
+  <section class="panel strip"><div class="row strip-head"><h3>Blöcke</h3><span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
+  <aside class="panel side"><div><h3>Eigenschaften</h3>${prop('Blickrichtung', 'nach unten')}${prop('sichtbar', 'ja')}<div style="margin-top:14px">${button('+ Eigenschaft')}</div><p class="muted" style="margin-top:12px">Eigene Eigenschaften sind Ja/Nein oder eine Zahl.</p><p class="muted" style="margin-top:12px">Die Eigenschaften der Spielfigur kennt jede Welt. Dort merkt sich das Spiel, was in der Geschichte schon passiert ist.</p></div></aside></div></div></main>`;
+
+const RECIPES = [
+  ['Umherstreifen', 'w1', 'Ein Feld in eine zufällige Richtung, dann eine Pause.', again([move('Diese Figur', 'fisher', '1', 'zufällig', '400'), wait('1500')])],
+  ['Weg ablaufen', 'w2', 'Hin, kurz warten, zurück. Steht jemand im Weg, wartet sie.', again([move('Diese Figur', 'elder', '4', 'nach rechts', '1600'), wait('1000'), move('Diese Figur', 'elder', '4', 'nach links', '1600')])],
+  ['Folgen', 'w3', 'Schritt für Schritt auf die Spielfigur zu.', again([move('Diese Figur', 'child', '1', 'zur Spielfigur', '300')])],
+];
+const behaviour = () => `<main class="desk fixed" style="display:flex;flex-direction:row;gap:26px;padding:34px">${RECIPES.map(([name, id, text, blocks]) => `<section class="panel recipe"><h2>${name}</h2><div class="way" id="${id}"></div><p class="muted" style="min-height:44px;margin:0">${text}</p><div>${blocks}</div></section>`).join('')}</main>`;
+
+const ARROWS = [null, '↑', null, '←', '', '→', null, '↓', null];
+const pad = `<div class="pad">${ARROWS.map((x) => (x === null ? '<span></span>' : `<b>${x}</b>`)).join('')}</div>`;
+const speech = (name, text) => `<div class="panel say"><span class="name">${name}</span>${text}<i></i></div>`;
+const PHONES = [
+  ['1. Figuren laufen von selbst umher', 70, 40, pad + '<span class="a">A</span>'],
+  ['2. Ansprechen: Sie dreht sich zu dir und fragt', 740, 40, `<div class="panel answers"><span class="on">Ja, gern</span><span>Nein</span></div>` + speech('Dorfälteste', 'Hilfst du mir, meine Truhe zu finden?').replace('<i></i>', '')],
+  ['3. Antwort antippen, oder Pfeile und A', 70, 470, speech('Dorfälteste', 'Danke! Sie steht irgendwo am Zaun.')],
+  ['4. Beim nächsten Mal weiß sie es noch', 740, 470, speech('Dorfälteste', 'Hast du die Truhe schon gefunden?')],
+];
+const play = () => `<main class="desk fixed">${PHONES.map(([text, x, y, extra], i) => `<div class="phone" id="p${i + 1}" style="left:${x}px;top:${y}px;width:630px;height:340px"><span class="button game-back">‹ Spiele</span>${extra}</div><div class="caption" style="left:${x + 20}px;top:${y + 356}px"><h3>${text}</h3></div>`).join('')}</main>`;
+
+await document.fonts.load('700 7px Text');
+document.getElementById('a').innerHTML = { welt: world, verhalten: behaviour, dialog, spiel: play }[scr]();
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
+all('[data-p]', (e) => { const p = O[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+/** World with objects and figures [picture, x, y]; camera at cx, cy in world pixels */
+function scene(w, h, k, cx, cy, placed, figures, extra) {
+  return makeCanvas(w, h, (g) => {
+    g.imageSmoothingEnabled = false; g.scale(k, k); g.translate(-cx, -cy);
+    g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
+    for (const [n, x, y] of placed) g.drawImage(O[n], x * S, y * S);
+    for (const [who, x, y] of figures.toSorted((a, b) => a[2] - b[2])) g.drawImage(who, x * S, y * S - S);
+    g.drawImage(Z.tops, 0, 0);
+    extra?.(g);
+  });
+}
+const put = (id, canvas) => { canvas.style.cssText = 'left:0;top:0'; document.getElementById(id).prepend(canvas); };
+if (scr === 'welt') {
+  const map = document.getElementById('map');
+  const folk = [[elder, 8, 9], [fisher.down[0], 14, 9], [child.down[0], 3, 9]];
+  put('map', scene(map.clientWidth, map.clientHeight, 2, 0, 20, OBJECTS, folk, (g) => {
+    g.fillStyle = '#10122a30';
+    for (let x = 0; x <= Z.W; x++) g.fillRect(x * S, 0, .5, Z.H * S);
+    for (let y = 0; y <= Z.H; y++) g.fillRect(0, y * S, Z.W * S, .5);
+    const frame = (x, y, color) => { g.lineWidth = 2.5; g.strokeStyle = '#262a52'; g.strokeRect(x * S - .5, y * S - .5, S + 1, S + 1); g.lineWidth = 1.2; g.strokeStyle = color; g.strokeRect(x * S - .5, y * S - .5, S + 1, S + 1); };
+    for (const [, x, y] of [...OBJECTS, ...folk]) frame(x, y, '#ffffff');
+    frame(14, 9, '#ffc64a');
+  }));
+}
+if (scr === 'verhalten') {
+  /** Arrow between cells */
+  const arrow = (g, x, y, dx, dy, n) => { g.fillStyle = '#fff'; g.strokeStyle = '#262a52'; for (let i = 1; i <= n; i++) { const a = (x + dx * i + .5) * S, b = (y + dy * i + .5) * S; g.beginPath(); g.arc(a, b, i === n ? 3 : 2, 0, 7); g.lineWidth = 1.5; g.stroke(); g.fill(); } };
+  const w = document.getElementById('w1').clientWidth, view = (figures, extra) => scene(w, 250, 3, 9 * S - w / 6 + S / 2, 9.5 * S - 41, [], figures, extra);
+  put('w1', view([[fisher.right[1], 9, 9]], (g) => { for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) arrow(g, 9, 9, x, y, 1); }));
+  put('w2', view([[elder, 7, 9]], (g) => arrow(g, 7, 9, 1, 0, 4)));
+  put('w3', view([[hero.right[1], 11, 9], [child.right[1], 7, 9]], (g) => arrow(g, 7, 9, 1, 0, 3)));
+}
+if (scr === 'spiel') {
+  const w = 602, h = 312, k = 3, view = (figures) => scene(w, h, k, 9 * S - w / k / 2, 9 * S - h / k / 2, OBJECTS, figures);
+  put('p1', view([[elder, 9, 9], [fisher.left[1], 11.4, 8], [hero.right[1], 7.4, 9], [child.up[1], 8, 7.5]]));
+  for (const id of ['p2', 'p3', 'p4']) put(id, view([[elderSide, 9, 8], [fisher.down[0], 11, 8], [hero.right[0], 8, 8], [child.right[0], 6, 8]]));
+}
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
