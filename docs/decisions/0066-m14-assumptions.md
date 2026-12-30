@@ -1,7 +1,8 @@
 # 0066 – Details of pasting images
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
+- **Note:** confirmed by the owner.
 
 ## Context
 The owner confirmed for M14: Ctrl+V pastes an image in original size as a movable selection, starting at its top left corner; every pixel gets the closest colour of the palette, which stays unchanged (`docs/spec.md`). These details were open.
