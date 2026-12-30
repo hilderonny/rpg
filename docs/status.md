@@ -27,4 +27,4 @@ _Read at every session start, updated at the end (`/close-session`). Finished de
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M4b. 0060, 0062 unconfirmed. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M4b. 0062 unconfirmed. After changing `app/`: `npm run precache`.
