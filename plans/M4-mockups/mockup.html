@@ -53,7 +53,7 @@ import * as Z from '../M2-mockups/scene.js';
 import { hero } from '../M3-mockups/figures.js';
 import { O } from './objects.js';
 import { makeCanvas } from '../../app/ui/pictures.js';
-const { S } = Z, scr = location.hash.slice(1) || 'knopf';
+const { S } = Z, scr = location.hash.slice(1) || 'welt', isLever = scr === 'falls' || scr === 'bewegen';
 const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
 const mine = (name) => `<canvas width="12" height="12" class="i s" data-i="${name}"></canvas>`;
 const pic = (name, k, cls = '') => `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
@@ -70,10 +70,10 @@ const say = (text) => `<div class="block say-b">${line('Zeige', slot(text, null,
 /** value: text, or { art } for a picture */
 const value = (v) => (v.art ? slot('', v.art) : slot(v));
 const set = (who, art, name, v, cls) => `<div class="block set">${line('Setze', slot(who, art, cls), slot(name), 'auf', value(v))}</div>`;
-const move = (way, n) => `<div class="block move">${line('Bewege Figur', slot(n, null, ''), 'Feld', slot(way))}</div>`;
+const move = (who, art, n, way, speed) => `<div class="block move">${line('Bewege', slot(who, art), slot(way))}${line(slot(n, null, ''), n === '1' ? 'Feld weit, Tempo' : 'Felder weit, Tempo', slot(speed, null, ''), 'Felder pro Sekunde')}</div>`;
 const when_if = (who, art, name, v, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), slot(name), 'ist', value(v))}${body(yes)}${line('sonst')}${body(no)}</div>`;
 const bare = (cls, ...parts) => `<div class="block ${cls}">${line(...parts)}</div>`;
-const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls … sonst …'], ['set', 'Setze … auf …'], ['say-b', 'Zeige Text'], ['move', 'Bewege Figur']].map(([c, t]) => bare(c, t)).join('')}</div>`;
+const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls … sonst …'], ['set', 'Setze … auf …'], ['say-b', 'Zeige Text'], ['move', 'Bewege …']].map(([c, t]) => bare(c, t)).join('')}</div>`;
 const prop = (name, v, own) => `<div class="prop"><span>${name}</span>${slot(v)}${own ? '<span class="x" style="padding:0 2px">✕</span>' : ''}</div>`;
 
 function objectEditor() {
@@ -82,7 +82,7 @@ function objectEditor() {
   return `<main class="desk fixed">${bar('Objekte')}<div class="editor-room"><div class="editor">
   <nav class="panel tilesets"><h3>Objekte</h3>${LIST.map(([n, p]) => entry(n, p, n === (cliff ? 'Klippe' : 'Tür'))).join('')}<span class="button">+ Neues Objekt</span><p class="muted" style="margin:18px 4px 0">Einmal bauen, beliebig oft in Welten setzen.</p></nav>
   <section class="bench"><div class="panel logic"><h3>Logik</h3><p class="muted" style="margin:6px 0 14px">Gilt für jede ${cliff ? 'Klippe' : 'Tür'}, solange du beim gesetzten Objekt nichts Eigenes baust.</p><div style="width:460px">${cliff
-    ? when('betreten', [move('nach unten', 1)])
+    ? when('betreten', [move('Spielfigur', 'hero', '1', 'nach unten', '4')])
     : when('„offen“ sich ändert', [when_if('Dieses', 'doorShut', 'offen', 'ja', [set('Dieses', 'doorShut', 'Bild', { art: 'doorOpen' }), set('Dieses', 'doorShut', 'begehbar', 'ja')], [set('Dieses', 'doorShut', 'Bild', { art: 'doorShut' }), set('Dieses', 'doorShut', 'begehbar', 'nein')])])}</div></div></section>
   <section class="panel strip"><div class="row strip-head">${button('Blöcke', 1)}${button('Wiese')}${button('Gegenstände')}<span class="space"></span><span class="muted">In die Logik ziehen. Hierher zurückziehen löscht.</span></div>${supply}</section>
   <aside class="panel side"><div><h3>Bild</h3><div class="row brush">${pic(chosen, 5, 'tile')}<span>Gegenstände<br><span class="muted">Tile ${cliff ? 10 : 1} von 10</span></span></div></div>
@@ -94,10 +94,12 @@ const PLACED = [['doorShut', 5, 5], ['buttonOff', 9, 7], ['sign', 8, 11], ['ches
 const worldEditor = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="--strip:158px;grid-template-columns:226px minmax(0,1fr) 452px">
   <nav class="panel tilesets"><h3>Welten</h3><div class="entry on"><span class="entry-button"><span class="sign">${pic('grass', 2)}</span><span class="entry-name">Quellental</span></span><span class="dots-button"><i></i></span></div><span class="button">+ Neue Welt</span><h3>Ebenen</h3>${layer('Wolken')}${layer('Wipfel')}${layer('Objekte', 0, 1)}${layer('Boden')}<p class="muted layer-note">Objekte liegen immer auf der Ebene mit den Fußspuren.</p></nav>
   <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit')}${button('Objekte', 1)}<span class="space"></span>${button('−')}<output class="count zoom">200 %</output>${button('+')}${button(mine('grid'), 1)}${button(mine('layers'))}</div><div class="map" id="map">${scr === 'ziel' ? '<div class="panel note">Klicke auf das Objekt, das sich ändern soll. &nbsp; Esc: abbrechen</div>' : ''}</div></section>
-  <section class="panel strip"><div class="row strip-head">${button('Objekte', scr === 'setzen')}${button('Blöcke', scr !== 'setzen')}<span class="space"></span><span class="muted">${scr === 'setzen' ? 'Anklicken und in die Welt setzen' : 'In die Logik ziehen'}</span></div>${scr === 'setzen' ? `<div class="objects"><span class="object"><span class="nothing">Leer</span>Entfernen</span>${LIST.map(([n, p]) => `<span class="object ${n === (scr === 'falls' ? 'Hebel' : 'Knopf') ? 'on' : ''}">${pic(p, 3)}${n}</span>`).join('')}</div>` : supply}</section>
-  <aside class="panel side" style="gap:16px"><div class="row">${pic(scr === 'falls' ? 'leverOff' : 'buttonOff', 3, 'tile')}<span class="field" style="margin:3px 3px 3px 8px">${scr === 'falls' ? 'Hebel 1' : 'Knopf 1'}</span></div>
-  <div><h3>Eigenschaften</h3>${scr === 'falls' ? '<p class="muted" style="margin-top:6px">Keine eigenen</p>' : prop('gedrückt', 'nein')}</div>
-  <div><h3 style="margin-bottom:12px">Logik</h3>${scr === 'falls'
+  <section class="panel strip"><div class="row strip-head">${button('Objekte', scr === 'setzen')}${button('Blöcke', scr !== 'setzen')}<span class="space"></span><span class="muted">${scr === 'setzen' ? 'Anklicken und in die Welt setzen' : 'In die Logik ziehen'}</span></div>${scr === 'setzen' ? `<div class="objects"><span class="object"><span class="nothing">Leer</span>Entfernen</span>${LIST.map(([n, p]) => `<span class="object ${n === (isLever ? 'Hebel' : 'Knopf') ? 'on' : ''}">${pic(p, 3)}${n}</span>`).join('')}</div>` : supply}</section>
+  <aside class="panel side" style="gap:16px"><div class="row">${pic(isLever ? 'leverOff' : 'buttonOff', 3, 'tile')}<span class="field" style="margin:3px 3px 3px 8px">${isLever ? 'Hebel 1' : 'Knopf 1'}</span></div>
+  <div><h3>Eigenschaften</h3>${isLever ? '<p class="muted" style="margin-top:6px">Keine eigenen</p>' : prop('gedrückt', 'nein')}</div>
+  <div><h3 style="margin-bottom:12px">Logik</h3>${scr === 'bewegen'
+    ? when('angesprochen', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), move('Truhe 1', 'chestShut', '3', 'nach rechts', '2'), say('Die Truhe rückt zur Seite.')])
+    : scr === 'falls'
     ? when('angesprochen', [when_if('Knopf 1', 'buttonOff', 'gedrückt', 'ja', [set('Dieses', 'leverOff', 'Bild', { art: 'leverOn' }), set('Tür 1', 'doorShut', 'offen', 'ja')], [say('Der Hebel klemmt noch.')])])
     : when('angesprochen', [set('Dieses', 'buttonOff', 'gedrückt', 'ja'), set('Dieses', 'buttonOff', 'Bild', { art: 'buttonOn' }), scr === 'ziel' ? set('Objekt wählen', null, '…', '…', 'aim') : scr === 'welt' ? '<div class="drop-here"></div>' : '', say('Klick! Irgendwo geht eine Tür auf.')])}</div>
   <div><p class="muted">Eigene Logik, gilt nur für dieses Objekt.</p><div style="margin-top:6px">${button('Zurück zur Vorlage')}</div></div></aside></div></div>${scr === 'welt' ? `<div class="held" style="left:860px;top:470px">${set('Tür 1', 'doorShut', 'offen', 'ja')}</div>` : ''}</main>`;
@@ -113,8 +115,9 @@ const play = () => `<main class="desk fixed">
   <div class="panel" style="position:absolute;left:800px;top:690px;width:560px;padding:22px 24px"><h3 style="margin-bottom:10px">Spielstand</h3><p>Das Spiel merkt sich von selbst, wo du stehst und welche Türen offen sind. Ein Spielstand je Spiel.</p><p style="margin-top:8px">Am PC: Leertaste oder Eingabe statt A.</p></div></main>`;
 
 await document.fonts.load('700 7px Text');
-document.getElementById('a').innerHTML = ['welt', 'ziel', 'falls', 'setzen'].includes(scr) ? worldEditor() : scr === 'spiel' ? play() : objectEditor();
+document.getElementById('a').innerHTML = ['welt', 'ziel', 'falls', 'setzen', 'bewegen'].includes(scr) ? worldEditor() : scr === 'spiel' ? play() : objectEditor();
 O.grass = Z.T.grass[0];
+O.hero = makeCanvas(S, S, (g) => g.drawImage(hero.down[0], 0, 16, S, S, 0, 0, S, S));
 const all = (q, f) => document.querySelectorAll(q).forEach(f);
 all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
 all('[data-p]', (e) => { const p = O[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
@@ -130,7 +133,7 @@ function scene(w, h, k, cx, cy, placed, who, extra) {
   });
 }
 const put = (id, canvas) => { canvas.style.cssText = 'left:0;top:0'; document.getElementById(id).prepend(canvas); };
-if (['welt', 'ziel', 'falls', 'setzen'].includes(scr)) {
+if (['welt', 'ziel', 'falls', 'setzen', 'bewegen'].includes(scr)) {
   const map = document.getElementById('map');
   put('map', scene(map.clientWidth, map.clientHeight, 2, 0, 20, PLACED, null, (g) => {
     g.fillStyle = '#10122a30';
@@ -144,7 +147,7 @@ if (['welt', 'ziel', 'falls', 'setzen'].includes(scr)) {
       g.fillStyle = '#10122a80'; g.fillRect(0, 0, Z.W * S, Z.H * S);
       for (const [n, x, y] of PLACED) { g.drawImage(O[n], x * S, y * S); frame(x, y, n === 'doorShut' ? '#ffc64a' : '#ffffff'); }
       for (let i = 0; i < PLACED.length; i++) label(['Tür 1', 'Knopf 1', 'Schild 1', 'Truhe 1', 'Hebel 1'][i], PLACED[i][1], PLACED[i][2]);
-    } else frame(...(scr === 'falls' ? [13, 7] : [9, 7]), '#ffc64a');
+    } else frame(...(isLever ? [13, 7] : [9, 7]), '#ffc64a');
   }));
 }
 if (scr === 'spiel') {
