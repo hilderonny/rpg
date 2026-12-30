@@ -26,7 +26,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Objekte-Editor mit der Logik einer Tür aus Blöcken](docs/images/objects.png)
 
 - **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
-- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Zeige**, **Bewege**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
+- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Zeige**, **Frage**, **Bewege**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
 - Unter **Welten**, **Objekte** kommen sie in die Welt, Figuren ebenso. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür. „Alle …“ ändert mit einem Block sämtliche Objekte einer Vorlage, etwa um Wasser fließen zu lassen.
 - **Öffne Welt** macht ein Objekt zum Portal: Im Dialog „Ziel wählen“ klickt man in einer Welt auf das Feld, auf dem die Spielfigur ankommt. Der Rückweg ist ein eigenes Portal, zum Beispiel eine Fußmatte.
 
@@ -47,13 +47,17 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - **Folgen:** „Immer wieder“, darin „Bewege Diese Figur zur Spielfigur“. Läuft man länger gegen einen Begleiter, macht er Platz.
 - Wer angesprochen wird, dreht sich zur Spielfigur. „sichtbar“ und „Blickrichtung“ lassen sich mit **Setze** auch im Spiel ändern.
 
+**Dialoge:** Unter „Wenn angesprochen“ stellt **Frage** bis zu vier Antworten zur Wahl, jede mit eigenen Blöcken. Damit sich das Spiel die Antwort merkt, bekommt die Spielfigur unter **Logik** eine Eigenschaft, zum Beispiel „hilft“. Jede Figur und jedes Objekt in jeder Welt kann sie mit **Setze** ändern und mit **Falls** prüfen. Im Beispielspiel zeigt das die Dorfälteste mit ihrer Truhe.
+
+![Die Dorfälteste fragt, zwei Antworten stehen zur Wahl](docs/images/dialogue.png)
+
 **Speichern** (Strg+S) leuchtet, sobald es Änderungen gibt. Von selbst wird nichts gespeichert; vor dem Verlassen fragt die App.
 
 ## Testen und spielen
 
 ![Testlauf: die Spielfigur drückt einen Knopf, ein Text erscheint](docs/images/play.png)
 
-- **Testen** im Editor probiert die offene Welt sofort aus, auch ohne zu speichern. Gelaufen wird mit den Pfeiltasten oder WASD, die Leertaste spricht Objekte und Figuren an, Esc führt zurück.
+- **Testen** im Editor probiert die offene Welt sofort aus, auch ohne zu speichern. Gelaufen wird mit den Pfeiltasten oder WASD, die Leertaste spricht Objekte und Figuren an. Antworten wählt man mit den Pfeiltasten und der Leertaste oder durch Antippen. Esc führt zurück.
 - **Spielen** auf der Karte startet das gespeicherte Spiel, auf Smartphone und Tablet mit einem Steuerkreuz und dem Knopf A. Dorthin kommt es als exportierte Datei.
 - Der **Spielstand** speichert sich beim Spielen von selbst, einer je Spiel. Danach heißt der Knopf **Weiterspielen**; **Von vorn beginnen** steht unter **Mehr**. Änderungen im Editor zerstören den Spielstand nicht, der Testlauf lässt ihn unberührt.
 
@@ -72,7 +76,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Dialoge mit Antworten. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Inventar und Ausrüstung. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

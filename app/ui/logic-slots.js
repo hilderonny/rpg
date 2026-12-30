@@ -142,7 +142,7 @@ const SlotText = {
   emits: ['write'],
   template: `
     <label class="slot text-slot" :class="{ missing: !value.trim() }" :data-text="value || 'Text'">
-      <textarea rows="1" :maxlength="max" :value="value" placeholder="Text" :aria-label="label" @input="$emit('write', $event.target.value.replace(/\\n/g, ' '))"
+      <textarea rows="1" cols="1" :maxlength="max" :value="value" placeholder="Text" :aria-label="label" @input="$emit('write', $event.target.value.replace(/\\n/g, ' '))"
         @keydown.enter.prevent="$event.target.blur()"></textarea>
     </label>`,
 };

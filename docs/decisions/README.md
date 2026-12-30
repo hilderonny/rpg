@@ -92,3 +92,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0068](0068-dialogues-and-story-memory.md) | Dialogues are blocks, the player character remembers the story | accepted |
 | [0069](0069-m6-details.md) | Details of characters in worlds and dialogues | assumption |
 | [0070](0070-m6a-assumptions.md) | Details found while building characters in worlds | assumption |
+| [0071](0071-m6b-assumptions.md) | Details found while building dialogues | assumption |

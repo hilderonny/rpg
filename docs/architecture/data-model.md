@@ -13,6 +13,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - A `Placed` refers with `thingId` to its template, an object or a character, and lies inside its world, at most one per cell. It stores only what differs: `values`, `rules`.
 - Ids of things and actors together are unique. Fixed properties (`FIXED_IDS`) are no `Property`: "picture", "walkable" of objects, "facing", "visible" of characters.
 - Ids of rules and blocks are unique within an object. A target or property that is gone is null, never a dead id. The type of `Property.initial` is the type of the property.
+- A block may mean 'player' in every world, also in a game without characters; then its property is null.
 - Only a "Setze" block may mean all objects of a template (`allOf`, 0061).
 - `World.origin` is the cell that was the upper left one at creation; resizing moves it. Places in saves and goals of "goto" blocks count from it; a goal lies inside its world.
 - Limits of logic are constants in `domain/logic.js`.
@@ -22,7 +23,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 7; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 8; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
@@ -36,7 +37,7 @@ The example game is added when the database is created, so a deleted one stays d
 - `file.js` checks ranges and types. References may be dead: `resumePlay` in `save.js` ignores them. A new field of `Play` or `ThingState` that must survive belongs in `toSave`, `resumePlay` and `readSave`.
 
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 8, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 9, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.

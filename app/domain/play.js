@@ -692,7 +692,7 @@ export function beginWorlds(game) {
 /** @param {Game} game @param {{ world: World, x: number, y: number }} start @param {number} [seed] see random.js @returns {Play} */
 export const beginPlay = (game, start, seed = 0) => ({
   worldId: start.world.id,
-  mover: standAt(start),
+  mover: { ...standAt(start), facing: playerIn(game)?.facing ?? 'down' },
   worlds: beginWorlds(game),
   runs: [],
   values: beginValues(game),

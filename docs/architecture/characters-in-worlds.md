@@ -23,6 +23,10 @@ A character is a template like an object: `domain/template.js` serves both, `isA
 - `interact` asks a character before an object in the same cell, never an invisible one or one that a rule without repetition is moving.
 - `Play.hailed` is a character spoken to while walking. It hurries to the next cell, turns, then its rules start; until then the player does not walk.
 
+## The player character remembers (0068)
+- `Play.values` holds its own properties for all worlds, the target 'player' means them. Setting one starts no rules, as its logic does not run.
+- `playWith` in `actor.js` hands the properties that blocks use to another player character, with the same ids; so blocks and saves go on fitting.
+
 ## Drawing
 `shownOf` turns states into what `drawThings` draws, for game, covers and editors; `inDrawingOrder` in `actor.js` sorts by row. Invisible characters are left out by `drawScene` and faint in the editors.
 

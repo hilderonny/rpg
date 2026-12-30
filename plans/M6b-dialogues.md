@@ -82,8 +82,8 @@
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
-- [ ] The dialogue of `dialog.png` can be built by hand and played with touch and with keys alone
-- [ ] A save made with M6a still works after the upgrade
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
+- [x] The dialogue of `dialog.png` can be built by hand and played with touch and with keys alone
+- [x] A save made with M6a still works after the upgrade
+- [x] Docs and `docs/status.md` updated in the same commit
