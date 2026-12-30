@@ -10,8 +10,9 @@ _Read at the start of every session, updated at the end (`/close-session`). Fini
 | M2a | Save button, simpler tileset editor, world editor | plans/M2a-world-editor.md | done |
 | M2b | Walkability, start point, test run, playing on the phone | plans/M2b-walkability-test-run.md | done |
 | M3 | Characters: facing and walking animation | plans/M3-characters.md | done |
-| M4 | Object interactions (buttons, doors, cliffs), event system, first save | – | idea |
-| M5 | Portals between worlds | – | idea |
+| M4a | Objects with properties and logic | plans/M4a-objects-logic.md | planned |
+| M4b | Save | plans/M4b-save.md | planned |
+| M5 | Portals: logic block with world, cell, facing | – | idea |
 | M6 | Place characters in worlds, NPC behaviour, event-based dialogues | – | idea |
 | M7 | Inventory, equipment, kind of ground, swimming, jumping | – | idea |
 | M8 | Player levels, achievements | – | idea |
@@ -25,4 +26,4 @@ _Read at the start of every session, updated at the end (`/close-session`). Fini
 Only work list, every idea a row, in order (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
 
 ## Now
-M1a–M3: https://hilderonny.github.io/rpg/. M4: mockups (`plans/M4-mockups/`) await approval, then the plan. After changing `app/`: `npm run precache`.
+M1a–M3: https://hilderonny.github.io/rpg/. Next: M4a. After changing `app/`: `npm run precache`.

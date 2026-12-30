@@ -77,3 +77,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0053](0053-ground-and-npcs-later.md) | Kind of ground comes with M7, placed characters with M6 | accepted |
 | [0054](0054-m3-assumptions.md) | Details of characters and their editor | accepted |
 | [0055](0055-no-automatic-shadow.md) | No automatic shadow below characters | accepted |
+| [0056](0056-logic-as-blocks.md) | Logic is built from own blocks | accepted |
+| [0057](0057-properties-instead-of-states.md) | Objects have properties, not states | accepted |
+| [0058](0058-own-logic-replaces-template.md) | Own logic of a placed object replaces that of its template | accepted |
+| [0059](0059-one-automatic-save.md) | One save per game, written automatically | accepted |

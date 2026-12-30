@@ -2,7 +2,7 @@
 
 _Entsteht im Dialog zwischen Auftraggeber und Claude (`/start-project`). Danach ändert Claude es nur auf ausdrücklichen Wunsch._
 
-**Stand: 28.12.2026.** Mit **(V)** markierte Punkte sind unbestätigte Vorschläge von Claude, alles andere ist vom Auftraggeber vorgegeben oder bestätigt.
+**Stand: 30.12.2026.** Mit **(V)** markierte Punkte sind unbestätigte Vorschläge von Claude, alles andere ist vom Auftraggeber vorgegeben oder bestätigt.
 
 ## Ziel und Nutzer
 Eine Web-App (PWA) nach Art des RPG Maker: Der Auftraggeber baut damit Top-Down-Rollenspiele und spielt sie selbst. Im Mittelpunkt stehen Erkundung, die Interaktion mit Gegenständen, Objekten und NPCs sowie das Erzählen und Erleben von Geschichten. Langfristig sollen sich früher gespielte RPGs vollständig nachbauen lassen.
@@ -37,7 +37,7 @@ Editieren und Spielen sind getrennt:
 - Jedes Feld ist anfangs begehbar und lässt sich sperren. Klippen sind keine Begehbarkeit, sondern ein Ereignis: Wer ein Klippenfeld betritt, wird um eine festgelegte Anzahl Felder in eine festgelegte Richtung bewegt.
 - Beim Anlegen einer Welt gibt man Breite und Höhe direkt ein, vorbelegt mit 40 × 30 Feldern. Die Feldgröße steht danach fest; zur Auswahl stehen Tilesets mit derselben Tile-Größe.
 - Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit der Ausrüstung (Stufe 7).
-- Portale zwischen Welten.
+- Portale zwischen Welten als Logikblock: „Wenn betreten: öffne Welt Z, setze die Spielfigur auf Feld X/Y mit Blickrichtung rechts“.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Objekte, Baumwipfel, Wolken. Je Ebene: Name, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
 - Eine Position besteht aus Welt, x und y. Figuren werden direkt nach ihrer Ebene gezeichnet, alles darüber verdeckt sie. Untereinander steht vorne, wer weiter unten steht; das sortiert das Spiel selbst.
@@ -66,9 +66,14 @@ Editieren und Spielen sind getrennt:
 
 | Teil | Beispiele |
 |---|---|
-| Auslöser | ansprechen, betreten, verlassen, Zeit abgelaufen |
-| Bedingung | Merker gesetzt, Gegenstand im Besitz, Level erreicht |
-| Aktion | Text zeigen, Figur um Felder in eine Richtung bewegen (Klippen), Auswahl, Merker setzen, Tile wechseln, Welt wechseln, Gegenstand geben |
+| Auslöser | ansprechen, betreten, verlassen, Eigenschaft ändert sich, Zeit abgelaufen |
+| Bedingung | Eigenschaft hat einen Wert, Gegenstand im Besitz, Level erreicht |
+| Aktion | Text zeigen, Figur oder Objekt bewegen, Eigenschaft setzen, Auswahl, Welt wechseln, Gegenstand geben |
+
+- Die Logik entsteht aus eigenen Blöcken, die man zieht und verschachtelt, mit dem Komfort von Blockly. Ein anderes Objekt wählt man direkt im Block durch Anklicken in der Welt.
+- Objekte haben Eigenschaften statt fester Zustände: Bild, begehbar und eigene (Ja/Nein oder Zahl). Ein Knopf schaltet um, indem sein Tile getauscht wird.
+- Bewegungen von Figuren und Objekten haben eine Gesamtdauer in Millisekunden.
+- Ein gesetztes Objekt kann eigene Logik haben; sie ersetzt dann die der Vorlage.
 
 ### Inventar, Ausrüstung, Fortschritt
 - Inventar und Ausrüstung; Spielerlevels und Erfolge.
@@ -85,7 +90,7 @@ Editieren und Spielen sind getrennt:
 - Der Editor speichert nicht von selbst: Der Knopf „Speichern“ wird bei Änderungen hervorgehoben. Vor dem Verlassen mit ungespeicherten Änderungen fragt die App. Rückgängig und Wiederholen gibt es nicht.
 - Von Anfang an lässt sich alles exportieren und importieren: Spielstand samt gesamtem Spiel und Tilesets.
 - Spiel und Spielstand sind intern getrennt, werden aber gemeinsam exportiert, damit ein geändertes Spiel den Spielstand nicht zerstört.
-- (V) Mehrere Spiele nebeneinander, je Spiel eine Datei und mehrere Spielstände.
+- Mehrere Spiele nebeneinander, je Spiel eine Datei und ein Spielstand, der sich beim Spielen von selbst speichert.
 - (V) Alles hat feste Kennungen statt Listenpositionen, damit Umsortieren im Editor keine Spielstände beschädigt.
 - Die Datei ist zugleich der Weg vom PC auf Smartphone und Tablet.
 
@@ -118,7 +123,7 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 | 2 | Welt editieren: Tiles platzieren, Eigenschaften, animierte Tiles | Testlauf mit einfacher Platzhalterfigur, auch auf dem Smartphone |
 | 3 | Charakter: Tiles für Blickrichtungen und Bewegungsanimationen | Mehrere Figuren anlegen, eine davon spielen |
 | 4 | Interaktionen mit Objekten, zum Beispiel Knöpfe und Türen | Ereignissystem und erster Spielstand; einfache Texte wie Schilder |
-| 5 | Portale zwischen Welten | Portal ist eine Aktion im Ereignissystem |
+| 5 | Portale zwischen Welten | Logikblock mit Welt, Feld und Blickrichtung, direkt nach Stufe 4 |
 | 6 | NPC-Verhalten und ereignisbasierte Dialoge | Figuren in Welten setzen |
 | 7 | Inventar, Ausrüstung | Untergrundart, schwimmen, springen |
 | 8 | Spielerlevels, Erfolge | |
