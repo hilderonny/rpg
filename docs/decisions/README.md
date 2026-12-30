@@ -84,3 +84,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0060](0060-m4a-assumptions.md) | Details of objects and logic blocks | accepted |
 | [0061](0061-all-objects-of-a-template.md) | One block changes all objects of a template | accepted |
 | [0062](0062-m4b-assumptions.md) | Details of the save | accepted |
+| [0063](0063-portal-as-block.md) | A portal is a logic block | accepted |
+| [0064](0064-portal-details.md) | Details of portals | assumption |
