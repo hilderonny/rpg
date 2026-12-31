@@ -1,20 +1,22 @@
 // The blocks of the logic, with everything they contain.
 import { computed, nextTick } from '../vendor/vue.esm-browser.prod.js';
+import { isActor } from '../domain/game.js';
 import { MAX_ANSWERS, blocksIn, branchesOf } from '../domain/logic.js';
 import {
-  AmountSlot, AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GiveSlot, GoalSlot, ItemSlot, ModeSlot, PropertySlot, SetWord, SlotMenu, TargetSlot,
+  AmountSlot, AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GiveSlot, GoalSlot, ItemSlot, MannerSlot, ModeSlot, PropertySlot, SetWord, SlotMenu, TargetSlot,
   TextSlot, ValueSlot,
 } from './logic-slots.js';
 import { useLogic } from './logic-state.js';
 
-/** Look of each kind of block: name in the supply, lines with words and slots. */
+/** Look of each kind of block: name in the supply, lines with words and slots. isForThings: it makes sense only in the logic of objects. */
 export const KINDS = {
   if: { label: 'Falls …', lines: [['Falls', TargetSlot, PropertySlot, CompareSlot, ValueSlot]] },
   set: { label: 'Setze …', lines: [[SetWord, TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
   give: { label: 'Gib …', lines: [[GiveSlot, 'der Spielfigur', AmountSlot, ItemSlot]] },
   say: { label: 'Zeige …', lines: [['Zeige', TextSlot]] },
   ask: { label: 'Frage …', lines: [['Frage', TextSlot]] },
-  move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot]] },
+  move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot, MannerSlot]] },
+  admit: { label: 'Lass darauf', lines: [['Lass die Spielfigur darauf']], isForThings: true },
   wait: { label: 'Warte …', lines: [['Warte', DurationSlot]] },
   goto: { label: 'Öffne …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
 };
@@ -89,7 +91,7 @@ export const RuleBlock = {
   setup(props) {
     const logic = useLogic();
     const options = computed(() => [
-      ['talk', 'angesprochen'], ['enter', 'betreten'], ['leave', 'verlassen'], ['repeat', 'Immer wieder'],
+      ['talk', 'angesprochen'], ...(logic.owner && isActor(logic.owner.template) ? [] : [['bump', 'angestoßen']]), ['enter', 'betreten'], ['leave', 'verlassen'], ['repeat', 'Immer wieder'],
       ...(logic.owner?.template.properties ?? []).map(({ id, name }) => [`change/${id}`, `„${name}“ sich ändert`]),
     ]);
     const value = computed(() => {

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
 import { bagOf, textOf } from '../domain/item.js';
-import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
+import { cellsOf, hasSetOff, isStanding, liftOf, placeOf } from '../domain/movement.js';
 import { advancePlay, beginPlay, darknessOf, interact, speechOf } from '../domain/play.js';
 import { BagWindow } from './bag.js';
 import { RpgButton } from './base.js';
@@ -218,10 +218,10 @@ export const GameView = {
       const zoom = Math.max(1, Math.round(playZoom({ width: clientWidth, height: clientHeight }, cellHeight) * ratio));
       // On whole canvas pixels, so that figure and ground do not tremble against each other
       const whole = (value) => Math.round(value * zoom) / zoom;
-      const { mover, rest } = play;
+      const { mover, look, rest } = play;
       const place = placeOf(mover, rest);
       const figure = {
-        x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing,
+        x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing, look, lift: liftOf(mover, rest),
         walked: isStanding(mover) ? null : mover.walked,
       };
       const covered = head.value ? Math.min(head.value.getBoundingClientRect().bottom * ratio, room.height / 2) : 0;

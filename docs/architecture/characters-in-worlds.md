@@ -1,6 +1,6 @@
 # Characters in worlds
 
-A character is a template like an object: `domain/template.js` serves both, `isActor` tells them apart. Placed ones, logic and running are described in [objects.md](objects.md); here only what is special. Decisions: 0067, 0069, 0070.
+A character is a template like an object: `domain/template.js` serves both, `isActor` tells them apart. Placed ones, logic and running are described in [objects.md](objects.md); here only what is special, looks and jumps in [obstacles-and-looks.md](obstacles-and-looks.md). Decisions: 0067, 0069, 0070.
 
 ## State in the running game
 - `ThingState` with `facing` and `walked` (`isFigure`). It has no picture; `isWalkable` is true exactly while it is invisible, so `isFree` needs no second rule. "sichtbar" reads and sets the reverse.

@@ -9,8 +9,9 @@ const EMPTY = '…';
 /** @type {[import('../domain/game.js').Direction, string][]} */
 export const DIRECTIONS = [['up', 'nach oben'], ['right', 'nach rechts'], ['down', 'nach unten'], ['left', 'nach links']];
 const TO_PLAYER = ['toPlayer', 'zur Spielfigur'];
+const AHEAD = ['ahead', 'in Blickrichtung'];
 /** Of properties that are not made by the user. */
-export const FIXED_NAMES = { picture: 'Bild', walkable: 'begehbar', facing: 'Blickrichtung', visible: 'sichtbar' };
+export const FIXED_NAMES = { picture: 'Bild', walkable: 'begehbar', facing: 'Blickrichtung', look: 'Aussehen', visible: 'sichtbar' };
 
 /** A menu that is as wide as its choice: the real one lies invisibly on top. options: [value, text, group?][], those with a group stand together under its name. Emits: choose(value) */
 export const SlotMenu = {
@@ -165,7 +166,9 @@ export const ValueSlot = {
     const set = (value) => logic.change(props.block.id, { value });
     const directions = computed(() => (props.block.kind === 'set' && props.block.target !== 'player' ? [...DIRECTIONS, TO_PLAYER] : DIRECTIONS));
     const limits = computed(() => (itemOf(props.block.property) === null ? { min: -MAX_NUMBER, max: MAX_NUMBER } : { min: 0, max: MAX_ITEM_COUNT }));
-    return { logic, type: useType(props, logic), sign, pick, set, directions, limits, YES_NO, EMPTY };
+    /** Those of the character that the block means. */
+    const looks = computed(() => (logic.meantBy(props.block.target)?.looks ?? []).map(({ id, name }) => [id, name]));
+    return { logic, type: useType(props, logic), sign, pick, set, directions, looks, limits, YES_NO, EMPTY };
   },
   template: `
     <button v-if="type === 'picture'" type="button" class="slot menu-slot" title="Bild wählen" @click="pick">
@@ -174,6 +177,7 @@ export const ValueSlot = {
     </button>
     <SlotMenu v-else-if="type === 'boolean'" label="Wert" :options="YES_NO" :value="block.value" @choose="set"/>
     <SlotMenu v-else-if="type === 'direction'" label="Wert" :options="directions" :value="block.value" @choose="set"/>
+    <SlotMenu v-else-if="type === 'look'" label="Wert" :options="looks" :value="block.value" empty="Welches?" @choose="set"/>
     <SlotNumber v-else-if="type === 'number'" label="Wert" :value="block.value" v-bind="limits" @choose="set"/>
     <span v-else class="slot missing">{{ EMPTY }}</span>`,
 };
@@ -233,7 +237,7 @@ export const DirectionSlot = {
     const options = computed(() => {
       const { kind, target } = props.block;
       if (kind !== 'move') return DIRECTIONS;
-      return [...DIRECTIONS, ['random', 'zufällig'], ...(target === 'player' ? [] : [TO_PLAYER])];
+      return [...DIRECTIONS, AHEAD, ['random', 'zufällig'], ...(target === 'player' ? [] : [TO_PLAYER])];
     });
     return { logic: useLogic(), options };
   },
@@ -259,6 +263,12 @@ export const CountSlot = {
   setup: () => ({ logic: useLogic(), MAX_MOVE }),
   template: `<SlotNumber label="Felder" :value="block.count" :min="1" :max="MAX_MOVE" @choose="(count) => logic.change(block.id, { count })"/>
     {{ block.count === 1 ? 'Feld' : 'Felder' }} weit in`,
+};
+export const MannerSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), options: [['walk', 'gehend'], ['jump', 'springend']] }),
+  template: `<SlotMenu label="Wie" :options="options" :value="block.manner" @choose="(manner) => logic.change(block.id, { manner })"/>`,
 };
 export const DurationSlot = {
   components: { SlotNumber },

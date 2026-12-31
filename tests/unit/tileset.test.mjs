@@ -50,12 +50,12 @@ test('painting a duplicate leaves the original alone', () => {
 
 test('renaming and deleting tilesets', () => {
   assert.equal(renameTileset(start(), 'n2', ' Moor ').tilesets[0].name, 'Moor');
-  assert.deepEqual(removeTileset(createExample(), 'dorf-und-wald').tilesets.map((set) => set.id), ['gegenstaende', 'dorfbewohner', 'rahmen']);
+  assert.deepEqual(removeTileset(createExample(), 'dorf-und-wald').tilesets.map((set) => set.id), ['gegenstaende', 'dorfbewohner', 'rahmen', 'schwimmer']);
 });
 
 test('deleting tiles and tilesets empties the looks that use them', () => {
   const game = createExample();
-  const looks = ({ actors }) => actors.map((actor) => Object.keys(actor.looks).filter((direction) => actor.looks[direction]).join(' '));
+  const looks = ({ actors }) => actors.map((actor) => Object.keys(actor.looks[0].directions).filter((direction) => actor.looks[0].directions[direction]).join(' '));
   const ALL = 'up right down left';
   const less = removeTile(game, 'dorfbewohner', 'held');
   assert.deepEqual(looks(less), ['up right left', ALL, ALL, ALL]);

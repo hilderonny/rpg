@@ -2,6 +2,7 @@
 import { onBeforeUnmount, provide, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { ActorCross } from './actor-cross.js';
 import { ActorList } from './actor-list.js';
+import { LookList } from './look-list.js';
 import { ActorSettings } from './actor-settings.js';
 import { ACTOR_EDITOR, createActorEditor } from './actor-state.js';
 import { NameDialog, RpgButton } from './base.js';
@@ -12,7 +13,7 @@ import { useWorkspace } from './workspace.js';
 
 /** Emits: tilesets (the user wants to go to the tileset editor) */
 export const ActorEditor = {
-  components: { ActorCross, ActorList, ActorSettings, BlockSupply, LogicEditor, NameDialog, RpgButton, TileStrip },
+  components: { ActorCross, ActorList, ActorSettings, BlockSupply, LogicEditor, LookList, NameDialog, RpgButton, TileStrip },
   props: { active: Boolean },
   emits: ['tilesets'],
   setup(props) {
@@ -54,7 +55,10 @@ export const ActorEditor = {
           <span class="space"></span>
           <span v-if="editor.mode === 'logic' && editor.hasLogic" class="muted">Gilt für jede gesetzte Figur „{{ editor.actor.name }}“</span>
         </div>
-        <ActorCross v-if="editor.mode === 'looks'"/>
+        <template v-if="editor.mode === 'looks'">
+          <LookList/>
+          <ActorCross/>
+        </template>
         <div v-else class="panel logic-panel scrolls">
           <p v-if="!editor.hasLogic" class="muted">Die Spielfigur steuerst du selbst, sie braucht keine Logik. Ihre Eigenschaften können alle Objekte und Figuren mit „Falls“ und „Setze“ lesen und ändern.</p>
           <LogicEditor v-else :key="editor.actor.id"/>

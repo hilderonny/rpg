@@ -8,14 +8,17 @@ export const when = (target, property, value, then, otherwise = [], compare = 'i
 export const say = (text) => ({ id: 'x', kind: 'say', text });
 /** answers: text to blocks; the text is also the id. */
 export const ask = (text, answers) => ({ id: 'x', kind: 'ask', text, answers: Object.entries(answers).map(([id, blocks]) => ({ id: id.trim() || 'empty', text: id, blocks })) });
-export const move = (target, direction, count = 1, duration = 250 * count) => ({ id: 'x', kind: 'move', target, direction, count, duration });
+export const move = (target, direction, count = 1, duration = 250 * count, manner = 'walk') => ({ id: 'x', kind: 'move', target, direction, count, duration, manner });
+export const admit = { id: 'x', kind: 'admit' };
+/** Looks by name, each with the time of a step. */
+export const looksOf = (times) => Object.entries(times).map(([id, stepTime]) => ({ id, name: id, stepTime, directions: { up: null, right: null, down: null, left: null } }));
 export const goto = (worldId, x, y, direction = 'down') => ({ ...createBlock('goto', 'x'), worldId, x, y, direction });
 export const on = (kind, ...blocks) => ({ id: `${kind}-${Math.round(blocks.length)}`, trigger: { kind }, blocks });
 export const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`, trigger: { kind: 'change', propertyId }, blocks });
 
 /**
  * Rows of a map: '#' blocked, '@' player, other letters an object each, described in `things`:
- * { isWalkable, properties: { name: initial }, values, rules }, for characters { isActor: true, facing, isVisible, ... };
+ * { isWalkable, properties: { name: initial }, values, rules }, for characters { isActor: true, looks: { name: time of a step }, facing, isVisible, ... };
  * '@' describes the player character, which is not placed
  */
 export function begin(rows, things = {}, more = [], seed = 0, items = []) {
@@ -23,8 +26,8 @@ export function begin(rows, things = {}, more = [], seed = 0, items = []) {
   const letters = [...rows.join('')];
   const at = (index) => ({ x: index % width, y: Math.floor(index / width) });
   const templatesOf = (wanted) => Object.entries(things).filter(([, { isActor = false }]) => isActor === wanted).map(([id, fields]) => templateOf(id, fields));
-  const templateOf = (id, { isActor, isWalkable = false, facing = 'down', isVisible = true, properties = {}, rules = [] }) => ({
-    id, name: id, rules, ...(isActor ? { looks: {}, facing, isVisible } : { picture: picture(id), isWalkable }),
+  const templateOf = (id, { isActor, isWalkable = false, looks = { gehen: 250 }, facing = 'down', isVisible = true, properties = {}, rules = [] }) => ({
+    id, name: id, rules, ...(isActor ? { looks: looksOf(looks), facing, isVisible } : { picture: picture(id), isWalkable }),
     properties: Object.entries(properties).map(([name, initial]) => ({ id: name, name, initial })),
   });
   const placed = letters.flatMap((letter, index) =>

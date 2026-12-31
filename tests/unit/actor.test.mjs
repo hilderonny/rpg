@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, countPlayerBlocks, createActor, inDrawingOrder, lookFor, lookIndexAt,
-  lookOf, placeOnCell, removeActor, setLook, setPlayer,
+  actorsWithChangedAnimation, actorsWithTile, addActor, countLooks, countLostLooks, countPlayerBlocks, createActor, inDrawingOrder, lookFor, lookIndexAt,
+  addLook, countLookUses, createLook, duplicateLook, editLook, lookOf, placeOnCell, removeActor, removeLook, setLook, setPlayer,
 } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { createGame } from '../../app/domain/game.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 import { countItemUses } from '../../app/domain/item.js';
-import { countPropertyUses, duplicateTemplate, removeProperty, renameTemplate } from '../../app/domain/template.js';
+import { countPropertyUses, duplicateTemplate, removeProperty, renameTemplate, setValue } from '../../app/domain/template.js';
 import { duplicateTile, moveTile, removeTile } from '../../app/domain/tileset.js';
 
 const look = (tileId, count = 1, duration = 125) => ({ tilesetId: 's', tileId, count, duration });
@@ -28,36 +28,42 @@ test('the first character is the player, also after the player is deleted', () =
 test('renaming and duplicating', () => {
   const game = gameWith('a', 'b');
   assert.equal(names(renameTemplate(game, 'a', '  Held ')), 'Held, b');
-  const twice = duplicateTemplate(setLook(game, 'a', 'down', look('t')), 'a', 'x');
+  const twice = duplicateTemplate(setLook(game, 'a', firstLook(game), 'down', look('t')), 'a', 'x');
   assert.equal(names(twice), 'a, a (Kopie), b');
-  assert.deepEqual([twice.actors[1].looks.down.tileId, twice.playerId], ['t', 'a']);
+  assert.deepEqual([twice.actors[1].looks[0].directions.down.tileId, twice.playerId], ['t', 'a']);
 });
 
+const firstLook = (game) => game.actors[0].looks[0].id;
+const walkingDown = (game) => setLook(game, 'a', firstLook(game), 'down', look('t'));
+
 test('what changes nothing returns the same game', () => {
-  const game = setLook(gameWith('a'), 'a', 'down', look('t'));
+  const game = walkingDown(gameWith('a'));
   assert.equal(setPlayer(game, 'a'), game);
-  assert.equal(setLook(game, 'a', 'down', look('t')), game);
-  assert.equal(setLook(game, 'a', 'up', null), game);
+  assert.equal(setLook(game, 'a', firstLook(game), 'down', look('t')), game);
+  assert.equal(setLook(game, 'a', firstLook(game), 'up', null), game);
   for (const edit of [
-    (now) => setPlayer(now, 'gone'), (now) => setLook(now, 'gone', 'up', null), (now) => removeActor(now, 'gone'),
+    (now) => setPlayer(now, 'gone'), (now) => setLook(now, 'gone', firstLook(now), 'up', null), (now) => setLook(now, 'a', 'gone', 'up', look('t')), (now) => removeActor(now, 'gone'),
     (now) => renameTemplate(now, 'gone', 'x'), (now) => duplicateTemplate(now, 'gone', 'x'),
   ]) assert.equal(edit(game), game);
 });
 
 test('an empty direction looks like "down", else like the first one set', () => {
-  const actorWith = (looks) => ({ id: 'a', name: 'a', looks: { up: null, right: null, down: null, left: null, ...looks } });
-  const shown = (looks) => ['up', 'right', 'down', 'left'].map((direction) => lookOf(actorWith(looks), direction)?.tileId ?? '-').join('');
+  const actorWith = (...looks) => ({ looks: looks.map((directions, at) => ({ id: `l${at}`, name: 'l', stepTime: 250, directions: { up: null, right: null, down: null, left: null, ...directions } })) });
+  const shown = (...looks) => ['up', 'right', 'down', 'left'].map((direction) => lookOf(actorWith(...looks), `l${looks.length - 1}`, direction)?.tileId ?? '-').join('');
   assert.equal(shown({ down: look('d') }), 'dddd');
   assert.equal(shown({ down: look('d'), up: look('u') }), 'uddd');
   assert.equal(shown({ up: look('u') }), 'uuuu');
   assert.equal(shown({ left: look('l'), right: look('r') }), 'lrll');
   assert.equal(shown({}), '----');
+  assert.equal(shown({ down: look('d'), up: look('u') }, { left: look('L') }), 'uddL', 'then like the first look');
+  assert.equal(shown({ down: look('d'), up: look('u') }, { down: look('D') }), 'DDDD');
+  assert.equal(lookOf(actorWith({ down: look('d') }, { down: look('D') }), 'gone', 'up')?.tileId, 'd');
 });
 
 test('a new tile keeps count and duration, an empty direction takes those of "down"', () => {
-  const { actors: [empty] } = gameWith('a');
+  const { actors: [{ looks: [empty] }] } = gameWith('a');
   assert.deepEqual(lookFor(empty, 'up', 's', 't', 9), look('t', 1, 125));
-  const actor = { ...empty, looks: { ...empty.looks, down: look('d', 4, 200), left: look('l', 2, 90) } };
+  const actor = { ...empty, directions: { ...empty.directions, down: look('d', 4, 200), left: look('l', 2, 90) } };
   assert.deepEqual(lookFor(actor, 'up', 's', 't', 9), look('t', 4, 200));
   assert.deepEqual(lookFor(actor, 'left', 's', 't', 9), look('t', 2, 90));
   assert.deepEqual(lookFor(actor, 'down', 's', 't', 3), look('t', 3, 200), 'no more than the tiles that follow');
@@ -126,12 +132,12 @@ const isReadable = (game) => assert.deepEqual(decodeGame(encodeGame({ game, save
 test('another player gets the properties that the story uses', () => {
   const game = storyGame();
   const next = setPlayer(game, 'kind');
-  assert.deepEqual(next.actors[3].properties.map(({ id }) => id), ['folgt', 'hilft', 'truhe', 'licht']);
+  assert.deepEqual(next.actors[3].properties.map(({ id }) => id), ['folgt', 'hilft', 'truhe', 'licht', 'schwimmen', 'springen']);
   assert.deepEqual(next.worlds, game.worlds);
   isReadable(next);
   assert.equal(setPlayer(next, 'held').actors[0], game.actors[0], 'it has them already');
   const heir = removeActor(game, 'held');
-  assert.deepEqual([heir.playerId, heir.actors[0].properties.map(({ id }) => id)], ['dorfaelteste', ['hilft', 'truhe', 'licht']]);
+  assert.deepEqual([heir.playerId, heir.actors[0].properties.map(({ id }) => id)], ['dorfaelteste', ['hilft', 'truhe', 'licht', 'schwimmen', 'springen']]);
   isReadable(heir);
 });
 
@@ -148,13 +154,64 @@ test('another player keeps what only an item needs', () => {
 test('without a character the blocks of the story lose their property', () => {
   let game = storyGame();
   for (const id of ['dorfaelteste', 'fischer', 'kind']) game = removeActor(game, id);
-  assert.equal(countPlayerBlocks(game), 6);
+  assert.equal(countPlayerBlocks(game), 10);
   const empty = removeActor(game, 'held');
   assert.equal(countPlayerBlocks(empty), 0);
-  assert.deepEqual(empty.items.map(({ grants }) => grants), [[], []]);
+  assert.deepEqual(empty.items.map(({ grants }) => grants), [[], [], [], [], []]);
   assert.equal(countItemUses(empty, 'schluessel'), countItemUses(game, 'schluessel'), 'the bag needs no character');
   assert.equal(/** @type {any} */ (empty.worlds[1].placed[0].rules?.[1].blocks[0]).target, 'player');
   isReadable(empty);
+});
+
+test('looks are added, renamed, timed and copied', () => {
+  let game = createExample();
+  const looks = () => game.actors[1].looks.map(({ name, stepTime }) => `${name} ${stepTime}`).join(', ');
+  game = addLook(game, 'dorfaelteste', createLook(' Rennen ', () => 'r'));
+  assert.equal(looks(), 'Gehen 250, Rennen 250');
+  game = editLook(editLook(game, 'dorfaelteste', 'r', { stepTime: 125 }), 'dorfaelteste', 'gehen', { name: ' Schlurfen' });
+  game = duplicateLook(game, 'dorfaelteste', 'gehen', 'x');
+  assert.equal(looks(), 'Schlurfen 250, Schlurfen (Kopie) 250, Rennen 125');
+  assert.deepEqual(game.actors[1].looks[1].directions, game.actors[1].looks[0].directions);
+  isReadable(game);
+  for (const edit of [
+    (now) => editLook(now, 'dorfaelteste', 'r', { name: ' ' }), (now) => editLook(now, 'dorfaelteste', 'r', { stepTime: 125 }), (now) => editLook(now, 'dorfaelteste', 'gone', { name: 'x' }),
+    (now) => duplicateLook(now, 'dorfaelteste', 'gone', 'y'), (now) => removeLook(now, 'dorfaelteste', 'gone'), (now) => removeLook(now, 'gone', 'gehen'), (now) => removeLook(now, 'kind', 'gehen'),
+  ]) assert.equal(edit(game), game);
+});
+
+/** Values of all blocks of the water. */
+const valuesOfWater = (game) => game.things.find(({ id }) => id === 'wasser').rules.slice(1).map(({ blocks }) => blocks[0].value);
+
+test('deleting a look empties its blocks and takes it from placed characters', () => {
+  let game = createExample();
+  assert.deepEqual(countLookUses(game, 'held', 'schwimmen'), { blocks: 1, placed: 0 });
+  assert.deepEqual(countLookUses(game, 'fischer', 'gehen'), { blocks: 0, placed: 0 }, 'the same id, but another character');
+  const less = removeLook(game, 'held', 'schwimmen');
+  assert.deepEqual([valuesOfWater(less), less.actors[0].looks.length], [[null, 'gehen'], 1]);
+  isReadable(less);
+  game = duplicateLook(game, 'kind', 'gehen', 'zwei');
+  game = setValue(game, 'quellental', 'kind-1', 'look', 'zwei');
+  assert.equal(countLookUses(game, 'kind', 'zwei').placed, 1);
+  const child = removeLook(game, 'kind', 'zwei').worlds[0].placed.find(({ id }) => id === 'kind-1');
+  assert.deepEqual(child?.values, {});
+  const first = removeLook(game, 'kind', 'gehen');
+  assert.deepEqual(first.actors[3].looks.map(({ id }) => id), ['zwei']);
+  isReadable(first);
+});
+
+test('looks that another player lacks leave empty values', () => {
+  const game = createExample();
+  const next = setPlayer(game, 'fischer');
+  assert.equal(countLostLooks(game, 'fischer'), 1);
+  assert.equal(countLostLooks(game, 'held'), 0);
+  assert.deepEqual(valuesOfWater(next), [null, 'gehen']);
+  isReadable(next);
+  assert.deepEqual(valuesOfWater(removeActor(game, 'held')), [null, 'gehen']);
+});
+
+test('who jumps is in front of everything', () => {
+  const order = inDrawingOrder([{ name: 'bush', x: 1, y: 9, isWalkable: false }], [{ name: 'jumper', x: 1, y: 2, isWalkable: false, lift: 0 }, { name: 'other', x: 1, y: 5, isWalkable: false }]);
+  assert.deepEqual(order.map((/** @type {any} */ { name }) => name), ['other', 'bush', 'jumper']);
 });
 
 test('deleting a property of the player cleans the blocks of all worlds', () => {

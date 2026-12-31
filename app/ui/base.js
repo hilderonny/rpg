@@ -140,7 +140,7 @@ export function signOfTile(tile, tileset, size = SIGN) {
 export function signOfTemplate(template, tilesets, size = SIGN) {
   if (!template) return null;
   if (!isActor(template)) return signOfCell(template.picture, tilesets, size);
-  const look = lookOf(template, 'down');
+  const look = lookOf(template, null, 'down');
   const tileset = look && tilesets.find((entry) => entry.id === look.tilesetId);
   const tile = tileset?.tiles.find((entry) => entry.id === look?.tileId);
   return tileset && tile ? signOfTile(tile, tileset, size) : null;

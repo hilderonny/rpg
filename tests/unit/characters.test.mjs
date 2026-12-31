@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { goalOf } from '../../app/domain/movement.js';
 import { PASSAGE_TICKS, advancePlay, beginPlay, interact } from '../../app/domain/play.js';
 import { resumePlay, toSave } from '../../app/domain/save.js';
-import { begin, goto, move, on, onChange, say, set, when } from './stage.mjs';
+import { begin, goto, looksOf, move, on, onChange, say, set, when } from './stage.mjs';
 
 const wait = (duration) => ({ id: 'w', kind: 'wait', duration });
 /** A character; the rules are those given. */
@@ -58,7 +58,7 @@ test('waiting stands still in a world that was left', () => {
   const game = {
     worlds: [world('w', [child, mat('m', 'v', 3)]), world('v', [mat('n', 'w', 3)])], playerId: null, items: [],
     things: [{ id: 'M', name: 'M', picture: null, isWalkable: true, properties: [], rules: [] }],
-    actors: [{ id: 'F', name: 'F', looks: {}, facing: 'down', isVisible: true, properties: [], rules: [on('repeat', wait(3000), move('self', 'right'))] }],
+    actors: [{ id: 'F', name: 'F', looks: looksOf({ gehen: 250 }), facing: 'down', isVisible: true, properties: [], rules: [on('repeat', wait(3000), move('self', 'right'))] }],
   };
   let play = beginPlay(game, { world: game.worlds[0], x: 4, y: 0 });
   const go = (seconds, wanted = null) => {

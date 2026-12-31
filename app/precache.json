@@ -70,6 +70,7 @@
   "ui/logic-editor.js",
   "ui/logic-slots.js",
   "ui/logic-state.js",
+  "ui/look-list.js",
   "ui/map-tools.js",
   "ui/paint-area.js",
   "ui/palette-grid.js",

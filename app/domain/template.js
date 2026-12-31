@@ -30,7 +30,7 @@ const changeTemplates = (game, change) => withFields(game, { things: mapSame(gam
 /** @template {Template} T @param {Game} game @param {string} id @param {(template: T) => T|null} change */
 export const changeTemplate = (game, id, change) => changeTemplates(game, (entry) => (entry.id === id ? change(entry) : entry));
 /** @param {Game} game @param {(placed: Placed, world: World) => Placed|null} change */
-const changeAllPlaced = (game, change) =>
+export const changeAllPlaced = (game, change) =>
   withFields(game, {
     worlds: mapSame(game.worlds, (world) => withFields(world, { placed: mapSame(world.placed, (placed) => change(placed, world)) })),
   });
@@ -205,7 +205,7 @@ export const placedAt = (world, { x, y }) => world.placed.find((placed) => place
  * @returns {{ id: string, initial: any }[]}
  */
 export const fixedProperties = (template) =>
-  isActor(template) ? [{ id: 'facing', initial: template.facing }, { id: 'visible', initial: template.isVisible }] : [];
+  isActor(template) ? [{ id: 'facing', initial: template.facing }, { id: 'look', initial: template.looks[0].id }, { id: 'visible', initial: template.isVisible }] : [];
 
 /** Indexes of the cells that nobody can walk on at the beginning, because of an object or a character. @param {Templates} game @param {World} world */
 export function solidCells(game, { placed, width }) {

@@ -1,15 +1,15 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
-import { childLooks, elder, elderLooks, fisherLooks, heroLooks } from '../art/characters.js';
+import { childLooks, elder, elderLooks, fisherLooks, heroLooks, swimmerLooks } from '../art/characters.js';
 import { nightFrame, woodFrame } from '../art/frames.js';
 import { apple, boots, fins, key, lantern, letter } from '../art/items.js';
 import { cut, paint } from '../art/picture.js';
 import {
-  buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
+  buttonOff, buttonOn, chestOpen, chestShut, crevice, doorOpen, leverOff, leverOn, sign,
 } from '../art/things.js';
 import {
   bed, cliff, cloud, darkStone, door, fire, flowers, grass, mat, path, pathEdges, planks, roof, rug, stone, table, tree, water,
 } from '../art/world.js';
-import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
+import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION, DEFAULT_STEP_TIME } from './game.js';
 import { itemProperty } from './logic.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT, nearestSlot } from './palette.js';
 
@@ -21,6 +21,7 @@ const SIZE = 16;
 
 const TILESET_ID = 'dorf-und-wald';
 const CHARACTERS_ID = 'dorfbewohner';
+const SWIMMERS_ID = 'schwimmer';
 const WORLD_ID = 'quellental';
 const WIDTH = 28;
 const HEIGHT = 26;
@@ -30,6 +31,11 @@ const HOUSE = { width: 10, height: 8 };
 const EXIT = { x: 4, y: 7 };
 /** Upper left corners. */
 const TREES = [[10, 2], [20, 3], [13, 4], [20, 11], [0, 4], [2, 15], [8, 17], [13, 14], [20, 19]];
+const POND = { left: 16, top: 3, width: 4, height: 5 };
+/** A cell of the pond with grass, where a chest stands. */
+const ISLAND = { x: 18, y: 5 };
+/** A corner behind a crevice; the cliff at its lower edge leads down again. */
+const NOOK = { left: 24, bottom: 5 };
 const CLOUDS = [[1, 1], [14, 4], [19, 12], [5, 13], [12, 20]];
 
 const THINGS_ID = 'gegenstaende';
@@ -38,7 +44,7 @@ const THING_PICTURES = {
   flossen: fins, sprungstiefel: boots, laterne: lantern, schluessel: key, apfel: apple, brief: letter,
   'tuer-zu': door, 'tuer-offen': doorOpen, 'knopf-aus': buttonOff, 'knopf-an': buttonOn, 'hebel-aus': leverOff, 'hebel-an': leverOn,
   schild: sign, 'truhe-zu': chestShut, 'truhe-offen': chestOpen, klippe: cliff,
-  fussmatte: mat,
+  fussmatte: mat, graben: crevice,
 };
 
 /** For the house, by tile id; behind all others in the tileset, because the ids of those count positions. @type {Record<string, Picture>} */
@@ -50,6 +56,7 @@ const FRAMES_ID = 'rahmen';
 const woodTile = (/** @type {number} */ field) => `holz-${field + 1}`;
 
 /** @typedef {import('./game.js').Direction} Direction */
+/** @typedef {import('./game.js').Look['directions']} Directions */
 
 /** Order of the hero's tiles. @type {Direction[]} */
 const HERO_ORDER = ['down', 'up', 'right', 'left'];
@@ -61,16 +68,19 @@ const ELDER_TILE = 'dorfaelteste';
 const lookAt = (tileId, count) => ({ tilesetId: CHARACTERS_ID, tileId, count, duration: DEFAULT_LOOK_DURATION });
 /** @param {Direction} direction */
 const walking = (direction) => lookAt(heroTile(direction, 0), heroLooks[direction].length);
+/** @param {Direction} direction */
+const swimming = (direction) => ({ tilesetId: SWIMMERS_ID, tileId: `schwimmer-${direction}-1`, count: swimmerLooks[direction].length, duration: DEFAULT_DURATION });
+/** @param {(direction: Direction) => import('./game.js').Cell} cellOf @returns {Directions} */
+const inAll = (cellOf) => ({ up: cellOf('up'), right: cellOf('right'), down: cellOf('down'), left: cellOf('left') });
+/** Their ids are those that older games got. @param {Directions} directions @returns {import('./game.js').Look} */
+const walkingLook = (directions) => ({ id: 'gehen', name: 'Gehen', stepTime: DEFAULT_STEP_TIME, directions });
 
 /** Tiles behind those of the hero and the elder, by the beginning of their ids. @type {[string, typeof heroLooks, Direction[]][]} */
 const MORE_LOOKS = [
   ['aelteste', elderLooks, ['up', 'right', 'left']], ['fischer', fisherLooks, HERO_ORDER], ['kind', childLooks, HERO_ORDER],
 ];
-/** @param {string} name @returns {Record<Direction, import('./game.js').Cell>} */
-const looksOf = (name) => {
-  const look = (/** @type {Direction} */ direction) => lookAt(`${name}-${direction}-1`, heroLooks[direction].length);
-  return { up: look('up'), right: look('right'), down: look('down'), left: look('left') };
-};
+/** @param {string} name @returns {Directions} */
+const walkingAs = (name) => inAll((direction) => lookAt(`${name}-${direction}-1`, heroLooks[direction].length));
 
 /** @returns {import('./game.js').Game} */
 export function createExample() {
@@ -120,12 +130,16 @@ export function createExample() {
           ...nightFrame.map(({ pixels }, field) => ({ id: `nacht-${field + 1}`, pixels })),
         ],
       },
+      {
+        id: SWIMMERS_ID, name: 'Schwimmer', usage: 'character', tileWidth: SIZE, tileHeight: 2 * SIZE,
+        tiles: HERO_ORDER.flatMap((direction) => swimmerLooks[direction].map(({ pixels }, index) => ({ id: `schwimmer-${direction}-${index + 1}`, pixels }))),
+      },
     ],
     worlds: [createValley(idOf, treeParts, cloudParts), createHouse(idOf)],
     start: { worldId: WORLD_ID, x: 6, y: 8, facing: 'down' },
     actors: createActors(),
     playerId: 'held',
-    things: createThings(),
+    things: createThings({ tilesetId: TILESET_ID, tileId: idOf(water[0]), count: water.length, duration: DEFAULT_DURATION }),
     items: createItems(),
     design: {
       frame: woodFrame.map((_, field) => ({ tilesetId: FRAMES_ID, tileId: woodTile(field) })),
@@ -165,7 +179,7 @@ function penOf(width) {
 }
 
 /**
- * A valley with a house, a pond, trees and a campfire. Door and cliff are objects.
+ * A valley with a house, trees and a campfire. Door, cliff, pond and crevice are objects.
  * @param {(picture: Picture) => string} idOf id of a single tile
  * @param {Part[]} treeParts
  * @param {Part[]} cloudParts
@@ -184,19 +198,18 @@ function createValley(idOf, treeParts, cloudParts) {
 
   const [north, south, west, east] = pathEdges;
   const groundAt = (x, y) => {
-    if (y === 9) return x === 5 || x === 6 ? path : north;
+    if (y === 9) return [5, 6, 22, 23].includes(x) ? path : north;
     if (y === 10) return south;
     if (y >= 6 && y < 9 && (x === 5 || x === 6)) return x === 5 ? west : east;
+    // The side path to the nook
+    if (x >= 22 && x < 26 && y === 2) return north;
+    if (x >= 22 && x < 26 && y === 3) return x === 22 ? west : x === 23 ? path : south;
+    if (y > 3 && y < 9 && (x === 22 || x === 23)) return x === 22 ? west : east;
     return (x * 7 + y * 5) % 11 === 3 ? flowers : grass[(x * 3 + y * 7) % 3];
   };
   for (let y = 0; y < HEIGHT; y++) {
     for (let x = 0; x < WIDTH; x++) {
-      if (x >= 16 && x < 20 && y >= 3 && y < 8) {
-        put(ground, x, y, idOf(water[0]), water.length);
-        block(x, y);
-      } else {
-        put(ground, x, y, idOf(groundAt(x, y)));
-      }
+      put(ground, x, y, idOf(groundAt(x, y)));
     }
   }
   for (let x = 3; x < 9; x++) {
@@ -250,9 +263,9 @@ function createHouse(idOf) {
       // In a dark corner: whoever has the lantern can see it
       place('truhe', 'Truhe 2', 1, 6, whenTalkedTo(ifIs('hell', 'player', 'licht', true,
         [
-          ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
+          ifHas('falls', 'sprungstiefel', [say('leer', 'Die Truhe ist leer.')], [
             set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')),
-            say('fund', 'Im Schein der Laterne findest du\nden zweiten alten Stiefel!'),
+            give('geben', 'give', 'sprungstiefel'), say('fund', 'Im Schein der Laterne findest du\nein Paar Sprungstiefel!'),
           ]),
         ],
         [say('dunkel', 'In dieser Ecke ist es viel zu dunkel.\nEine Laterne müsste man haben.')],
@@ -275,7 +288,11 @@ const showing = (tileId) => ({ tilesetId: THINGS_ID, tileId, count: 1, duration:
 /** Blocks; the ids are unique within an object. */
 const set = (id, target, property, value) => ({ id, kind: /** @type {const} */ ('set'), target, property, mode: /** @type {const} */ ('to'), value });
 /** @param {string} id @param {string} target @param {import('./game.js').Way} direction @param {number} count @param {number} duration @returns {import('./game.js').MoveBlock} */
-const move = (id, target, direction, count, duration) => ({ id, kind: 'move', target, direction, count, duration });
+const move = (id, target, direction, count, duration) => ({ id, kind: 'move', target, direction, count, duration, manner: 'walk' });
+/** @param {string} id @param {number} count @param {number} duration @returns {import('./game.js').MoveBlock} */
+const jump = (id, count, duration) => ({ id, kind: 'move', target: 'player', direction: 'ahead', count, duration, manner: 'jump' });
+/** @param {string} id @returns {import('./game.js').AdmitBlock} */
+const admit = (id) => ({ id, kind: 'admit' });
 const wait = (id, duration) => ({ id, kind: /** @type {const} */ ('wait'), duration });
 const say = (id, text) => ({ id, kind: /** @type {const} */ ('say'), text });
 /** @param {string} id @param {string} text @param {[string, import('./game.js').Block[]][]} answers @returns {import('./game.js').AskBlock} */
@@ -296,6 +313,11 @@ const again = (...blocks) => [{ id: 'immer', trigger: { kind: 'repeat' }, blocks
 /** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
 const whenEntered = (...blocks) => [{ id: 'betreten', trigger: { kind: 'enter' }, blocks }];
 
+/** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
+const whenBumped = (...blocks) => [{ id: 'anstossen', trigger: { kind: 'bump' }, blocks }];
+/** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
+const whenLeft = (...blocks) => [{ id: 'verlassen', trigger: { kind: 'leave' }, blocks }];
+
 /** The picture of a door follows its property. @returns {import('./game.js').Rule[]} */
 const doorRules = () => [{
   id: 'wenn', trigger: { kind: 'change', propertyId: 'offen' },
@@ -305,14 +327,17 @@ const doorRules = () => [{
   )],
 }];
 
-/** The lantern shows what an item can do, the key how it is used up. @returns {import('./game.js').Item[]} */
+/** Lantern, fins and boots grant something, the key is used up. @returns {import('./game.js').Item[]} */
 const createItems = () => [
   { id: 'laterne', name: 'Laterne', picture: showing('laterne'), text: 'Laterne: Damit siehst du auch\nin dunklen Ecken etwas.', initial: 0, grants: ['licht'] },
   { id: 'schluessel', name: 'Schlüssel', picture: showing('schluessel'), text: 'Schlüssel: Er passt zur Tür\ndes Hauses.', initial: 0, grants: [] },
+  { id: 'flossen', name: 'Flossen', picture: showing('flossen'), text: 'Flossen: Damit kannst du\ndurch tiefes Wasser schwimmen.', initial: 0, grants: ['schwimmen'] },
+  { id: 'sprungstiefel', name: 'Sprungstiefel', picture: showing('sprungstiefel'), text: 'Sprungstiefel: Lauf auf einen Graben zu,\ndann springst du darüber.', initial: 0, grants: ['springen'] },
+  { id: 'apfel', name: 'Apfel', picture: showing('apfel'), text: 'Apfel: Rot und knackig.', initial: 0, grants: [] },
 ];
 
-/** The templates know only themselves and the player (decision 0058). @returns {import('./game.js').Thing[]} */
-const createThings = () => [
+/** The templates know only themselves and the player (decision 0058). @param {import('./game.js').Cell} waves @returns {import('./game.js').Thing[]} */
+const createThings = (waves) => [
   {
     id: 'tuer', name: 'Tür', picture: showing('tuer-zu'), isWalkable: false, properties: [{ id: 'offen', name: 'offen', initial: false }],
     rules: doorRules(),
@@ -349,17 +374,29 @@ const createThings = () => [
     }],
   },
   { id: 'fussmatte', name: 'Fußmatte', picture: showing('fussmatte'), isWalkable: true, properties: [], rules: [] },
+  {
+    id: 'wasser', name: 'Wasser', picture: waves, isWalkable: false, properties: [],
+    rules: [
+      ...whenBumped(ifIs('falls', 'player', 'schwimmen', true, [admit('hinein')], [say('tief', 'Das Wasser ist zu tief.')])),
+      ...whenEntered(set('schwimmen', 'player', 'look', 'schwimmen')), ...whenLeft(set('gehen', 'player', 'look', 'gehen')),
+    ],
+  },
+  {
+    id: 'graben', name: 'Graben', picture: showing('graben'), isWalkable: false, properties: [],
+    rules: whenBumped(ifIs('falls', 'player', 'springen', true, [jump('darueber', 2, 400)], [say('breit', 'Der Graben ist zu breit.')])),
+  },
 ];
 
 /** The hero, who remembers the story, and three who show what can be built: a path with a dialogue, wandering and following. @returns {import('./game.js').Actor[]} */
 function createActors() {
   /** @returns {import('./game.js').Actor} */
-  const actor = (id, name, looks, rules = [], properties = []) => ({ id, name, looks, facing: 'down', isVisible: true, properties, rules });
+  const actor = (id, name, directions, rules = [], properties = [], looks = []) => ({ id, name, looks: [walkingLook(directions), ...looks], facing: 'down', isVisible: true, properties, rules });
   return [
-    actor('held', 'Held', { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') }, [], [
+    actor('held', 'Held', inAll(walking), [], [
       { id: 'hilft', name: 'hilft', initial: false }, { id: 'truhe', name: 'Truhe gefunden', initial: false }, { id: 'licht', name: 'hat Licht', initial: false },
-    ]),
-    actor('dorfaelteste', 'Dorfälteste', { ...looksOf('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
+      { id: 'schwimmen', name: 'kann schwimmen', initial: false }, { id: 'springen', name: 'kann springen', initial: false },
+    ], [{ id: 'schwimmen', name: 'Schwimmen', stepTime: 400, directions: inAll(swimming) }]),
+    actor('dorfaelteste', 'Dorfälteste', { ...walkingAs('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
       ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
       ...whenTalkedTo(ifIs('gefunden', 'player', 'truhe', true, [say('dank', 'Dorfälteste: Du hast meine Truhe gefunden! Hab vielen Dank.')], [
         ifIs('hilft', 'player', 'hilft', true, [say('schon', 'Dorfälteste: Hast du die Truhe schon gefunden?')], [
@@ -371,12 +408,12 @@ function createActors() {
         ]),
       ])),
     ]),
-    actor('fischer', 'Fischer', looksOf('fischer'), [
+    actor('fischer', 'Fischer', walkingAs('fischer'), [
       ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(ifHas('falls', 'laterne', [say('text', 'Fischer: Heute beißt nichts an.')], [
         say('geschenk', 'Fischer: Heute beißt nichts an, ich gehe bald heim.\nNimm meine Laterne, ich brauche sie nicht mehr.'), give('geben', 'give', 'laterne'),
       ])),
     ]),
-    actor('kind', 'Kind', looksOf('kind'), [
+    actor('kind', 'Kind', walkingAs('kind'), [
       ...again(ifIs('falls', 'self', 'folgt', true, [move('folgen', 'self', 'toPlayer', 1, 300)], [])),
       ...whenTalkedTo(ifIs('gefragt', 'self', 'folgt', true,
         [set('bleiben', 'self', 'folgt', false), say('halt', 'Kind: Gut, ich warte hier.')],
@@ -391,6 +428,11 @@ const settle = (actorId, name, x, y) => ({ id: `${actorId}-1`, thingId: actorId,
 
 /** @param {string} thingId @param {string} name ends with a number @param {number} x @param {number} y @param {import('./game.js').Rule[]|null} [rules] @returns {import('./game.js').Placed} */
 const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
+
+/** @param {string} itemId @param {string} text @returns {import('./game.js').Rule[]} */
+const chestWith = (itemId, text) => whenTalkedTo(ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
+  set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), give('geben', 'give', itemId), say('fund', text),
+]));
 
 /** The door leads into the house. The key opens it, or the lever, which the button frees; so saves from before there was a key have no dead end. The key lies in the chest, which belongs to the elder. The characters are on their way. @returns {import('./game.js').Placed[]} */
 function placeAll() {
@@ -422,6 +464,12 @@ function placeAll() {
       ),
     ]))),
     ...Array.from({ length: 14 }, (_, x) => place('klippe', `Klippe ${x + 1}`, x, 12)),
+    ...Array.from({ length: 3 }, (_, x) => place('klippe', `Klippe ${x + 15}`, NOOK.left + 1 + x, NOOK.bottom)),
+    ...Array.from({ length: NOOK.bottom + 1 }, (_, y) => place('graben', `Graben ${y + 1}`, NOOK.left, y)),
+    ...Array.from({ length: POND.width * POND.height }, (_, at) => [POND.left + (at % POND.width), POND.top + Math.floor(at / POND.width)])
+      .filter(([x, y]) => x !== ISLAND.x || y !== ISLAND.y).map(([x, y], at) => place('wasser', `Wasser ${at + 1}`, x, y)),
+    place('truhe', 'Truhe 3', 26, 2, chestWith('flossen', 'Du hast Flossen gefunden!\nDamit geht es ins tiefe Wasser.')),
+    place('truhe', 'Truhe 4', ISLAND.x, ISLAND.y, chestWith('apfel', 'Ein Apfel, mitten im Teich!')),
     settle('dorfaelteste', 'Dorfälteste', 9, 9), settle('fischer', 'Fischer', 17, 8), settle('kind', 'Kind', 3, 9),
   ];
 }

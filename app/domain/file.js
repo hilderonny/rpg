@@ -1,11 +1,11 @@
 // Game file: one JSON file with the game and its saves (decision 0014).
 import { FONTS, FRAME_FIELDS, createDesign, fitsFrame } from './design.js';
 import {
-  DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
+  DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_STEP_TIME, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_STEP_TIME, MIN_TILE_SIZE, USAGES, isActor,
 } from './game.js';
 import {
   FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
-  countBlocks, isText, itemOf, templateOf, typeFor, typeOfProperty,
+  countBlocks, isText, itemOf, mapBlocks, templateOf, typeFor, typeOfProperty,
 } from './logic.js';
 import { ticksOf } from './movement.js';
 import { grantable } from './item.js';
@@ -19,7 +19,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 12;
+export const VERSION = 13;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -37,6 +37,7 @@ export const MIGRATIONS = {
   9: (file) => ({ ...file, game: addStartFacing(file.game) }),
   10: (file) => ({ ...file, game: addDesign(file.game) }),
   11: (file) => ({ ...file, game: addItems(file.game), saves: file.saves.map(addPartyItems) }),
+  12: (file) => ({ ...file, game: addLooks(file.game), saves: file.saves.map(addManner) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -85,6 +86,30 @@ export const addItems = (game) => ({ ...game, items: [] });
 
 /** Version 11 to 12, also for stored saves: the player has a bag. @returns {any} */
 export const addPartyItems = (save) => ({ ...save, party: save.party.map((member) => ({ ...member, items: {} })) });
+
+/** Movements walk; until version 12 there was nothing else. */
+const walking = (blocks) => mapBlocks(blocks, (block) => (block.kind === 'move' ? { ...block, manner: 'walk' } : block));
+const withWalkingRules = (owner) => (owner.rules ? { ...owner, rules: owner.rules.map((rule) => ({ ...rule, blocks: walking(rule.blocks) })) } : owner);
+
+/** Version 12 to 13, also for stored games: characters have several looks, movements can jump. @returns {any} */
+export const addLooks = (game) => ({
+  ...game,
+  actors: game.actors.map((actor) => withWalkingRules({ ...actor, looks: [{ id: 'gehen', name: 'Gehen', stepTime: 250, directions: actor.looks }] })),
+  things: game.things.map(withWalkingRules),
+  worlds: game.worlds.map((world) => ({ ...world, placed: world.placed.map(withWalkingRules) })),
+});
+
+/** Version 12 to 13, also for stored saves: movements can jump. @returns {any} */
+export function addManner(save) {
+  const withManner = (motion) => motion && { ...motion, manner: 'walk' };
+  const change = (values, edit) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, edit(value)]));
+  return {
+    ...save,
+    motion: withManner(save.motion),
+    worlds: change(save.worlds, (things) => change(things, (thing) => ('motion' in thing ? { ...thing, motion: withManner(thing.motion) } : thing))),
+    runs: save.runs.map((run) => ({ ...run, rest: walking(run.rest) })),
+  };
+}
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -307,11 +332,15 @@ function readTemplates(game, tilesets) {
 
 /** Without its rules. @returns {import('./game.js').Actor} */
 function readActor({ id, name, looks, facing, isVisible, properties }, tiles) {
-  const readLook = (look) => (look === null ? null : readCell(look, tiles));
+  check(Array.isArray(looks) && looks.length > 0);
+  const readTile = (cell) => (cell === null ? null : readCell(cell, tiles));
   return {
     id: readId(id),
     name: readText(name),
-    looks: { up: readLook(looks.up), right: readLook(looks.right), down: readLook(looks.down), left: readLook(looks.left) },
+    looks: readList(looks, (look) => ({
+      id: readId(look.id), name: readText(look.name), stepTime: readInt(look.stepTime, MIN_STEP_TIME, MAX_STEP_TIME),
+      directions: { up: readTile(look.directions.up), right: readTile(look.directions.right), down: readTile(look.directions.down), left: readTile(look.directions.left) },
+    })),
     facing: readDirection(facing),
     isVisible: /** @type {boolean} */ (readValue(isVisible, 'boolean')),
     properties: readProperties(properties),
@@ -365,6 +394,13 @@ function readValue(value, type) {
   return type === 'number' ? readInt(value, -MAX_NUMBER, MAX_NUMBER) : value;
 }
 
+/** As readValue, or a look of the template. @param {any} template @param {any} value @param {string} type @returns {import('./game.js').Value} */
+function readOwnValue(template, value, type) {
+  if (type !== 'look') return readValue(value, type);
+  check(template.looks.some(({ id }) => id === value));
+  return value;
+}
+
 /** @returns {import('./game.js').Placed[]} */
 function readPlaced(list, { width, height }, templates, tiles, worlds) {
   const placed = readList(list, ({ id, thingId, name, x, y, values }) => {
@@ -378,7 +414,7 @@ function readPlaced(list, { width, height }, templates, tiles, worlds) {
       x: readInt(x, 0, width - 1),
       y: readInt(y, 0, height - 1),
       values: Object.fromEntries(
-        Object.entries(values).map(([key, value]) => [key, readValue(value, isOverridable(key) ? (typeOfProperty(template, key) ?? '') : '')]),
+        Object.entries(values).map(([key, value]) => [key, readOwnValue(template, value, isOverridable(key) ? (typeOfProperty(template, key) ?? '') : '')]),
       ),
       rules: null,
     };
@@ -408,7 +444,7 @@ function readRules(list, context) {
 /** @returns {import('./game.js').Trigger} */
 function readTrigger({ kind, propertyId }, { template }) {
   if (kind !== 'change') {
-    check(['talk', 'enter', 'leave', 'repeat'].includes(kind));
+    check(['talk', 'bump', 'enter', 'leave', 'repeat'].includes(kind) && !(kind === 'bump' && isActor(template)));
     return { kind };
   }
   check(propertyId === null || template.properties.some(({ id }) => id === propertyId));
@@ -423,6 +459,9 @@ function readBlocks(list, context, depth) {
     return { id: readId(block.id), kind: block.kind, ...BLOCKS[block.kind](block, context, depth) };
   }, context ? undefined : (_, index) => String(index)); // the text of a save may have the id of another block
 }
+
+/** @type {import('./game.js').Manner[]} */
+const MANNERS = ['walk', 'jump'];
 
 /** Fields of each kind of block. @type {Record<string, (block: any, context: BlockContext, depth: number) => object>} */
 const BLOCKS = {
@@ -452,11 +491,12 @@ const BLOCKS = {
       }),
     };
   },
-  move({ target, direction, count, duration }, context) {
+  move({ target, direction, count, duration, manner }, context) {
     if (context) check(target === null || target === 'player' || (templateOf(target) === null && templateOfTarget(context.templates, context, target)));
-    check(direction !== 'toPlayer' || target !== 'player');
-    return { target: readReference(target), direction: readDirection(direction, 'random', 'toPlayer'), count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME) };
+    check((direction !== 'toPlayer' || target !== 'player') && MANNERS.includes(manner));
+    return { target: readReference(target), direction: readDirection(direction, 'random', 'toPlayer', 'ahead'), count: readInt(count, 1, MAX_MOVE), duration: readInt(duration, MIN_MOVE_TIME, MAX_MOVE_TIME), manner };
   },
+  admit: () => ({}),
   wait: ({ duration }) => ({ duration: readInt(duration, MIN_WAIT, MAX_WAIT) }),
   goto({ worldId, x, y, direction }, context) {
     if (worldId === null) check(x === 0 && y === 0);
@@ -487,11 +527,11 @@ function readChoice(block, context, word, words) {
   check(words.includes(block[word]) && (type === 'number' || block[word] === words[0]));
   const readTyped = () => {
     if (type === null || value === null) {
-      check(type === null || type === 'picture');
+      check(type === null || type === 'picture' || type === 'look');
       return null;
     }
     if (type === 'picture') return readCell(value, context.tiles);
-    return type === 'direction' && word === 'mode' && target !== 'player' ? readDirection(value, 'toPlayer') : readValue(value, type);
+    return type === 'direction' && word === 'mode' && target !== 'player' ? readDirection(value, 'toPlayer') : readOwnValue(template, value, type);
   };
   return { target, property, [word]: block[word], value: readTyped() };
 }
@@ -553,11 +593,11 @@ function readReference(value) {
   return value;
 }
 
-/** Of a property of unknown type. @returns {Cell|import('./game.js').Value|'toPlayer'|null} */
+/** Of a property of unknown type; a text is a direction or a look. @returns {Cell|import('./game.js').Value|null} */
 function readAnyValue(value) {
   if (value === null) return null;
   if (typeof value === 'object') return readCell(value, null);
-  return typeof value === 'string' ? readDirection(value, 'toPlayer') : readValue(value, typeof value);
+  return typeof value === 'string' ? readId(value) : readValue(value, typeof value);
 }
 
 /** By id. @template T @param {any} value @param {(entry: any) => T} readEntry @returns {Record<string, T>} */
@@ -576,10 +616,12 @@ function readNumber(value, min, max) {
 const readPoint = ({ x, y }) => ({ x: readInt(x, -MAX_DISTANCE, MAX_DISTANCE), y: readInt(y, -MAX_DISTANCE, MAX_DISTANCE) });
 
 /** @returns {import('./movement.js').Motion} */
-function readMotion({ direction, way, cellsLeft, progress, stepTime, from }) {
+function readMotion({ direction, way, manner, cellsLeft, progress, stepTime, from }) {
+  check(MANNERS.includes(manner));
   return {
     direction: readDirection(direction),
-    way: readDirection(way, 'random', 'toPlayer'),
+    way: readDirection(way, 'random', 'toPlayer', 'ahead'),
+    manner,
     cellsLeft: readInt(cellsLeft, 1, MAX_MOVE),
     progress: readNumber(progress, 0, 1),
     stepTime: readNumber(stepTime, MIN_MOVE_TIME / 1000 / MAX_MOVE, MAX_MOVE_TIME / 1000),
@@ -596,6 +638,7 @@ function readSavedThing(saved) {
   if ('picture' in saved) thing.picture = saved.picture === null ? null : readCell(saved.picture, null);
   if ('isWalkable' in saved) thing.isWalkable = /** @type {boolean} */ (readValue(saved.isWalkable, 'boolean'));
   if ('facing' in saved) thing.facing = readDirection(saved.facing);
+  if ('look' in saved) thing.look = readId(saved.look);
   if ('values' in saved) thing.values = readRecord(saved.values, (value) => readValue(value, typeof value));
   return thing;
 }
@@ -623,8 +666,9 @@ function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, w
     id: readId(id),
     gameId: readId(gameId),
     savedAt: readInt(savedAt, 0, MAX_TIME),
-    party: readList(party, ({ actorId, values, items }) => ({
+    party: readList(party, ({ actorId, values, items, look }) => ({
       actorId: actorId === null ? null : readId(actorId), items: readRecord(items, (count) => readInt(count, 0, MAX_ITEM_COUNT)), values: readRecord(values, (value) => /** @type {boolean|number} */ (readValue(value, typeof value))),
+      ...(look !== undefined && { look: readId(look) }),
     }), ({ actorId }) => String(actorId)),
     worldId: readId(worldId),
     ...readPoint({ x, y }),

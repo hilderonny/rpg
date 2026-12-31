@@ -1,10 +1,10 @@
 // The running game: player, objects, characters and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 // and docs/architecture/characters-in-worlds.md
-import { DIRECTIONS, isActor } from './game.js';
+import { DEFAULT_STEP_TIME, DIRECTIONS, isActor } from './game.js';
 import { beginItems, isGranted, limitItems } from './item.js';
 import { MIN_MOVE_TIME, allBlocks, blocksIn, cellOfGoal, createRule, isSpeech, itemOf, limitNumber, shownAnswers, templateOf, typeFor } from './logic.js';
 import {
-  PRECISION, STEP_TIME, TICK, cellsOf, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
+  PRECISION, STEP_TIME, TICK, cellsOf, firstGoal, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
   withWalkingTick,
 } from './movement.js';
 import { contains } from './paint.js';
@@ -26,9 +26,9 @@ import { showsSameTile } from './thing.js';
 /** @typedef {import('./movement.js').Mover} Mover */
 /** @typedef {import('./paint.js').Point} Point */
 /**
- * An object or a character. values: all own properties. Only characters have facing and walked (as in Mover); they have no picture,
+ * An object or a character. values: all own properties. Only characters have facing, look (its id) and walked (as in Mover); they have no picture,
  * and isWalkable means that they are invisible.
- * @typedef {{ x: number, y: number, picture: Cell|null, isWalkable: boolean, values: Record<string, Value>, motion: Motion|null, facing?: Direction, walked?: number }} ThingState
+ * @typedef {{ x: number, y: number, picture: Cell|null, isWalkable: boolean, values: Record<string, Value>, motion: Motion|null, facing?: Direction, look?: string, walked?: number }} ThingState
  */
 /**
  * A rule at work. rest: blocks still to do; an open text or question is the first of them. waitsFor: a text to be closed, the movement that it started, or time; mover: who moves
@@ -39,10 +39,10 @@ import { showsSameTile } from './thing.js';
 /** The player on the way to a cell of a world. ticks: how many have passed. @typedef {{ worldId: string, x: number, y: number, facing: Direction, ticks: number }} Passage */
 /**
  * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
- * values: own properties of the player character, known in every world; playerValue tells what counts. items: numbers in the bag by id, all of the game. text: of the open text or question, see speechOf.
+ * look: id of the look of the player, null without a character. values: own properties of the player character, known in every world; playerValue tells what counts. items: numbers in the bag by id, all of the game. text: of the open text or question, see speechOf.
  * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. pushed: ticks that the player has been
- * pushing against a character. seed: see random.js.
- * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, items: Record<string, number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
+ * pushing against a character. bumped: objects that it has bumped into since it holds this direction; they start only once per push. seed: see random.js.
+ * @typedef {{ worldId: string, mover: Mover, look: string|null, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, items: Record<string, number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, bumped: { direction: Direction, ids: string[] }|null, seed: number, rest: number }} Play
  */
 /** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
@@ -75,6 +75,8 @@ export const templateOfPlaced = (game, world, placedId) => templateIn(game, find
 const playerIn = ({ actors, playerId }) => (playerId ? find(actors, playerId) : undefined);
 /** The player as it begins. facing: like its character by default. @param {Templates} game @param {Point & { facing?: Direction }} cell @returns {Mover} */
 const playerAt = (game, cell) => ({ ...standAt(cell), facing: cell.facing ?? playerIn(game)?.facing ?? 'down' });
+/** @param {Templates} game */
+export const beginLook = (game) => playerIn(game)?.looks[0].id ?? null;
 /** What the player character begins with. @param {Templates} game @returns {Play['values']} */
 export const beginValues = (game) => Object.fromEntries((playerIn(game)?.properties ?? []).map(({ id, initial }) => [id, initial]));
 
@@ -95,8 +97,8 @@ function stateOf(template, placed) {
   const { x, y } = placed;
   const values = Object.fromEntries(template.properties.map((property) => [property.id, valueOf(placed, property)]));
   if (!isActor(template)) return { x, y, picture: template.picture, isWalkable: template.isWalkable, values, motion: null };
-  const [facing, isVisible] = fixedProperties(template).map((property) => valueOf(placed, property));
-  return { x, y, picture: null, isWalkable: !isVisible, values, motion: null, facing, walked: 0 };
+  const [facing, look, isVisible] = fixedProperties(template).map((property) => valueOf(placed, property));
+  return { x, y, picture: null, isWalkable: !isVisible, values, motion: null, facing, look, walked: 0 };
 }
 
 /** A character, not an object. @param {ThingState} state @returns {state is ThingState & { facing: Direction, walked: number }} */
@@ -161,8 +163,8 @@ class Stage {
     return this.lookAt(cell, ownId) === 'free';
   }
 
-  /** someone: only the player or characters are in the way. @param {Point} cell @param {string} [ownId] as isFree @returns {'free'|'someone'|'closed'} */
-  lookAt(cell, ownId) {
+  /** someone: only the player or characters are in the way. @param {Point} cell @param {string} [ownId] as isFree @param {string} [passedId] an object that does not count @returns {'free'|'someone'|'closed'} */
+  lookAt(cell, ownId, passedId) {
     const { world } = this;
     if (!contains(world, cell) || world.blocked[cell.y * world.width + cell.x]) return 'closed';
     const things = this.play.worlds[world.id];
@@ -170,7 +172,7 @@ class Stage {
     let isSomeone = ownId !== undefined && cellsOf(this.play.mover).some(isThere);
     for (const id in things) {
       const thing = things[id];
-      if (thing.isWalkable || id === ownId || !cellsOf(thing).some(isThere)) continue;
+      if (thing.isWalkable || id === ownId || id === passedId || !cellsOf(thing).some(isThere)) continue;
       if (!isFigure(thing)) return 'closed';
       isSomeone = true;
     }
@@ -291,18 +293,19 @@ class Stage {
     return id === null ? [] : [id];
   }
 
-  /** A block without target or property is skipped. @param {{ target: string|null, property: string|null }} block @param {Run} run */
-  propertyOf({ target, property }, run) {
+  /** A block without target, property or look is skipped. @param {{ target: string|null, property: string|null, value: any }} block @param {Run} run */
+  propertyOf({ target, property, value: wanted }, run) {
+    if (property === 'look' && wanted === null) return null;
     if (target === 'player') {
       const type = typeFor(target, playerIn(this.game), property);
       if (property === null || type === null) return null;
-      return { id: target, property, type, value: property === 'facing' ? this.play.mover.facing : playerValue(this.game, this.play, property) };
+      return { id: target, property, type, value: property === 'facing' ? this.play.mover.facing : property === 'look' ? this.play.look : playerValue(this.game, this.play, property) };
     }
     const id = this.idOf(target, run);
     const type = id === null ? null : typeFor(target, templateOfPlaced(this.game, this.worldOf(run.worldId), id), property);
     if (id === null || property === null || type === null) return null;
-    const { picture, isWalkable, facing, values } = this.play.worlds[run.worldId][id];
-    const fixed = { picture, walkable: isWalkable, facing, visible: !isWalkable };
+    const { picture, isWalkable, facing, look, values } = this.play.worlds[run.worldId][id];
+    const fixed = { picture, walkable: isWalkable, facing, look, visible: !isWalkable };
     return { id, property, type, value: Object.hasOwn(fixed, property) ? /** @type {any} */ (fixed)[property] : values[property] };
   }
 
@@ -310,14 +313,15 @@ class Stage {
 
   /**
    * Which way a movement goes: settled once, when its block starts.
-   * @param {Way} way
+   * @param {import('./game.js').MoveBlock} block
    * @param {string} [ownId] who moves, else the player
    * @returns {{ direction: Direction|null, isClosed: boolean }} direction: null = stays as it is; isClosed: it only turns
    */
-  settleWay(way, ownId) {
+  settleWay(block, ownId) {
     const { mover, worldId, worlds } = this.play;
     const body = ownId === undefined ? mover : worlds[worldId][ownId];
-    const isFree = (/** @type {Direction} */ direction) => this.isFree(nextCell(body, direction), ownId);
+    const way = block.direction;
+    const isFree = (/** @type {Direction} */ direction) => this.isFree(firstGoal(body, direction, block), ownId);
     if (way === 'random') {
       const free = DIRECTIONS.filter(isFree);
       if (!free.length) return { direction: null, isClosed: true };
@@ -325,9 +329,10 @@ class Stage {
       this.play.seed = seed;
       return { direction: free[Math.floor(value * free.length)], isClosed: false };
     }
+    if (way === 'ahead') return { direction: body.facing ?? mover.facing, isClosed: false }; // objects have no direction of their own
     if (way !== 'toPlayer') return { direction: way, isClosed: false };
     const ways = waysTo(body, goalOf(mover));
-    const open = ways.find((direction) => isFree(direction) && this.leavesWayOut(nextCell(body, direction)));
+    const open = ways.find((direction) => isFree(direction) && this.leavesWayOut(firstGoal(body, direction, block)));
     return { direction: open ?? ways[0] ?? null, isClosed: open === undefined };
   }
 
@@ -352,6 +357,7 @@ class Stage {
   arrive(from) {
     const { mover, worldId, worlds } = this.play;
     if (mover.x === from.x && mover.y === from.y) return;
+    this.play.bumped = null;
     const standingAt = (/** @type {Point} */ cell) =>
       Object.entries(worlds[worldId])
         .filter(([, { x, y }]) => x === cell.x && y === cell.y)
@@ -409,10 +415,11 @@ class Stage {
     const { direction, way, cellsLeft, stepTime } = motion;
     const count = cellsLeft - Math.abs(after.x - before.x) - Math.abs(after.y - before.y);
     if (count <= 0) return;
-    if (!isHailed && (!isFixed(way) || this.lookAt(nextCell(after, direction), id) !== 'someone')) return;
+    const isSettled = isFixed(way) || way === 'ahead';
+    if (!isHailed && (!isSettled || this.lookAt(nextCell(after, direction), id) !== 'someone')) return;
     const at = runs.findIndex((run) => run.worldId === worldId && run.waitsFor === 'motion' && run.mover === id);
     const duration = Math.max(MIN_MOVE_TIME, Math.round(count * stepTime * 1000));
-    runs[at] = { ...runs[at], rest: [{ id: 'rest', kind: 'move', target: id, direction: way, count, duration }, ...runs[at].rest] };
+    runs[at] = { ...runs[at], rest: [{ id: 'rest', kind: 'move', target: id, direction: isSettled ? direction : way, count, duration, manner: 'walk' }, ...runs[at].rest] };
   }
 
   /** Waiting ends; a rule that rests does not wait either. */
@@ -468,6 +475,7 @@ class Stage {
     const { worldId, x, y, facing } = /** @type {Passage} */ (this.play.passage);
     this.play.worldId = worldId;
     this.play.hailed = null;
+    this.play.bumped = null;
     this.play.mover = { ...this.play.mover, x, y, facing };
   }
 
@@ -481,8 +489,46 @@ class Stage {
   /** @param {Direction|null} wanted */
   walk(wanted) {
     const { text, passage, hailed, mover } = this.play;
+    if (wanted !== this.play.bumped?.direction) this.play.bumped = null;
     if (!wanted || text !== null || passage !== null || hailed !== null || !isStanding(mover)) return;
-    this.play.mover = startStep(mover, wanted, (cell) => this.isFree(cell));
+    this.play.mover = startStep(mover, wanted, (cell) => this.isFree(cell), this.stepTime);
+    if (!this.play.mover.step) this.bump(wanted);
+  }
+
+  /** Of the player, in milliseconds. */
+  get stepTime() {
+    return playerIn(this.game)?.looks.find(({ id }) => id === this.play.look)?.stepTime ?? DEFAULT_STEP_TIME;
+  }
+
+  /** The way is closed. Rules of the objects there start and work at once, so that swimming from cell to cell never stops. @param {Direction} direction */
+  bump(direction) {
+    const { world } = this;
+    const { mover, worldId, worlds, runs, bumped } = this.play;
+    const cell = nextCell(mover, direction);
+    if (!contains(world, cell) || world.blocked[cell.y * world.width + cell.x]) return;
+    const known = bumped?.ids ?? [];
+    const before = runs.length;
+    const ids = this.idsAt(cell).filter((id) => {
+      const state = worlds[worldId][id];
+      if (isFigure(state) || state.isWalkable || state.motion || known.includes(id)) return false;
+      const count = runs.length;
+      this.fire({ worldId, placedId: id, follows: false }, isBump);
+      return runs.length > count;
+    });
+    if (runs.length === before) return;
+    this.play.bumped = { direction, ids: [...known, ...ids] };
+    this.work();
+  }
+
+  /** The player steps onto the object into which it has bumped. Nothing else may be in the way. @param {Run} run */
+  admit({ worldId, placedId, ruleId }) {
+    const { mover, worlds } = this.play;
+    if (worldId !== this.play.worldId || !isStanding(mover)) return;
+    const rule = this.rulesOf(worldId, placedId).find(({ id }) => id === ruleId);
+    const state = worlds[worldId][placedId];
+    const cell = nextCell(mover, mover.facing);
+    if (!rule || !isBump(rule.trigger) || state.motion || state.x !== cell.x || state.y !== cell.y) return;
+    this.play.mover = startStep(mover, mover.facing, () => this.lookAt(cell, undefined, placedId) === 'free', this.stepTime);
   }
 
   /** Against a wall or a character. After a while a follower that is in the way steps aside. @param {Direction|null} wanted */
@@ -533,6 +579,8 @@ const blocksOf = ({ rest }) => (rest.length ? [...allBlocks([{ ...createRule('')
 const isFixed = (way) => DIRECTIONS.includes(/** @type {Direction} */ (way));
 /** @param {import('./game.js').Trigger} trigger */
 const isTalk = ({ kind }) => kind === 'talk';
+/** @param {import('./game.js').Trigger} trigger */
+const isBump = ({ kind }) => kind === 'bump';
 
 /** @param {Run} run */
 const keyOf = ({ worldId, placedId, ruleId }) => `${worldId}/${placedId}/${ruleId}`;
@@ -579,7 +627,7 @@ const WORK = {
       if (block.target === 'player') {
         const { mover } = stage.play;
         if (!isStanding(mover)) return 'busy';
-        const { direction, isClosed } = stage.settleWay(block.direction);
+        const { direction, isClosed } = stage.settleWay(block);
         if (!direction) return 'done';
         stage.play.mover = startMotion({ ...mover, facing: direction }, { ...block, direction, way: block.direction }, (cell) => !isClosed && stage.isFree(cell));
         if (stage.play.mover.motion) Object.assign(run, { waitsFor: 'motion', mover: 'player' });
@@ -591,13 +639,20 @@ const WORK = {
       if (worldId !== stage.play.worldId) return 'left';
       const state = stage.play.worlds[worldId][id];
       if (state.motion) return 'busy';
-      const { direction, isClosed } = stage.settleWay(block.direction, id);
+      const { direction, isClosed } = stage.settleWay(block, id);
       if (!direction) return 'done';
       const turned = isFigure(state) && state.facing !== direction ? { ...state, facing: direction } : state;
       if (turned !== state) stage.putThing(worldId, id, turned);
-      if (isFigure(state) && isFixed(block.direction) && stage.lookAt(nextCell(state, direction), id) === 'someone') return 'busy';
+      const isWaiting = isFigure(state) && block.manner !== 'jump' && (isFixed(block.direction) || block.direction === 'ahead');
+      if (isWaiting && stage.lookAt(nextCell(state, direction), id) === 'someone') return 'busy';
       stage.putThing(worldId, id, startMotion(turned, { ...block, direction, way: block.direction }, (cell) => !isClosed && stage.isFree(cell, id)));
       if (stage.play.worlds[worldId][id].motion) Object.assign(run, { waitsFor: 'motion', mover: id });
+      return 'done';
+    },
+  },
+  admit: {
+    run(stage, block, run) {
+      stage.admit(run);
       return 'done';
     },
   },
@@ -641,6 +696,10 @@ function setPlayerProperty(stage, block, run) {
     if (DIRECTIONS.includes(block.value)) play.mover = { ...play.mover, facing: block.value };
     return 'done';
   }
+  if (property === 'look') {
+    play.look = block.value;
+    return 'done';
+  }
   const old = play.values[property]; // not what an item grants
   const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
   if (value !== old) play.values = { ...play.values, [property]: value };
@@ -660,6 +719,7 @@ function setProperty(stage, block, run, at) {
     if (!stage.isBeginning && worldId === stage.play.worldId) stage.turnToPlayer(worldId, id);
   } else if (type === 'picture') put({ picture: block.value });
   else if (property === 'facing') put({ facing: block.value });
+  else if (property === 'look') put({ look: block.value });
   else if (property === 'visible') put({ isWalkable: !block.value });
   else if (property === 'walkable') put({ isWalkable: block.value });
   else {
@@ -692,8 +752,8 @@ export function beginThings(game, world) {
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
   const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, items: game.items, worlds: [world] }, {
-    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), items: beginItems(game), text: null, passage: null,
-    hailed: null, pushed: 0, seed: 0, rest: 0,
+    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), look: beginLook(game), worlds: { [world.id]: states }, runs: [], values: beginValues(game), items: beginItems(game), text: null, passage: null,
+    hailed: null, pushed: 0, bumped: null, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
     stage.fire({ worldId: world.id, placedId: id, follows: false }, (trigger) => trigger.kind === 'change' && trigger.propertyId !== null && Object.hasOwn(values, trigger.propertyId));
@@ -716,6 +776,7 @@ export function beginWorlds(game) {
 export const beginPlay = (game, start, seed = 0) => ({
   worldId: start.world.id,
   mover: playerAt(game, start),
+  look: beginLook(game),
   worlds: beginWorlds(game),
   runs: [],
   values: beginValues(game),
@@ -724,6 +785,7 @@ export const beginPlay = (game, start, seed = 0) => ({
   passage: null,
   hailed: null,
   pushed: 0,
+  bumped: null,
   seed,
   rest: 0,
 });

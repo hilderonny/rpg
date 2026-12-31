@@ -251,6 +251,9 @@ p { margin: 0; }
 .mark.blocked { background: #eda497; }
 
 /* Character editor */
+.look-list { flex-wrap: wrap; gap: 14px; margin: 4px; }
+.pace .muted { margin-top: 12px; }
+.look-choice { display: flex; align-items: center; }
 .cross { flex: 1; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 0; margin: 4px; }
 .look {
   display: flex; align-items: center; justify-content: center; gap: 16px; min-width: 0; padding: 0 8px; border: 0; background: var(--panel);
@@ -380,7 +383,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 /* As brown as wood */
 .block.is-give { --color: #8a6a1f; }
 .block.is-if { --color: #7a55a8; }
-.block.is-move { --color: #b8503c; }
+.block.is-move, .block.is-admit { --color: #b8503c; }
 .block.is-wait { --color: #5d6480; }
 .block.is-goto { --color: #1c7f86; }
 .block:focus { outline: 0; }

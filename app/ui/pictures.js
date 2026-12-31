@@ -88,16 +88,22 @@ export const characterSign = toCanvas(
 );
 
 /** Cell of the stage where the character stands. */
-export const STAGE = Object.freeze({ x: 24 * 16, y: 12 * 16, cellWidth: 16, cellHeight: 16 });
+export const STAGE = Object.freeze({ x: 24 * 16, y: 18 * 16, cellWidth: 16, cellHeight: 16 });
 
-/** Meadow with a path, large enough for any window. */
-export const createStage = () =>
+/** Along its path the stage looks the same again after so many pixels. */
+export const STAGE_PERIOD = 11 * 16;
+
+/** Meadow with a path, large enough for any window. @param {boolean} [isUpright] the path leads from top to bottom */
+export const createStage = (isUpright = false) =>
   toCanvas(
-    paint(48 * 16, 24 * 16, (pen) => {
-      for (let y = 0; y < 24; y++) {
+    paint(48 * 16, 36 * 16, (pen) => {
+      const [first, second] = isUpright ? pathEdges.slice(2) : pathEdges;
+      const middle = isUpright ? 24 : 18;
+      for (let y = 0; y < 36; y++) {
         for (let x = 0; x < 48; x++) {
-          const meadow = (x * 7 + y * 5) % 11 === 3 ? flowers : grass[(x * 3 + y * 7) % 3];
-          pen.draw(y === 12 ? pathEdges[0] : y === 13 ? pathEdges[1] : meadow, x * 16, y * 16);
+          const [along, across] = isUpright ? [y, x] : [x, y];
+          const meadow = (along * 7 + across * 5) % 11 === 3 ? flowers : grass[(across * 7) % 3];
+          pen.draw(across === middle ? first : across === middle + 1 ? second : meadow, x * 16, y * 16);
         }
       }
     }),

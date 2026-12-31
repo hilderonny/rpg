@@ -18,7 +18,7 @@ test('the example game passes validation (sizes, slots, cells)', () => {
 test('the example game has both usages and a world to walk on', () => {
   assert.deepEqual(
     game.tilesets.map((set) => [set.name, set.usage, set.tileWidth, set.tileHeight]),
-    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32], ['Rahmen', 'world', 16, 16]],
+    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32], ['Rahmen', 'world', 16, 16], ['Schwimmer', 'character', 16, 32]],
   );
   const [world] = game.worlds;
   assert.deepEqual(world.layers.map((layer) => layer.name), ['Boden', 'Objekte', 'Wipfel', 'Wolken']);
@@ -30,7 +30,7 @@ test('the example game has both usages and a world to walk on', () => {
 
 test('the characters show existing tiles, the hero four per direction', () => {
   const { tiles } = game.tilesets[2];
-  const shown = (actor) => Object.values(actor.looks).map((look) => (look ? tilesInTurn(look, tiles).length : 0));
+  const shown = (actor) => Object.values(actor.looks[0].directions).map((look) => (look ? tilesInTurn(look, tiles).length : 0));
   assert.deepEqual(game.actors.map((actor) => [actor.name, shown(actor)]), [
     ['Held', [4, 4, 4, 4]], ['Dorfälteste', [4, 4, 1, 4]], ['Fischer', [4, 4, 4, 4]], ['Kind', [4, 4, 4, 4]],
   ]);
@@ -43,12 +43,12 @@ test('no tile of the example game is empty', () => {
   assert.deepEqual(empty, []);
 });
 
-test('every cell of the path can be reached from the start', () => {
+test('every cell of the path can be reached from the start, with boots and fins', () => {
   const [world] = game.worlds;
   const pictures = [path, ...pathEdges].map(({ pixels }) => pixels.join());
   const ids = new Set(game.tilesets[0].tiles.filter(({ pixels }) => pictures.includes(pixels.join())).map((tile) => tile.id));
   const reached = new Set([game.start.y * world.width + game.start.x]);
-  const things = new Set(game.things.flatMap(({ id }) => (id === 'klippe' ? [] : [id])));
+  const things = new Set(game.things.flatMap(({ id }) => (['klippe', 'graben', 'wasser'].includes(id) ? [] : [id])));
   const closed = new Set(world.placed.filter(({ thingId }) => things.has(thingId)).map(({ x, y }) => y * world.width + x));
   for (const at of reached) {
     const x = at % world.width;
@@ -196,7 +196,7 @@ test('the key from the chest opens the door and is used up', () => {
   const shut = perform(atDoor(begin), 'uA');
   assert.match(shut.text, /^Abgeschlossen/);
   const found = perform({ ...begin, values: { ...begin.values, hilft: true } }, 'dAA');
-  assert.deepEqual([found.items, found.text], [{ laterne: 0, schluessel: 1 }, null]);
+  assert.deepEqual([found.items.schluessel, found.text], [1, null]);
   const open = perform(atDoor(found), 'uA');
   assert.deepEqual([open.items.schluessel, open.text, open.worlds.quellental['tuer-1'].isWalkable], [0, null, true]);
   assert.equal(perform(open, 'u').worldId, 'haus');
@@ -220,6 +220,25 @@ test('the fisherman gives his lantern once, and only with it the dark corner sho
   const inCorner = (play) => perform({ ...play, worldId: 'haus', mover: { ...play.mover, x: 2, y: 6 } }, 'lA').text;
   assert.match(inCorner(begin), /zu dunkel/);
   assert.match(inCorner(given), /^Im Schein der Laterne/);
+});
+
+test('the boots lead over the crevice to the fins, these through the pond to the island', () => {
+  const begin = beginPlay(game, { world: game.worlds[0], x: 23, y: 2 });
+  assert.equal(perform(begin, 'r').text, 'Der Graben ist zu breit.');
+  const lit = { ...begin, items: { ...begin.items, laterne: 1 }, worldId: 'haus', mover: { ...begin.mover, x: 2, y: 6 } };
+  const found = interact(game, perform(lit, 'lA'));
+  assert.equal(found.items.sprungstiefel, 1);
+  const put = (play, x, y) => ({ ...play, worldId: 'quellental', mover: { ...play.mover, x, y } });
+  const over = perform(put(found, 23, 2), 'r');
+  assert.equal(over.mover.x, 25);
+  const [back, down] = [perform(over, 'l'), perform(over, 'dddd')];
+  assert.deepEqual([back.mover.x, down.mover.x, down.mover.y], [23, 25, 7], 'by a jump, or by the cliff even without boots');
+  const swimmer = interact(game, perform(over, 'rA'));
+  assert.equal(swimmer.items.flossen, 1);
+  assert.equal(perform(put(begin, 15, 5), 'r').text, 'Das Wasser ist zu tief.');
+  const swimming = perform(put(swimmer, 15, 5), 'rrr');
+  assert.deepEqual([swimming.mover.x, swimming.look], [17, 'schwimmen']);
+  assert.equal(interact(game, interact(game, swimming)).items.apfel, 1);
 });
 
 test('sign and chest show a text, the cliff leads only downwards', () => {

@@ -9,7 +9,8 @@ import { allBlocks, chooseProperty, chooseTarget, createBlock, itemProperty, typ
 import { addProperty, countPropertyUses, removeProperty } from '../../app/domain/template.js';
 import { removeTile, removeTileset } from '../../app/domain/tileset.js';
 
-const game = createExample();
+/** With lantern and key only. */
+const game = ['flossen', 'sprungstiefel', 'apfel'].reduce(removeItem, createExample());
 const names = ({ items }) => items.map(({ name }) => name).join(', ');
 const isReadable = (now) => assert.deepEqual(decodeGame(encodeGame({ game: now, saves: [] })).game, now);
 const itemOf = (now, id) => now.items.find((item) => item.id === id);
@@ -48,7 +49,7 @@ test('deleting an item leaves empty slots in the blocks that mean it', () => {
 
 test('an item grants only "yes or no" of the player character', () => {
   const now = addProperty(game, 'held', { id: 'gold', name: 'Gold', initial: 0 });
-  assert.deepEqual(grantable(now).map(({ id }) => id), ['hilft', 'truhe', 'licht']);
+  assert.deepEqual(grantable(now).map(({ id }) => id), ['hilft', 'truhe', 'licht', 'schwimmen', 'springen']);
   assert.deepEqual(grantable({ actors: [], playerId: null }), []);
   assert.equal(toggleGrant(now, 'laterne', 'gold'), now);
   const more = toggleGrant(now, 'laterne', 'hilft');

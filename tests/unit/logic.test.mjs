@@ -174,11 +174,19 @@ test('a question has one to four answers', () => {
 });
 
 test('the player cannot turn to itself and is always visible', () => {
-  const player = { looks: {}, properties: [{ id: 'p', name: 'hilft', initial: false }] };
+  const player = { looks: [{ id: 'l' }], properties: [{ id: 'p', name: 'hilft', initial: false }] };
   const turn = { ...createBlock('set', 'b'), property: 'facing', value: 'toPlayer' };
   assert.deepEqual(chooseTarget(turn, 'player', player), { target: 'player', value: 'down' });
   assert.deepEqual(chooseTarget({ ...turn, property: 'visible', value: true }, 'player', player), { target: 'player', property: null, value: null, mode: 'to' });
   assert.deepEqual(chooseTarget({ ...turn, property: 'p', value: true }, 'player', player), { target: 'player' });
+});
+
+test('another target keeps a look only if it has it too', () => {
+  const walker = { looks: [{ id: 'a' }, { id: 'b' }], properties: [] };
+  const block = { ...createBlock('set', 'b'), property: 'look', value: 'b' };
+  assert.deepEqual([chooseTarget(block, 'x', walker), chooseTarget({ ...block, value: 'c' }, 'x', walker)], [{ target: 'x', value: 'b' }, { target: 'x', value: 'a' }]);
+  assert.deepEqual(chooseTarget(block, 'x', { picture: null, properties: [] }), { target: 'x', property: null, value: null, mode: 'to' });
+  assert.deepEqual(chooseProperty(block, walker, 'look'), { property: 'look', value: 'a', mode: 'to' });
 });
 
 test('a text has two lines, the second only if it is not empty', () => {

@@ -26,11 +26,22 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Objekte-Editor mit der Logik einer Tür aus Blöcken](docs/images/objects.png)
 
 - **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
-- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Gib**, **Zeige**, **Frage**, **Bewege**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
+- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, angestoßen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Gib**, **Zeige**, **Frage**, **Bewege**, **Lass darauf**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
 - Unter **Welten**, **Objekte** kommen sie in die Welt, Figuren ebenso. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür. „Alle …“ ändert mit einem Block sämtliche Objekte einer Vorlage, etwa um Wasser fließen zu lassen.
 - **Öffne Welt** macht ein Objekt zum Portal: Im Dialog „Ziel wählen“ klickt man in einer Welt auf das Feld, auf dem die Spielfigur ankommt. Der Rückweg ist ein eigenes Portal, zum Beispiel eine Fußmatte.
 
 ![Dialog „Ziel wählen“ mit der Karte eines Hauses](docs/images/goal.png)
+
+**Hindernisse** wie Wasser, Gräben und Klippen sind Objekte, die nicht begehbar sind. Will die Spielfigur darauf, startet „Wenn angestoßen“:
+
+![Logik des Wassers: Wer schwimmen kann, darf darauf](docs/images/water.png)
+
+- **Schwimmen:** „Falls Spielfigur kann schwimmen ist ja“, darin „Lass die Spielfigur darauf“, unter „sonst“ ein Text.
+- **Springen:** „Bewege Spielfigur in Blickrichtung 2 Felder weit springend“. Der Sprung geht über alles hinweg, nur das Feld am Ende muss frei sein.
+- **Schieben:** „Bewege Dieses in Blickrichtung 1 Feld weit“ macht aus dem Objekt einen Felsbrocken.
+- Im Beispielspiel liegen Sprungstiefel in der Truhe im Haus und Flossen hinter dem Graben.
+
+![Der Held schwimmt durch den Teich](docs/images/swim.png)
 
 ## Figuren anlegen
 
@@ -38,6 +49,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 
 - **Neue Figur** anlegen, eine Blickrichtung anklicken und unten ein Tile wählen. Für den Anfang reicht „Nach unten“: Leere Richtungen sehen genauso aus.
 - **Animation** läuft beim Gehen, im Stehen ist das erste Tile zu sehen.
+- **+ Aussehen** legt weitere Aussehen an, zum Beispiel „Schwimmen“ oder „Rennen“, jedes mit eigenen Tiles und eigenem **Tempo**. Das erste gilt am Anfang, „Setze Spielfigur Aussehen auf …“ schaltet um. Leere Richtungen sehen aus wie im ersten.
 - Die Figur mit dem Stern spielt man selbst. Alle anderen bekommen unter **Logik** ihr Verhalten und kommen unter **Welten**, **Objekte**, **Figuren** in die Welt.
 
 ![Welt-Editor mit gesetzten Figuren und der Logik eines Fischers](docs/images/villagers.png)
@@ -95,7 +107,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen und ihr Aussehen gestalten, Gegenstände sammeln und benutzen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Hindernisse wie Wasser und Gräben sowie mehrere Aussehen je Figur. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen und ihr Aussehen gestalten, Gegenstände sammeln und benutzen, mit ihnen schwimmen und springen, durch Portale in andere Welten gehen und später weiterspielen. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

@@ -17,7 +17,7 @@ export const ThingStrip = {
       if (hint.value) return hint.value;
       if (editor.tab === 'blocks') return editor.placed ? 'In die Logik ziehen' : 'Wähle zuerst etwas in der Welt';
       if (!editor.placeable.length) return '';
-      if (!editor.isRemoving) return 'Anklicken und in die Welt setzen';
+      if (!editor.isRemoving) return 'Klicken oder ziehen setzt';
       return editor.tab === 'actors' ? 'Klicke in der Welt auf eine Figur' : 'Klicke in der Welt auf ein Objekt';
     });
     const entries = computed(() => editor.placeable.map((template) => ({ template, sign: signOfTemplate(template, editor.tilesets, 48) })));

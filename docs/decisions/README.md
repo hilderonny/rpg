@@ -107,3 +107,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0083](0083-four-milestones-dropped.md) | No times of day, no AI, no link page, no sync | accepted |
 | [0084](0084-link-page-after-m7.md) | The link from hilderonny.github.io comes right after M7 | accepted |
 | [0085](0085-m7a-assumptions.md) | Details of building the bag | assumption |
+| [0086](0086-m7b-assumptions.md) | Details of building bumping, jumping and looks | assumption |

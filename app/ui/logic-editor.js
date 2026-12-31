@@ -1,5 +1,6 @@
 // The logic of an object or a character and the supply of blocks. State: logic-state.js
 import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
+import { isActor } from '../domain/game.js';
 import { MAX_BLOCKS } from '../domain/logic.js';
 import { isSamePicture, showsSameTile } from '../domain/thing.js';
 import { RpgButton, RpgDialog } from './base.js';
@@ -65,7 +66,10 @@ export const LogicEditor = {
     </RpgDialog>`,
 };
 
-const SUPPLY = [['when', 'Wenn …'], ...Object.entries(KINDS).map(([kind, { label }]) => [kind, label])];
+/** @param {boolean} isCharacter whose logic it is */
+const supplyFor = (isCharacter) => [
+  ['when', 'Wenn …'], ...Object.entries(KINDS).flatMap(([kind, { label, isForThings }]) => (isForThings && isCharacter ? [] : [[kind, label]])),
+];
 
 /** The kinds of blocks, to drag from or to click. The panel around it carries data-supply: what is dropped there is removed. */
 export const BlockSupply = {
@@ -73,11 +77,12 @@ export const BlockSupply = {
     const logic = useLogic();
     const itemOf = (kind) => newItem(kind, logic);
     const onClick = (event, kind) => logic.wasDragged(event) || logic.append(itemOf(kind));
-    return { logic, onClick, itemOf, SUPPLY, MAX_BLOCKS };
+    const supply = computed(() => supplyFor(Boolean(logic.owner && isActor(logic.owner.template))));
+    return { logic, onClick, itemOf, supply, MAX_BLOCKS };
   },
   template: `
     <div class="supply">
-      <button v-for="[kind, label] in SUPPLY" :key="kind" type="button" class="block" :class="'is-' + kind"
+      <button v-for="[kind, label] in supply" :key="kind" type="button" class="block" :class="'is-' + kind"
         :disabled="!logic.owner || logic.isFull" @pointerdown="logic.onPress($event, () => itemOf(kind))" @click="onClick($event, kind)">{{ label }}</button>
       <p v-if="logic.isFull" class="muted">Mehr als {{ MAX_BLOCKS }} Blöcke passen nicht hinein.</p>
     </div>`,

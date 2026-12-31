@@ -7,7 +7,7 @@ import { mapSame } from './list.js';
 /** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').NewId} NewId */
 /** @typedef {{ ruleId: string, parentId: string|null, branch: string|null, index: number }} Place  branch: see branchesOf; index: gap in the list as it is now, 0 = before the first block */
-/** @typedef {'picture'|'direction'|'boolean'|'number'} ValueType */
+/** @typedef {'picture'|'direction'|'look'|'boolean'|'number'} ValueType */
 
 export const MAX_MOVE = 200;
 export const MIN_MOVE_TIME = 50;
@@ -33,7 +33,8 @@ const FRESH = {
   give: () => ({ mode: 'give', itemId: null, count: 1 }),
   say: () => ({ text: '' }),
   ask: () => ({ text: '', answers: [{ id: 'ja', text: 'Ja', blocks: [] }, { id: 'nein', text: 'Nein', blocks: [] }] }),
-  move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250 }),
+  move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250, manner: 'walk' }),
+  admit: () => ({}),
   wait: () => ({ duration: 1000 }),
   goto: () => ({ worldId: null, x: 0, y: 0, direction: 'down' }),
 };
@@ -254,7 +255,7 @@ export const copyRules = (rules, newId) =>
 // Properties
 
 /** Properties that every object or every character has. @type {{ thing: Record<string, ValueType>, actor: Record<string, ValueType> }} */
-const FIXED = { thing: { picture: 'picture', walkable: 'boolean' }, actor: { facing: 'direction', visible: 'boolean' } };
+const FIXED = { thing: { picture: 'picture', walkable: 'boolean' }, actor: { facing: 'direction', look: 'look', visible: 'boolean' } };
 export const FIXED_IDS = Object.freeze(Object.values(FIXED).flatMap((types) => Object.keys(types)));
 
 /** @param {Template} template */
@@ -299,12 +300,13 @@ export function chooseProperty(block, template, property) {
   if (!template) return {};
   const type = typeOfProperty(template, property);
   const picture = isActor(template) ? null : template.picture;
-  const value = { picture, direction: 'down', boolean: true, number: 0 }[/** @type {ValueType} */ (type)];
+  const look = isActor(template) ? template.looks[0].id : null;
+  const value = { picture, direction: 'down', look, boolean: true, number: 0 }[/** @type {ValueType} */ (type)];
   return { property, value, ...PLAIN[/** @type {'if'|'set'} */ (block.kind)] };
 }
 
 /**
- * Fields of a block after choosing a target: the property stays if the new target has it too. The player cannot walk or turn to itself.
+ * Fields of a block after choosing a target: the property stays if the new target has it too, a look only if it is one of its own. The player cannot walk or turn to itself.
  * @param {Block} block
  * @param {string} target
  * @param {Template|null} template of the target, null for the player in a game without characters
@@ -312,6 +314,7 @@ export function chooseProperty(block, template, property) {
 export function chooseTarget(block, target, template) {
   if (block.kind === 'move' && target === 'player' && block.direction === 'toPlayer') return { target, direction: 'down' };
   if (!('property' in block)) return { target };
+  if (block.property === 'look' && template && isActor(template)) return { target, value: (template.looks.find(({ id }) => id === block.value) ?? template.looks[0]).id };
   if (typeFor(target, template, block.property) !== null) return target === 'player' && block.value === 'toPlayer' ? { target, value: 'down' } : { target };
   const { property, value, ...rest } = /** @type {any} */ (withoutProperty(block));
   return { target, property, value, ...('compare' in rest ? { compare: rest.compare } : { mode: rest.mode }) };

@@ -49,6 +49,17 @@ export const sign = draw((pen) => {
   pen.fill(WOOD_DARK, 4, 4, 8, 1);
   pen.fill(WOOD_DARK, 4, 6, 6, 1);
 });
+/** A crevice, open to the cells above and below. */
+export const crevice = draw((pen) => {
+  pen.fill(DARK, 0, 0, 16, 16);
+  for (let y = 0; y < 16; y++) {
+    const [left, right] = [[2, 3], [3, 2], [3, 2], [2, 3]][(y >> 1) % 4];
+    pen.fill(WOOD, 0, y, left);
+    pen.fill(WOOD_DARK, left, y);
+    pen.fill('#744526', 16 - right, y, right);
+    pen.fill(WOOD_LINE, 15 - right, y);
+  }
+});
 export const chestShut = draw((pen) => {
   pen.fill(WOOD_LINE, 1, 4, 14, 11);
   pen.fill('#a4652f', 2, 5, 12, 4);

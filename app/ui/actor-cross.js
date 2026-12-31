@@ -5,7 +5,7 @@ import { EMPTY_SLOT } from '../domain/palette.js';
 import { DIRECTION_NAMES, useActorEditor } from './actor-state.js';
 import { TilePicture, scaleToFit } from './base.js';
 import { drawActor } from './game-scene.js';
-import { STAGE, createStage } from './pictures.js';
+import { STAGE, STAGE_PERIOD, createStage } from './pictures.js';
 import { countText } from './texts.js';
 
 /** Between the cards, as in styles.css. */
@@ -43,9 +43,10 @@ export const ActorCross = {
       const { shown } = editor;
       return shown ? lookIndexAt(shown.look, shown.index, shown.tileset.tiles.length, editor.time) : -1;
     });
-    const cards = computed(() =>
-      Object.entries(DIRECTION_NAMES).map(([direction, name]) => {
-        const shown = editor.show(editor.actor.looks[direction]);
+    const cards = computed(() => {
+      const [first] = editor.actor.looks;
+      return Object.entries(DIRECTION_NAMES).map(([direction, name]) => {
+        const shown = editor.show(editor.look.directions[direction]);
         const isOn = direction === editor.direction;
         const { tileWidth, tileHeight } = shown?.tileset ?? editor.tileset ?? { tileWidth: 16, tileHeight: 32 };
         const scale = scaleToFit(tileWidth, tileHeight, box.value.width, box.value.height);
@@ -53,19 +54,16 @@ export const ActorCross = {
           direction, name, isOn, shown, scale,
           size: { width: `${tileWidth * scale}px`, height: `${tileHeight * scale}px` },
           tile: shown?.tileset.tiles[isOn ? now.value : shown.index],
-          note: shown ? countText(shown.count, 'Tile', 'Tiles') : editor.actor.looks.down ? 'wie unten' : 'noch leer',
+          note: shown ? countText(shown.count, 'Tile', 'Tiles') : editor.look.directions.down ? 'wie unten' : editor.look.id === first.id ? 'noch leer' : `wie „${first.name}“`,
         };
-      }),
-    );
+      });
+    });
 
     // Stage
 
-    const stage = createStage();
+    const stages = { across: createStage(), upright: createStage(true) };
     /** What the character shows in the chosen direction, also if that is empty. */
-    const walking = computed(() => editor.show(lookOf(editor.actor, editor.direction)));
-    const step = computed(() =>
-      walking.value ? lookIndexAt(walking.value.look, walking.value.index, walking.value.tileset.tiles.length, editor.time) : -1,
-    );
+    const walking = computed(() => editor.show(lookOf(editor.actor, editor.look.id, editor.direction)));
     function draw() {
       if (!canvas.value || !room.value.width) return;
       const ratio = devicePixelRatio;
@@ -83,16 +81,23 @@ export const ActorCross = {
       const { cellWidth, cellHeight } = STAGE;
       const middle = tileset ? placeOnCell(tileset, STAGE).x + tileset.tileWidth / 2 : cellWidth / 2;
       const whole = (value) => Math.round(value * zoom) / zoom;
+      const { direction, look, time } = editor;
+      const isUpright = direction === 'up' || direction === 'down';
       const view = {
         x: whole(STAGE.x + middle - width / zoom / 2), y: whole(STAGE.y + cellHeight - feet - height / zoom / 2), zoom,
       };
+      // The ground passes below, one cell per step; so the pace can be seen
+      const way = whole((time / look.stepTime * (isUpright ? cellHeight : cellWidth)) % STAGE_PERIOD) - STAGE_PERIOD / 2;
+      const passed = direction === 'up' || direction === 'left' ? -way : way;
+      const stage = isUpright ? stages.upright : stages.across;
+      const [left, top] = isUpright ? [view.x, view.y + passed] : [view.x + passed, view.y];
       context.imageSmoothingEnabled = false;
-      context.drawImage(stage, -view.x * zoom, -view.y * zoom, stage.width * zoom, stage.height * zoom);
+      context.drawImage(stage, Math.round(-left * zoom), Math.round(-top * zoom), stage.width * zoom, stage.height * zoom);
       if (!tileset) return;
-      const figure = { x: STAGE.x, y: STAGE.y, facing: editor.direction, walked: editor.time };
+      const figure = { x: STAGE.x, y: STAGE.y, facing: direction, look: look.id, walked: time };
       drawActor(context, editor.game, editor.actor, STAGE, view, figure);
     }
-    watch([step, room, walking, () => editor.palette], draw, { flush: 'post' });
+    watch([() => editor.time, room, walking, () => editor.palette], draw, { flush: 'post' });
     onMounted(() => {
       observer.observe(cross.value);
       draw();

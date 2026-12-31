@@ -18,8 +18,10 @@ export const PlacedSettings = {
     const isFigure = computed(() => Boolean(editor.placedTemplate && isActor(editor.placedTemplate)));
     const properties = computed(() => {
       const fixed = fixedProperties(editor.placedTemplate).map((property) => ({ ...property, name: FIXED_NAMES[property.id] }));
-      return [...fixed, ...editor.placedTemplate.properties];
+      return [...fixed, ...editor.placedTemplate.properties].filter(({ id }) => id !== 'look' || editor.placedTemplate.looks.length > 1);
     });
+    /** For a menu; only looks have names that the user gives. */
+    const optionsFor = (id) => (id === 'look' ? editor.placedTemplate.looks.map((look) => [look.id, look.name]) : undefined);
     const isRemovingFigure = computed(() => isActor(editor.templateOf(editor.removal.placed)));
     /** Asks before the own logic is dropped. */
     const isAsking = shallowRef(false);
@@ -27,7 +29,7 @@ export const PlacedSettings = {
       editor.renamePlaced(event.target.value);
       event.target.value = editor.placed.name;
     }
-    return { editor, sign, isFigure, properties, isRemovingFigure, isAsking, rename, valueOf, blocksLossText };
+    return { editor, sign, isFigure, properties, optionsFor, isRemovingFigure, isAsking, rename, valueOf, blocksLossText };
   },
   template: `
     <aside class="panel side scrolls">
@@ -41,7 +43,7 @@ export const PlacedSettings = {
           <h3>Eigenschaften</h3>
           <p v-if="!properties.length" class="muted start-note">Keine eigenen</p>
           <div v-for="property in properties" :key="property.id" class="property"><span>{{ property.name }}</span>
-            <PropertyValue :value="valueOf(editor.placed, property)" :label="property.name" @choose="(value) => editor.setValue(property.id, value)"/></div>
+            <PropertyValue :value="valueOf(editor.placed, property)" :label="property.name" :options="optionsFor(property.id)" @choose="(value) => editor.setValue(property.id, value)"/></div>
         </section>
         <section>
           <h3 class="logic-title">Logik</h3>

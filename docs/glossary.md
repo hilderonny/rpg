@@ -11,13 +11,15 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Feld | `Cell` | Feld | One grid position in a world; in a layer: its tile and animation |
 | Figur | `Actor` | Figur | Player character or NPC |
 | Spielfigur | `playerId` | Spielfigur, Stern | The character that the user plays |
-| Blickrichtung | `looks`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
+| Aussehen | `Look`, `Play.look` | Aussehen, zum Beispiel „Gehen“, „Schwimmen“ | Named set of directions of a character with its own pace |
+| Tempo | `Look.stepTime` | Tempo, „Ein Schritt dauert“ | Time per cell while the player steers |
+| Blickrichtung | `Look.directions`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
 | Vorlage | `Template` | Vorlage | An object or a character as built in its editor |
 | Objekt | `Thing` | Objekt | Door, button, chest: picture, properties and logic as a template |
 | Gesetztes Objekt, gesetzte Figur | `Placed` | Name, zum Beispiel „Tür 1“, „Fischer“ | An object or a character on a cell of a world |
 | Eigenschaft | `Property`, `isWalkable`, `facing`, `isVisible` | Eigenschaft, begehbar, Blickrichtung, sichtbar | Value of an object that logic reads and sets |
 | Logik | `Rule` | Logik, „Wenn …“ | A trigger with its blocks |
-| Block | `Block` | Falls, Setze, Zeige, Frage, Gib, Nimm, Bewege, Warte, Öffne Welt | One instruction |
+| Block | `Block` | Falls, Setze, Zeige, Frage, Gib, Nimm, Bewege, Lass darauf, Warte, Öffne Welt | One instruction |
 | Frage, Antwort | `AskBlock`, `Answer` | Frage, Antwort | Text with one to four answers, each with its own blocks |
 | Eigenschaft der Spielfigur | `Play.values`, target `player` | Spielfigur | Memory of the story, known in every world |
 | Gegenstand | `Item` | Gegenstand | Something the player character can have; sets properties to "ja" |
@@ -27,7 +29,9 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Rahmen | `Design.frame` | Rahmen, Standardrahmen | Nine tiles around dialogues and answers |
 | Hervorhebung | `markSlot` | Hervorhebung | Colour of the chosen answer |
 | Teil | `Page` | – | What a dialogue shows at once of a text that does not fit |
-| Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |
+| Auslöser | `Trigger` | angesprochen, angestoßen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |
+| Anstoßen | `bump`, `AdmitBlock` | angestoßen, „Lass die Spielfigur darauf“ | Player wants onto an object that is not walkable; its rule may let it in |
+| Springen | `MoveBlock.manner` | gehend, springend | Movement in an arc over everything; only the goal must be free |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |

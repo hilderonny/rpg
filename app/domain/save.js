@@ -1,10 +1,11 @@
 // From the running game to a save and back (decisions 0014, 0059). A save holds only what differs from the beginning of the game, so
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
+import { DIRECTIONS, isActor } from './game.js';
 import { beginItems } from './item.js';
 import { cellOfGoal, isSpeech, itemOf, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
-import { cellsOf, nextCell } from './movement.js';
+import { cellsOf, headingOf } from './movement.js';
 import { contains } from './paint.js';
-import { beginPlay, beginValues, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
+import { beginLook, beginPlay, beginValues, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
 import { startOf } from './start.js';
 import { countGoals, templateById, templateOfTarget } from './template.js';
 import { isSamePicture } from './thing.js';
@@ -64,9 +65,9 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
  * @returns {Save}
  */
 export function toSave(game, play, { id, savedAt }) {
-  const { worldId, mover, worlds, runs, values, items } = finishStep(game, finishPassage(game, play));
+  const { worldId, mover, look, worlds, runs, values, items } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
-  const member = { actorId: game.playerId, values: changedOf(values, beginValues(game)), items: changedOf(items, beginItems(game)) };
+  const member = { actorId: game.playerId, values: changedOf(values, beginValues(game)), items: changedOf(items, beginItems(game)), ...(look !== null && look !== beginLook(game) && { look }) };
   const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) =>
     key === worldId && cellsOf(state).some((cell) => isSamePlace(cell, mover));
   const { x, y, motion } = shifted(mover, originOf(game, worldId), -1);
@@ -92,7 +93,7 @@ export function toSave(game, play, { id, savedAt }) {
 function differenceOf(state, before, origin, isAtPlayer) {
   const isAround = isAtPlayer && !state.isWalkable;
   if (state === before && !isAround) return null;
-  const { picture, isWalkable, facing, values } = state;
+  const { picture, isWalkable, facing, look, values } = state;
   const { x, y, motion } = shifted(state, origin, -1);
   /** @type {SavedThing} */
   const saved = {};
@@ -101,6 +102,7 @@ function differenceOf(state, before, origin, isAtPlayer) {
   if (motion) saved.motion = motion;
   if (!isSamePicture(picture, before.picture)) saved.picture = picture;
   if (facing !== before.facing) saved.facing = facing;
+  if (look !== before.look) saved.look = look;
   if (isAround || isWalkable !== before.isWalkable) saved.isWalkable = isWalkable;
   const changed = changedOf(values, before.values);
   if (Object.keys(changed).length) saved.values = changed;
@@ -131,6 +133,8 @@ export function resumePlay(game, save, seed = 0) {
   );
   play.values = withKnown(play.values, save.party[0]?.values ?? {});
   play.items = withKnown(play.items, save.party[0]?.items ?? {});
+  const { look } = save.party[0] ?? {};
+  if (look !== undefined && hasLook(templateById(game, game.playerId ?? undefined), look)) play.look = look;
   const world = game.worlds.find(({ id }) => id === save.worldId);
   if (world) {
     const { x, y, facing, motion } = shifted(save, world.origin, 1);
@@ -168,7 +172,7 @@ const withChanges = (game, world, states, saved) =>
   );
 
 /** @param {Game} game @param {World} world @param {Template} template @param {ThingState} state @param {SavedThing} saved @returns {ThingState} */
-function withChange(game, world, template, state, { x, y, motion, picture, isWalkable, facing, values = {} }) {
+function withChange(game, world, template, state, { x, y, motion, picture, isWalkable, facing, look, values = {} }) {
   const next = { ...state, values: { ...state.values } };
   if (x !== undefined && y !== undefined) {
     const body = shifted({ x, y, motion: motion ?? null }, world.origin, 1);
@@ -177,12 +181,16 @@ function withChange(game, world, template, state, { x, y, motion, picture, isWal
   if (picture !== undefined && !isFigure(next) && hasTile(game, picture)) next.picture = picture;
   if (isWalkable !== undefined) next.isWalkable = isWalkable;
   if (facing !== undefined && isFigure(next)) next.facing = facing;
+  if (look !== undefined && hasLook(template, look)) next.look = look;
   for (const { id, initial } of template.properties) {
     const value = own(values, id);
     if (value !== undefined && typeof value === typeof initial) next.values[id] = value;
   }
   return next;
 }
+
+/** @param {Template|null|undefined} template @param {any} look */
+const hasLook = (template, look) => Boolean(template && isActor(template) && template.looks.some(({ id }) => id === look));
 
 /** An empty picture counts too. @param {Game} game @param {Cell|null} picture */
 const hasTile = ({ tilesets }, picture) =>
@@ -200,12 +208,17 @@ function usable(game, owner, block) {
   if (!('property' in block)) return block;
   const itemId = itemOf(block.property);
   if (itemId !== null && (block.kind !== 'if' || !hasItem(itemId))) return withoutProperty(block);
-  const type = typeFor(block.target, templateOfTarget(game, owner, block.target), block.property);
+  const template = templateOfTarget(game, owner, block.target);
+  const type = typeFor(block.target, template, block.property);
   if (type === 'picture' && (block.value === null || typeof block.value === 'object')) {
     return hasTile(game, block.value) ? block : { ...block, value: null };
   }
+  if (type === 'look') return hasLook(template, block.value) ? block : { ...block, value: null };
   if (type === 'direction') {
-    const isFitting = typeof block.value === 'string' && (block.kind === 'set' ? block.mode === 'to' && (block.target !== 'player' || block.value !== 'toPlayer') : block.compare === 'is' && block.value !== 'toPlayer');
+    const isDirection = DIRECTIONS.some((direction) => direction === block.value);
+    const isFitting = block.kind === 'set'
+      ? block.mode === 'to' && (isDirection || (block.target !== 'player' && block.value === 'toPlayer'))
+      : block.compare === 'is' && isDirection;
     return isFitting ? block : withoutProperty(block);
   }
   const isWord = type === 'number' || (block.kind === 'if' ? block.compare === 'is' : block.mode === 'to');
@@ -225,7 +238,7 @@ function withPairedMotions(game, play) {
     // Objects and the player do not count: they may have come there after the movement began
     const isGoing =
       body?.motion && !going[inWorld].has(mover) &&
-      isFreeCell(game, { ...play, worldId: inWorld, worlds: { [inWorld]: {} } }, nextCell(body, body.motion.direction));
+      isFreeCell(game, { ...play, worldId: inWorld, worlds: { [inWorld]: {} } }, headingOf(/** @type {any} */ (body)));
     if (isGoing) going[inWorld].add(mover);
     return isGoing ? run : { ...run, waitsFor: null, mover: null, ticks: 0 };
   });

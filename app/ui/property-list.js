@@ -18,15 +18,15 @@ export const propertyActions = (workspace) => ({
   usesOf: (id, propertyId) => countPropertyUses(/** @type {any} */ (workspace.game), id, propertyId),
 });
 
-/** Value of a property: yes or no, a number or a direction. Emits: choose(value) */
+/** Value of a property: yes or no, a number, a direction or one of the options. Emits: choose(value) */
 export const PropertyValue = {
   components: { SlotMenu, SlotNumber },
-  props: { value: { type: [Boolean, Number, String], required: true }, label: { type: String, required: true } },
+  props: { value: { type: [Boolean, Number, String], required: true }, label: { type: String, required: true }, options: { type: Array, default: undefined } },
   emits: ['choose'],
   setup: () => ({ YES_NO: [[true, 'ja'], [false, 'nein']], DIRECTIONS, MAX_NUMBER }),
   template: `
     <SlotNumber v-if="typeof value === 'number'" :value="value" :min="-MAX_NUMBER" :max="MAX_NUMBER" :label="label" @choose="(next) => $emit('choose', next)"/>
-    <SlotMenu v-else :value="value" :options="typeof value === 'string' ? DIRECTIONS : YES_NO" :label="label" @choose="(next) => $emit('choose', next)"/>`,
+    <SlotMenu v-else :value="value" :options="options ?? (typeof value === 'string' ? DIRECTIONS : YES_NO)" :label="label" @choose="(next) => $emit('choose', next)"/>`,
 };
 
 /** Emits: close, done({ name, initial }) */

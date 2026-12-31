@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesign } from '../../app/domain/design.js';
+import { removeLook } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { removeItem } from '../../app/domain/item.js';
-import { allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
+import { allBlocks, allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
 
 /** Of a player who is being moved, while a chest moves too. @returns {import('../../app/domain/game.js').Save} */
 const save = (game) => {
-  const motion = { direction: /** @type {const} */ ('right'), way: /** @type {const} */ ('toPlayer'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
+  const motion = { direction: /** @type {const} */ ('right'), way: /** @type {const} */ ('toPlayer'), manner: /** @type {const} */ ('walk'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
   const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn', follows: false, repeats: false, ticks: 0 };
   return {
     id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held', values: { hilft: true }, items: { laterne: 1 } }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
@@ -25,15 +26,35 @@ const content = () => {
   const game = createExample();
   return { game, saves: [save(game)] };
 };
+/** Before version 13 a character had one look and nobody could jump. */
+const before13 = () => {
+  const game = removeLook(createExample(), 'held', 'schwimmen');
+  for (const { rules } of [...game.things, ...game.actors, ...game.worlds.flatMap(({ placed }) => placed)]) {
+    for (const { block } of allBlocks(rules ?? [])) if (block.kind === 'move') block.manner = 'walk';
+  }
+  return { game, saves: [save(game)] };
+};
+/** Takes away what is new in version 13. */
+function asBefore13(file) {
+  for (const actor of file.game.actors) actor.looks = actor.looks[0].directions;
+  const strip = (/** @type {any} */ value) => {
+    if (value === null || typeof value !== 'object') return;
+    delete value.manner;
+    Object.values(value).forEach(strip);
+  };
+  strip(file);
+  return file;
+}
 /** Before version 12 there were no items. */
 const before12 = () => {
-  const game = { ...['laterne', 'schluessel'].reduce(removeItem, createExample()), items: [] };
+  const { game: later } = before13();
+  const game = { ...later.items.map(({ id }) => id).reduce(removeItem, later), items: [] };
   return { game, saves: [withoutItems(save(game))] };
 };
 const withoutItems = (known) => ({ ...known, party: known.party.map((member) => ({ ...member, items: {} })) });
 /** The file as an older app wrote it. */
 function fileBefore12() {
-  const file = JSON.parse(encodeGame(before12()));
+  const file = asBefore13(JSON.parse(encodeGame(before12())));
   delete file.game.items;
   file.saves.forEach(({ party }) => party.forEach((member) => delete member.items));
   return file;
@@ -83,6 +104,32 @@ test('a file of version 11 opens without items, its save has an empty bag', () =
   assert.deepEqual(decodeGame(JSON.stringify({ ...fileBefore12(), version: 11 })), before12());
 });
 
+test('a file of version 12 opens, its characters walk as before', () => {
+  const { game, saves } = before13();
+  assert.deepEqual(game.actors[0].looks.map(({ id, stepTime }) => [id, stepTime]), [['gehen', 250]]);
+  const file = asBefore13(JSON.parse(encodeGame({ game, saves })));
+  assert.equal(JSON.stringify(file).includes('manner'), false);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 12 })), { game, saves });
+});
+
+test('looks, bumping and jumping survive', () => {
+  const { game, saves: [known] } = content();
+  const [hero, elder] = game.actors;
+  hero.looks[1].stepTime = 2000;
+  elder.looks.push({ ...elder.looks[0], id: 'zwei', name: 'Zwei', stepTime: 50 });
+  const placed = /** @type {any} */ (game.worlds[0].placed.find(({ id }) => id === 'dorfaelteste-1'));
+  placed.values = { look: 'zwei' };
+  game.worlds[0].placed[1].rules = [{ id: 'r', trigger: { kind: 'bump' }, blocks: [
+    { ...createBlock('if', 'a'), target: 'dorfaelteste-1', property: 'look', value: 'zwei' }, { ...createBlock('set', 'b'), target: 'player', property: 'look', value: null },
+    { ...createBlock('move', 'c'), direction: 'ahead', manner: 'jump' }, createBlock('admit', 'd'),
+  ] }];
+  known.party[0].look = 'schwimmen';
+  known.motion = { ...known.motion, way: 'ahead', manner: 'jump' };
+  known.worlds.quellental['dorfaelteste-1'] = { look: 'zwei' };
+  known.runs[1].rest = [{ ...createBlock('set', 'a'), target: 'player', property: 'look', value: 'schwimmen' }, createBlock('admit', 'b'), { ...createBlock('move', 'c'), manner: 'jump' }];
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [known] })), { game, saves: [known] });
+});
+
 test('a frame with gaps, standard colours and the other font survive', () => {
   const { game } = content();
   game.design = { ...game.design, frame: game.design.frame.with(4, null), textSlot: null, markSlot: 63, font: 'pixel' };
@@ -101,6 +148,7 @@ const withoutThings = ({ things, ...game }) => ({ ...game, worlds: game.worlds.m
 /** Before version 8 characters could not be placed and had no logic. */
 const withPlainActors = (game) => ({
   ...game,
+  things: game.things?.map((thing) => (['wasser', 'graben'].includes(thing.id) ? { ...thing, rules: [] } : thing)), // they mean the player too
   actors: game.actors.map(({ facing, isVisible, properties, rules, ...actor }) => actor),
   worlds: game.worlds.map((world) => ({
     ...world,
@@ -275,7 +323,25 @@ const helpOf = (file) => questionOf(file).answers[0].blocks[0];
 const keyOf = (file) => file.game.worlds[0].placed[0].rules[2].blocks[0].then[0];
 const takeOf = (file) => keyOf(file).then[0];
 
+const waterOf = (file) => file.game.things.find(({ id }) => id === 'wasser');
+
 const breakages = {
+  'character without a look': (file) => (file.game.actors[0].looks = []),
+  'two looks with one id': (file) => (file.game.actors[0].looks[1].id = 'gehen'),
+  'look without a name': (file) => (file.game.actors[0].looks[1].name = ' '),
+  'step too short': (file) => (file.game.actors[0].looks[1].stepTime = 49),
+  'step too long': (file) => (file.game.actors[0].looks[1].stepTime = 2001),
+  'unknown look set': (file) => (waterOf(file).rules[1].blocks[0].value = 'gone'),
+  'look changed by a number': (file) => (waterOf(file).rules[1].blocks[0].mode = 'by'),
+  'look of an object': (file) => (waterOf(file).rules[1].blocks[0].target = 'self'),
+  'placed character with an unknown look': (file) => (placedChild(file).values = { look: 'gone' }),
+  'placed character without a look': (file) => (placedChild(file).values = { look: null }),
+  'character that is bumped into': (file) => (childOf(file).rules[1].trigger.kind = 'bump'),
+  'movement without a manner': (file) => delete childOf(file).rules[0].blocks[0].then[0].manner,
+  'unknown manner': (file) => (childOf(file).rules[0].blocks[0].then[0].manner = 'fly'),
+  'arrival ahead': (file) => (goalOf(file).direction = 'ahead'),
+  'unknown manner in a save': (file) => (file.saves[0].motion.manner = 'fly'),
+  'look in a save is no id': (file) => (file.saves[0].party[0].look = 'a b'),
   'items missing': (file) => delete file.game.items,
   'duplicate item': (file) => file.game.items.push(file.game.items[0]),
   'item without a name': (file) => (file.game.items[0].name = ' '),
@@ -415,11 +481,11 @@ const breakages = {
   'unknown player': (file) => (file.game.playerId = 'other'),
   'player missing': (file) => (file.game.playerId = null),
   'player without characters': (file) => (file.game.actors = []),
-  'direction missing': (file) => delete file.game.actors[0].looks.up,
+  'direction missing': (file) => delete file.game.actors[0].looks[0].directions.up,
   'look with a tile of a world tileset': (file) =>
-    Object.assign(file.game.actors[0].looks.up, { tilesetId: 'dorf-und-wald', tileId: 'dorf-1' }),
-  'look with unknown tile': (file) => (file.game.actors[0].looks.down.tileId = 'other'),
-  'look too fast': (file) => (file.game.actors[0].looks.down.duration = 49),
+    Object.assign(file.game.actors[0].looks[0].directions.up, { tilesetId: 'dorf-und-wald', tileId: 'dorf-1' }),
+  'look with unknown tile': (file) => (file.game.actors[0].looks[0].directions.down.tileId = 'other'),
+  'look too fast': (file) => (file.game.actors[0].looks[0].directions.down.duration = 49),
   'objects missing': (file) => delete file.game.things,
   'duplicate object': (file) => file.game.things.push(file.game.things[0]),
   'object without a name': (file) => (file.game.things[0].name = ''),

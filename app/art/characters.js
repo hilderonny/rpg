@@ -1,5 +1,5 @@
 // Characters of the example game (own work, 0BSD).
-import { fromRows } from './picture.js';
+import { cut, fromRows, paint } from './picture.js';
 
 const COLORS = {
   o: '#2b2233', s: '#f0c090', h: '#6b3f22', r: '#c8412f', b: '#3465a4', e: '#c9ccd1', l: '#ffffff', p: '#7a4fa0',
@@ -40,6 +40,17 @@ function dressed(colors) {
   return { down: pictures(upright(FRONT)), up: pictures(upright(BACK)), right: pictures(right), left: pictures(right.map(flip)) };
 }
 export const heroLooks = dressed();
+/** Head and shoulders above the water with foam around them, 16 x 32 pixels. @param {import('./picture.js').Picture} figure @param {number} step 0 or 1 */
+const swimming = (figure, step) =>
+  paint(16, 32, (pen) => {
+    pen.draw(cut(figure, 0, 0, WIDTH, 8), 2, 22);
+    pen.fill('#d8f0ff', 2 - step, 30, 4);
+    pen.fill('#d8f0ff', 11 + step, 30, 4);
+    pen.fill('#d8f0ff', 4, 31 - step, 9);
+  });
+const swimmingIn = (/** @type {import('../domain/game.js').Direction} */ direction) => [0, 1].map((step) => swimming(heroLooks[direction][0], step));
+/** Two pictures per direction. */
+export const swimmerLooks = { down: swimmingIn('down'), up: swimmingIn('up'), right: swimmingIn('right'), left: swimmingIn('left') };
 export const fisherLooks = dressed({ h: '#d9a441', r: '#2f8f8a', b: '#5a4a3a' });
 export const childLooks = dressed({ h: '#2b2233', r: '#e0a92e', b: '#7a4fa0' });
 /** From the front she has a picture of her own. */

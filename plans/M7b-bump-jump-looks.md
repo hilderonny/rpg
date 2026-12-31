@@ -74,9 +74,9 @@
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
-- [ ] Water, gap, cliff and a boulder can be built by hand
-- [ ] A look "Rennen" with 125 ms makes the player faster through one block
-- [ ] A save and a game file from M7a still work
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
+- [x] Water, gap, cliff and a boulder can be built by hand
+- [x] A look "Rennen" with 125 ms makes the player faster through one block
+- [x] A save and a game file from M7a still work
+- [x] Docs and `docs/status.md` updated in the same commit

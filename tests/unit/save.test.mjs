@@ -14,7 +14,7 @@ import { emptyPictures } from '../../app/domain/thing.js';
 
 const FIELDS = { id: 's1', savedAt: 1_800_000_000_000 };
 const say = (text) => ({ id: `say-${text}`, kind: /** @type {const} */ ('say'), text });
-const move = (target, direction, count, duration) => ({ id: `move-${direction}`, kind: /** @type {const} */ ('move'), target, direction, count, duration });
+const move = (target, direction, count, duration) => ({ id: `move-${direction}`, kind: /** @type {const} */ ('move'), target, direction, count, duration, manner: /** @type {const} */ ('walk') });
 const goto = (worldId, x, y) => ({ ...createBlock('goto', `goto-${worldId}`), worldId, x, y, direction: /** @type {const} */ ('up') });
 const set = (target, property, value) => ({ ...createBlock('set', `set-${property}`), target, property, value });
 
@@ -134,7 +134,7 @@ const losses = {
   'all characters': (game) => ({ ...game, actors: [], playerId: null }),
   'most of the world': (game) => ({
     ...game, start: null,
-    worlds: [{ ...game.worlds[0], width: 5, height: 5, blocked: new Uint8Array(25), placed: game.worlds[0].placed.map((entry, x) => ({ ...entry, x: x % 5, y: Math.floor(x / 5) })) }],
+    worlds: [{ ...game.worlds[0], width: 5, height: 5, blocked: new Uint8Array(25), placed: game.worlds[0].placed.slice(0, 25).map((entry, x) => ({ ...entry, x: x % 5, y: Math.floor(x / 5) })) }],
   }),
 };
 const without = (game, id) => ({ ...game, worlds: game.worlds.map((world) => ({ ...world, placed: world.placed.filter((entry) => entry.id !== id) })) });
@@ -338,11 +338,13 @@ test('the player keeps its values as far as they still fit, whoever plays', () =
   const withPlayer = (properties) => ({ ...game, actors: game.actors.map((actor) => (actor.id === 'held' ? { ...actor, properties } : actor)) });
   const changed = withPlayer([{ id: 'hilft', name: 'hilft', initial: 7 }, { id: 'truhe', name: 'x', initial: false }, { id: 'neu', name: 'neu', initial: 3 }]);
   assert.deepEqual(resumePlay(changed, save).values, { hilft: 7, truhe: true, neu: 3 });
-  assert.deepEqual(resumePlay(setPlayer(game, 'fischer'), save).values, { hilft: true, truhe: true, licht: false });
+  assert.deepEqual(resumePlay(setPlayer(game, 'fischer'), save).values, { hilft: true, truhe: true, licht: false, schwimmen: false, springen: false });
   assert.deepEqual(resumePlay({ ...game, actors: [], playerId: null }, save).values, {});
 });
 
 const give = (mode, itemId, count) => ({ ...createBlock('give', `${mode}-${itemId}`), mode, itemId, count });
+/** Items that these tests do not touch. */
+const LATER = { flossen: 0, sprungstiefel: 0, apfel: 0 };
 const withItems = (game, change) => ({ ...game, items: game.items.map((item) => ({ ...item, ...change[item.id] })) });
 
 test('the bag is kept, also what has been used up', () => {
@@ -355,17 +357,66 @@ test('the bag is kept, also what has been used up', () => {
 test('another number at the beginning counts for what the player has not touched; items that are gone are ignored', () => {
   const game = gameWith(give('give', 'laterne', 3));
   const save = toSave(game, pressed(game), FIELDS);
-  assert.deepEqual(resumePlay(withItems(game, { laterne: { initial: 1 }, schluessel: { initial: 2 } }), save).items, { laterne: 3, schluessel: 2 });
-  assert.deepEqual(resumePlay({ ...game, items: game.items.slice(1) }, save).items, { schluessel: 0 });
+  assert.deepEqual(resumePlay(withItems(game, { laterne: { initial: 1 }, schluessel: { initial: 2 } }), save).items, { laterne: 3, schluessel: 2, ...LATER });
+  assert.deepEqual(resumePlay({ ...game, items: game.items.slice(1) }, save).items, { schluessel: 0, ...LATER });
 });
 
 test('without characters the bag is kept too', () => {
-  const game = { ...withItems(gameWith(give('give', 'laterne', 1)), { laterne: { grants: [] } }), actors: [], playerId: null };
+  const grantless = { grants: [] };
+  const game = { ...withItems(gameWith(give('give', 'laterne', 1)), { laterne: grantless, flossen: grantless, sprungstiefel: grantless }), actors: [], playerId: null };
   game.things.forEach((thing) => (thing.rules = []));
   game.worlds = game.worlds.map((world) => ({ ...world, placed: world.placed.map((placed) => (placed.id === 'knopf-1' ? placed : { ...placed, rules: null })) }));
   const play = pressed(game);
   assert.deepEqual(toSave(game, play, FIELDS).party, [{ actorId: null, values: {}, items: { laterne: 1 } }]);
   assert.deepEqual(reopened(game, play).play.items, play.items);
+});
+
+/** The player of the example game at a place, with these items. */
+const placedAt = (game, x, y, items) => {
+  const play = beginPlay(game, { world: game.worlds[0], x, y });
+  return { ...play, items: { ...play.items, ...items } };
+};
+const shownIn = ({ mover: { x, y, facing }, look }) => [x, y, facing, look];
+
+test('who swims resumes in the water, also in the middle of a stroke, and gets out without fins', () => {
+  const game = createExample();
+  const inside = wait(game, placedAt(game, 15, 4, { flossen: 1 }), 0.6, 'right');
+  assert.deepEqual([shownIn(inside), inside.mover.step !== null], [[16, 4, 'right', 'schwimmen'], true]);
+  assert.equal(toSave(game, inside, FIELDS).party[0].look, 'schwimmen');
+  const later = reopened(game, inside);
+  assert.deepEqual(shownIn(wait(later.game, later.play, 0.1)), [17, 4, 'right', 'schwimmen']);
+  const poor = { ...later.play, items: { ...later.play.items, flossen: 0 } };
+  assert.deepEqual(shownIn(wait(game, poor, 0.1, 'up')).slice(0, 2), [17, 4]);
+  const shore = wait(game, { ...reopened(game, wait(game, placedAt(game, 15, 4, { flossen: 1 }), 0.2, 'right')).play, items: { ...poor.items } }, 0.6, 'left');
+  assert.deepEqual([shore.mover.x < 16, shore.look, shore.text], [true, 'gehen', null]);
+});
+
+test('a jump goes on after closing the app', () => {
+  const game = createExample();
+  const flying = wait(game, placedAt(game, 23, 2, { sprungstiefel: 1 }), 0.2, 'right');
+  assert.equal(flying.mover.motion?.manner, 'jump');
+  const later = reopened(game, flying);
+  assert.deepEqual([later.play.mover.motion, later.play.runs], [flying.mover.motion, flying.runs]);
+  const landed = wait(game, later.play, 0.4);
+  assert.deepEqual([shownIn(landed), landed.runs.some(({ mover }) => mover === 'player')], [[25, 2, 'right', 'gehen'], false]);
+});
+
+test('looks of characters are kept, unknown ones are ignored', () => {
+  const game = createExample();
+  const [world] = game.worlds;
+  const elder = game.actors[1];
+  elder.looks.push({ ...elder.looks[0], id: 'zwei', name: 'Zwei' });
+  const begin = began(game);
+  assert.equal(toSave(game, begin, FIELDS).party[0].look, undefined);
+  const changed = { ...begin, look: 'schwimmen', worlds: { ...begin.worlds, [world.id]: { ...things(begin), 'dorfaelteste-1': { ...things(begin)['dorfaelteste-1'], look: 'zwei' } } } };
+  const save = toSave(game, changed, FIELDS);
+  assert.deepEqual(save.worlds, { quellental: { 'dorfaelteste-1': { look: 'zwei' } } });
+  const back = resumePlay(game, save);
+  assert.deepEqual([back?.look, things(back)['dorfaelteste-1'].look], ['schwimmen', 'zwei']);
+  const less = createExample();
+  less.actors[0].looks.pop();
+  const lost = resumePlay(less, save);
+  assert.deepEqual([lost?.look, things(lost)['dorfaelteste-1'].look], ['gehen', 'gehen']);
 });
 
 test('a rule at work goes on without the item that is gone', () => {
@@ -383,4 +434,13 @@ test('a save that an older version made of an open text goes on', () => {
   const old = { ...save, runs: [{ ...save.runs[0], rest: [{ id: 'text', kind: /** @type {const} */ ('say'), text: 'eins' }, say('zwei')] }] };
   const play = resumePlay(game, old);
   assert.deepEqual([play.text, interact(game, play).text], ['eins', 'zwei']);
+});
+
+test('a direction that does not exist is skipped', () => {
+  const game = gameWith(say('eins'));
+  const save = toSave(game, pressed(game), FIELDS);
+  const broken = { ...save, runs: [{ ...save.runs[0], rest: [...save.runs[0].rest, set('player', 'facing', 'gone'), set('self', 'facing', 'gone'), move('player', 'ahead', 1, 100)] }] };
+  const read = decodeGame(encodeGame({ game, saves: [/** @type {any} */ (broken)] }));
+  const play = wait(read.game, interact(read.game, resumePlay(read.game, read.saves[0])), 1);
+  assert.equal(play.mover.facing, 'up');
 });
