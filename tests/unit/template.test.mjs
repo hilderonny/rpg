@@ -54,7 +54,7 @@ test('visible characters are solid, so no flag stands on them', () => {
   assert.equal(setStart(game, 'w', { x: 1, y: 1 }), game);
   const hidden = setValue(game, 'w', 'f1', 'visible', false);
   assert.deepEqual(cells(hidden), [8, 10]);
-  assert.deepEqual(setStart(hidden, 'w', { x: 1, y: 1 }).start, { worldId: 'w', x: 1, y: 1 });
+  assert.deepEqual(setStart(hidden, 'w', { x: 1, y: 1 }).start, { worldId: 'w', x: 1, y: 1, facing: 'down' });
   const ghosts = setValue(editActor(game, 'fischer', { isVisible: false }), 'w', 'f2', 'visible', true);
   assert.deepEqual(cells(ghosts), [8, 10]);
   const { x, y } = startOf(game);

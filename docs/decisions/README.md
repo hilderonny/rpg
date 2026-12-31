@@ -93,3 +93,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0069](0069-m6-details.md) | Details of characters in worlds and dialogues | assumption |
 | [0070](0070-m6a-assumptions.md) | Details found while building characters in worlds | assumption |
 | [0071](0071-m6b-assumptions.md) | Details found while building dialogues | assumption |
+| [0072](0072-facing-at-the-flag.md) | The flag has a direction | assumption |

@@ -56,7 +56,7 @@ test('painting the same again changes nothing, another animation replaces the ce
 function marked() {
   const game = paintCells(start(), 'w', 'l1', [{ x: 1, y: 1 }], cell('a'));
   game.worlds[0].blocked[6] = 1;
-  return { ...game, start: { worldId: 'w', x: 1, y: 1 } };
+  return { ...game, start: { worldId: 'w', x: 1, y: 1, facing: 'left' } };
 }
 const NONE = { left: 0, top: 0, right: 0, bottom: 0 };
 for (const [side, by, expected, at] of [
@@ -70,7 +70,7 @@ for (const [side, by, expected, at] of [
     const game = resizeWorld(marked(), 'w', { ...NONE, [side]: by });
     const [world] = game.worlds;
     assert.equal(picture(game), expected);
-    assert.deepEqual(game.start, { worldId: 'w', ...at });
+    assert.deepEqual(game.start, { worldId: 'w', ...at, facing: 'left' });
     assert.deepEqual([...world.blocked].flatMap((value, index) => (value ? [index] : [])), [at.y * world.width + at.x]);
     assert.ok(world.layers.every((layer) => layer.cells.length === world.width * world.height));
     assert.equal(countLostCells(marked().worlds[0], { ...NONE, [side]: by }), 0);

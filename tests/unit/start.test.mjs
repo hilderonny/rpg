@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { addActor, createActor } from '../../app/domain/actor.js';
 import { createGame } from '../../app/domain/game.js';
-import { middleOf, setStart, startOf } from '../../app/domain/start.js';
+import { beginPlay } from '../../app/domain/play.js';
+import { middleOf, setStart, startOf, turnStart } from '../../app/domain/start.js';
 import { placeTemplate, setValue, solidCells } from '../../app/domain/template.js';
 import { addThing, createThing } from '../../app/domain/thing.js';
 import { addWorld, createWorld, paintBlocked } from '../../app/domain/world.js';
@@ -21,7 +23,7 @@ test('the flag stands on free cells only, and there is one', () => {
   assert.equal(setStart(game, 'a', { x: 5, y: 0 }), game);
   assert.equal(setStart(game, 'gone', { x: 0, y: 0 }), game);
   const marked = setStart(setStart(game, 'a', { x: 2, y: 1 }), 'b', { x: 3, y: 0 });
-  assert.deepEqual(marked.start, { worldId: 'b', x: 3, y: 0 });
+  assert.deepEqual(marked.start, { worldId: 'b', x: 3, y: 0, facing: 'down' });
   assert.equal(setStart(marked, 'b', { x: 3, y: 0 }), marked);
 });
 
@@ -40,6 +42,20 @@ test('the beginning: flag, else the wanted world, else the first', () => {
   assert.deepEqual(where(startOf(game, 'gone')), ['a', 2, 1]);
   assert.deepEqual(where(startOf(setStart(game, 'a', { x: 0, y: 0 }), 'b')), ['a', 0, 0]);
   assert.equal(startOf(createGame('Leer', () => 'g')), null);
+});
+
+test('the flag has a direction, at first that of the player character, and keeps it', () => {
+  const actor = { ...createActor('Held', () => 'h'), facing: /** @type {const} */ ('up') };
+  const game = addActor(twoWorlds(), actor);
+  assert.equal(startOf(game)?.facing, 'up');
+  assert.equal(turnStart(game, 'left'), game);
+  const marked = setStart(game, 'a', { x: 0, y: 0 });
+  assert.equal(marked.start?.facing, 'up');
+  const turned = turnStart(marked, 'left');
+  assert.equal(turnStart(turned, 'left'), turned);
+  const moved = setStart(turned, 'b', { x: 1, y: 1 });
+  assert.equal(moved.start?.facing, 'left');
+  assert.equal(beginPlay(moved, /** @type {any} */ (startOf(moved))).mover.facing, 'left');
 });
 
 test('nobody begins inside an object', () => {

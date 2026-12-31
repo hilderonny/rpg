@@ -25,7 +25,7 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M13 | Link from hilderonny.github.io | – | idea |
 | LL | Lessons learned (agenda: `docs/lessons-learned.md`) | – | idea |
 
-Only work list, every idea a row, ordered (0005); `LL` stays last (0006). States: idea · planned · in progress · done.
+Only work list, ordered (0005); `LL` last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M6b, M14. Next: plan M7; owner tests M5 (0064, 0065) and M6a (0069, 0070, one finding skipped), M6b (0071). After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M6b, M14. Next: plan M7; owner tests M5 (0064, 0065) and M6a (0069, 0070, one finding skipped), M6b (0071), flag (0072). After changing `app/`: `npm run precache`.

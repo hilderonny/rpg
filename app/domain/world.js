@@ -117,7 +117,7 @@ function withSize(game, id, { left, top, right, bottom }) {
   const size = width * height;
   let { start } = game;
   if (start?.worldId === id) {
-    start = { worldId: id, x: start.x + left, y: start.y + top };
+    start = { ...start, x: start.x + left, y: start.y + top };
     if (!contains({ width, height }, start)) start = null;
   }
   return {

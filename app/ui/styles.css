@@ -239,6 +239,8 @@ p { margin: 0; }
 /* "tall" without the strip of tiles */
 .world-editor.tall { grid-template: "tilesets bench side" minmax(0, 1fr) / 226px minmax(0, 1fr) 290px; }
 .start-note { margin: 6px 0 10px; }
+.start-facing { flex-wrap: wrap; gap: 4px; margin-top: 14px; }
+.start-facing .muted { width: 100%; }
 .walk-brush { gap: 12px; width: 100%; margin: 6px 0 0; padding: 7px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .mark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; background: #b7dcf4; box-shadow: 0 0 0 2px var(--ink); }
 .mark.blocked { background: #eda497; }

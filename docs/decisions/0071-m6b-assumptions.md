@@ -3,6 +3,8 @@
 - **Status:** assumption
 - **Date:** 2026-12-30
 
+Note: where the player looks at the beginning is now set at the flag (0072).
+
 ## Context
 Building M6b raised details that neither the plan nor 0069 names.
 

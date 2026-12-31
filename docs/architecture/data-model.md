@@ -8,7 +8,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - Tile sizes are 8 to 64 per side. Ids are unique within their list and unchangeable; references use ids, never positions (0033).
 - A `Cell` shows a tile of a world tileset whose tile size is the cell size of the world. Cells are never modified, so equal ones may share one object.
 - A world has 1 to 200 cells per side and at least one layer, the lowest first. `characterLayerId` names one of them, which has no drift (0044).
-- `World.blocked` has one byte per cell (0048). `Game.start` lies inside its world or is null.
+- `World.blocked` has one byte per cell (0048). `Game.start` lies inside its world or is null; its `facing` wins over that of the player character (0072).
 - A look of an `Actor` is a `Cell` too, but of a character tileset of any tile size; null: the direction is empty (0052). `playerId` names an actor and is null exactly without actors.
 - A `Placed` refers with `thingId` to its template, an object or a character, and lies inside its world, at most one per cell. It stores only what differs: `values`, `rules`.
 - Ids of things and actors together are unique. Fixed properties (`FIXED_IDS`) are no `Property`: "picture", "walkable" of objects, "facing", "visible" of characters.
@@ -23,7 +23,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 8; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 9; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
@@ -37,7 +37,7 @@ The example game is added when the database is created, so a deleted one stays d
 - `file.js` checks ranges and types. References may be dead: `resumePlay` in `save.js` ignores them. A new field of `Play` or `ThingState` that must survive belongs in `toSave`, `resumePlay` and `readSave`.
 
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 9, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 10, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.

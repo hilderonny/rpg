@@ -18,7 +18,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 - **Animation** lässt ein Tile mit seinen Nachfolgern wechseln, zum Beispiel Wasser.
 - Eine Welt hat beliebig viele Ebenen. Was in der Liste oben steht, verdeckt das andere; ziehen sortiert. Auf der Ebene mit den Fußspuren laufen die Figuren.
 - Strg und Mausrad ändern die Größe der Ansicht. Verschoben wird mit dem Mausrad, der mittleren Maustaste oder mit Leertaste und Ziehen.
-- **Begehbarkeit** sperrt Felder oder gibt sie wieder frei. **Fahne setzen** bestimmt, wo das Spiel beginnt.
+- **Begehbarkeit** sperrt Felder oder gibt sie wieder frei. **Fahne setzen** bestimmt, wo das Spiel beginnt, die Pfeile darunter, wohin die Spielfigur dabei blickt.
 
 ## Objekte bauen
 Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und eine Logik. Man baut es einmal und setzt es beliebig oft.

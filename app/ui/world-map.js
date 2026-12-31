@@ -12,6 +12,9 @@ import { useWorldEditor } from './world-state.js';
 
 const flag = makeCanvas(ICON_SIZE, ICON_SIZE, (context) => drawIcon(context, 'flag'));
 
+/** Quarter turns of an arrow that points up. */
+const TURNS = { up: 0, right: 1, down: 2, left: 3 };
+
 export const WorldMap = {
   components: { RpgButton, SlotMenu },
   props: { active: Boolean },
@@ -204,6 +207,20 @@ export const WorldMap = {
       context.imageSmoothingEnabled = false;
       context.globalAlpha = opacity;
       context.drawImage(flag, left + Math.round(2 * unit), top + Math.round(unit), ICON_SIZE * unit, ICON_SIZE * unit);
+      // An arrow at the edge the player looks to
+      context.translate((left + place.x(x + 1)) / 2, (top + place.y(y + 1)) / 2);
+      context.rotate(TURNS[editor.facing] * Math.PI / 2);
+      context.beginPath();
+      context.moveTo(-3.5 * unit, -5 * unit);
+      context.lineTo(0, -8.5 * unit);
+      context.lineTo(3.5 * unit, -5 * unit);
+      context.closePath();
+      context.lineWidth = 1.5 * unit;
+      context.lineJoin = 'round';
+      context.strokeStyle = '#262a52';
+      context.fillStyle = CHOSEN;
+      context.stroke();
+      context.fill();
       context.restore();
     }
 

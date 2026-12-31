@@ -50,6 +50,14 @@ test('the largest world survives, with many different cells', () => {
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
 });
 
+test('a file of version 9 opens, the flag looks like the player character', () => {
+  const game = createExample();
+  game.actors = game.actors.map((actor) => (actor.id === game.playerId ? { ...actor, facing: 'left' } : actor));
+  const file = JSON.parse(encodeGame({ game, saves: [] }));
+  delete file.game.start.facing;
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 9 })).game.start, { ...game.start, facing: 'left' });
+});
+
 test('a file of version 1 opens without stamps', () => {
   const file = JSON.parse(encodeGame(content()));
   const { worlds, start, actors, playerId, things, ...game } = file.game;
@@ -330,6 +338,7 @@ const breakages = {
   'blocked is neither 0 nor 1': (file) => (file.game.worlds[0].blocked = btoa('\x02'.repeat(28 * 26))),
   'origin missing': (file) => delete file.game.worlds[0].origin,
   'start missing': (file) => delete file.game.start,
+  'start looks nowhere': (file) => (file.game.start.facing = 'toPlayer'),
   'start outside': (file) => (file.game.start.x = 28),
   'characters missing': (file) => delete file.game.actors,
   'duplicate character': (file) => file.game.actors.push(file.game.actors[0]),
