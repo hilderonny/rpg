@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { setPlayer } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
-import { allOf, createBlock } from '../../app/domain/logic.js';
+import { allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import { PASSAGE_TICKS, advancePlay, beginPlay, interact, speechOf } from '../../app/domain/play.js';
 import { isSameProgress, latestSave, resumePlay, toSave } from '../../app/domain/save.js';
 import { startOf } from '../../app/domain/start.js';
@@ -47,7 +47,7 @@ const things = (play) => play.worlds.quellental;
 test('nothing is stored about what has not changed', () => {
   const game = gameWith(set('self', 'gedrueckt', true));
   const save = toSave(game, began(game), FIELDS);
-  assert.deepEqual([save.worlds, save.runs, save.party], [{}, [], [{ actorId: 'held', values: {} }]]);
+  assert.deepEqual([save.worlds, save.runs, save.party], [{}, [], [{ actorId: 'held', values: {}, items: {} }]]);
   assert.deepEqual(toSave(game, pressed(game), FIELDS).worlds, { quellental: { 'knopf-1': { values: { gedrueckt: true } } } });
   assert.deepEqual(resumePlay(game, save), began(game));
 });
@@ -333,13 +333,48 @@ test('the player keeps its values as far as they still fit, whoever plays', () =
   const game = gameWith(set('player', 'hilft', true), set('player', 'truhe', true));
   const play = pressed(game);
   const save = toSave(game, play, FIELDS);
-  assert.deepEqual(save.party, [{ actorId: 'held', values: { hilft: true, truhe: true } }]);
+  assert.deepEqual(save.party, [{ actorId: 'held', values: { hilft: true, truhe: true }, items: {} }]);
   assert.deepEqual(essence(reopened(game, play).play), essence(play));
   const withPlayer = (properties) => ({ ...game, actors: game.actors.map((actor) => (actor.id === 'held' ? { ...actor, properties } : actor)) });
   const changed = withPlayer([{ id: 'hilft', name: 'hilft', initial: 7 }, { id: 'truhe', name: 'x', initial: false }, { id: 'neu', name: 'neu', initial: 3 }]);
   assert.deepEqual(resumePlay(changed, save).values, { hilft: 7, truhe: true, neu: 3 });
-  assert.deepEqual(resumePlay(setPlayer(game, 'fischer'), save).values, { hilft: true, truhe: true });
+  assert.deepEqual(resumePlay(setPlayer(game, 'fischer'), save).values, { hilft: true, truhe: true, licht: false });
   assert.deepEqual(resumePlay({ ...game, actors: [], playerId: null }, save).values, {});
+});
+
+const give = (mode, itemId, count) => ({ ...createBlock('give', `${mode}-${itemId}`), mode, itemId, count });
+const withItems = (game, change) => ({ ...game, items: game.items.map((item) => ({ ...item, ...change[item.id] })) });
+
+test('the bag is kept, also what has been used up', () => {
+  const game = withItems(gameWith(give('give', 'laterne', 3), give('take', 'schluessel', 1)), { schluessel: { initial: 1 } });
+  const play = pressed(game);
+  assert.deepEqual(toSave(game, play, FIELDS).party[0].items, { laterne: 3, schluessel: 0 });
+  assert.deepEqual(essence(reopened(game, play).play), essence(play));
+});
+
+test('another number at the beginning counts for what the player has not touched; items that are gone are ignored', () => {
+  const game = gameWith(give('give', 'laterne', 3));
+  const save = toSave(game, pressed(game), FIELDS);
+  assert.deepEqual(resumePlay(withItems(game, { laterne: { initial: 1 }, schluessel: { initial: 2 } }), save).items, { laterne: 3, schluessel: 2 });
+  assert.deepEqual(resumePlay({ ...game, items: game.items.slice(1) }, save).items, { schluessel: 0 });
+});
+
+test('without characters the bag is kept too', () => {
+  const game = { ...withItems(gameWith(give('give', 'laterne', 1)), { laterne: { grants: [] } }), actors: [], playerId: null };
+  game.things.forEach((thing) => (thing.rules = []));
+  game.worlds = game.worlds.map((world) => ({ ...world, placed: world.placed.map((placed) => (placed.id === 'knopf-1' ? placed : { ...placed, rules: null })) }));
+  const play = pressed(game);
+  assert.deepEqual(toSave(game, play, FIELDS).party, [{ actorId: null, values: {}, items: { laterne: 1 } }]);
+  assert.deepEqual(reopened(game, play).play.items, play.items);
+});
+
+test('a rule at work goes on without the item that is gone', () => {
+  const has = { ...createBlock('if', 'has'), target: 'player', property: itemProperty('laterne'), compare: 'atLeast', value: 1, then: [say('ja')], else: [say('nein')] };
+  const game = gameWith(say('eins'), give('give', 'laterne', 1), /** @type {any} */ (has), say('Ende'));
+  const save = toSave(game, pressed(game), FIELDS);
+  assert.equal(interact(game, resumePlay(game, save)).text, 'ja');
+  const less = { ...game, items: [] };
+  assert.equal(interact(less, resumePlay(less, save)).text, 'Ende');
 });
 
 test('a save that an older version made of an open text goes on', () => {

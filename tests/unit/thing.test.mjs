@@ -101,12 +101,12 @@ test('a block that means all objects of a template follows its deletions', () =>
 
 test('removing a property empties slots, triggers and values', () => {
   const game = setValue(start(), 'w', 'p1', 'offen', true);
-  assert.deepEqual(countPropertyUses(game, 'tuer', 'offen'), { blocks: 3, placed: 1 });
+  assert.deepEqual(countPropertyUses(game, 'tuer', 'offen'), { blocks: 3, placed: 1, items: 0 });
   const after = removeProperty(game, 'tuer', 'offen');
   const [rule] = after.things[0].rules;
   assert.deepEqual([rule.trigger.propertyId, rule.blocks[0].property, rule.blocks[1].property, rule.blocks[1].target], [null, 'picture', null, 'self']);
   assert.deepEqual([block(after).target, block(after).property, block(after).value, placed(after, 'p1').values], ['p1', null, null, {}]);
-  assert.deepEqual(countPropertyUses(duplicateTemplate(game, 'tuer', 'copy'), 'copy', 'offen'), { blocks: 2, placed: 0 }, 'the copy has its own');
+  assert.deepEqual(countPropertyUses(duplicateTemplate(game, 'tuer', 'copy'), 'copy', 'offen'), { blocks: 2, placed: 0, items: 0 }, 'the copy has its own');
 });
 
 test('pictures of a removed tile become empty, in templates and blocks', () => {

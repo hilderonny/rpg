@@ -7,6 +7,7 @@ import {
 import { createExample } from '../../app/domain/example.js';
 import { createGame } from '../../app/domain/game.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
+import { countItemUses } from '../../app/domain/item.js';
 import { countPropertyUses, duplicateTemplate, removeProperty, renameTemplate } from '../../app/domain/template.js';
 import { duplicateTile, moveTile, removeTile } from '../../app/domain/tileset.js';
 
@@ -125,28 +126,40 @@ const isReadable = (game) => assert.deepEqual(decodeGame(encodeGame({ game, save
 test('another player gets the properties that the story uses', () => {
   const game = storyGame();
   const next = setPlayer(game, 'kind');
-  assert.deepEqual(next.actors[3].properties.map(({ id }) => id), ['folgt', 'hilft', 'truhe']);
+  assert.deepEqual(next.actors[3].properties.map(({ id }) => id), ['folgt', 'hilft', 'truhe', 'licht']);
   assert.deepEqual(next.worlds, game.worlds);
   isReadable(next);
   assert.equal(setPlayer(next, 'held').actors[0], game.actors[0], 'it has them already');
   const heir = removeActor(game, 'held');
-  assert.deepEqual([heir.playerId, heir.actors[0].properties.map(({ id }) => id)], ['dorfaelteste', ['hilft', 'truhe']]);
+  assert.deepEqual([heir.playerId, heir.actors[0].properties.map(({ id }) => id)], ['dorfaelteste', ['hilft', 'truhe', 'licht']]);
   isReadable(heir);
+});
+
+test('another player keeps what only an item needs', () => {
+  const game = createExample();
+  Object.assign(game, { worlds: [], start: null });
+  game.actors.forEach((actor) => (actor.rules = []));
+  for (const next of [setPlayer(game, 'kind'), removeActor(setPlayer(game, 'kind'), 'kind')]) {
+    assert.ok(next.actors.find(({ id }) => id === next.playerId)?.properties.some(({ id }) => id === 'licht'));
+    isReadable(next);
+  }
 });
 
 test('without a character the blocks of the story lose their property', () => {
   let game = storyGame();
   for (const id of ['dorfaelteste', 'fischer', 'kind']) game = removeActor(game, id);
-  assert.equal(countPlayerBlocks(game), 5);
+  assert.equal(countPlayerBlocks(game), 6);
   const empty = removeActor(game, 'held');
   assert.equal(countPlayerBlocks(empty), 0);
+  assert.deepEqual(empty.items.map(({ grants }) => grants), [[], []]);
+  assert.equal(countItemUses(empty, 'schluessel'), countItemUses(game, 'schluessel'), 'the bag needs no character');
   assert.equal(/** @type {any} */ (empty.worlds[1].placed[0].rules?.[1].blocks[0]).target, 'player');
   isReadable(empty);
 });
 
 test('deleting a property of the player cleans the blocks of all worlds', () => {
   const game = storyGame();
-  assert.deepEqual(countPropertyUses(game, 'held', 'hilft'), { blocks: 4, placed: 0 });
+  assert.deepEqual(countPropertyUses(game, 'held', 'hilft'), { blocks: 4, placed: 0, items: 0 });
   const next = removeProperty(game, 'held', 'hilft');
   assert.equal(countPlayerBlocks(next), countPlayerBlocks(game) - 4);
   isReadable(next);

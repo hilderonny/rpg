@@ -1,6 +1,7 @@
 // From the running game to a save and back (decisions 0014, 0059). A save holds only what differs from the beginning of the game, so
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
-import { cellOfGoal, isSpeech, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
+import { beginItems } from './item.js';
+import { cellOfGoal, isSpeech, itemOf, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
 import { cellsOf, nextCell } from './movement.js';
 import { contains } from './paint.js';
 import { beginPlay, beginValues, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
@@ -36,6 +37,9 @@ function filled(entries) {
   return kept.length ? /** @type {Record<string, T>} */ (Object.fromEntries(kept)) : null;
 }
 
+/** The entries that differ from the beginning. @template T @param {Record<string, T>} record @param {Record<string, T>} before @returns {Record<string, T>} */
+const changedOf = (record, before) => Object.fromEntries(Object.entries(record).filter(([key, value]) => value !== before[key]));
+
 /** @template T @param {Record<string, T>} record @param {string} key @returns {T|undefined} */
 const own = (record, key) => (Object.hasOwn(record, key) ? record[key] : undefined);
 
@@ -60,9 +64,9 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
  * @returns {Save}
  */
 export function toSave(game, play, { id, savedAt }) {
-  const { worldId, mover, worlds, runs, values } = finishStep(game, finishPassage(game, play));
+  const { worldId, mover, worlds, runs, values, items } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
-  const values0 = beginValues(game);
+  const member = { actorId: game.playerId, values: changedOf(values, beginValues(game)), items: changedOf(items, beginItems(game)) };
   const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) =>
     key === worldId && cellsOf(state).some((cell) => isSamePlace(cell, mover));
   const { x, y, motion } = shifted(mover, originOf(game, worldId), -1);
@@ -74,7 +78,7 @@ export function toSave(game, play, { id, savedAt }) {
   ]);
   return {
     id, gameId: game.id, savedAt,
-    party: game.playerId === null ? [] : [{ actorId: game.playerId, values: Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== values0[key])) }],
+    party: game.playerId === null && !Object.keys(member.items).length ? [] : [member],
     worldId, x, y, facing: mover.facing, motion,
     worlds: filled(/** @type {[string, Record<string, SavedThing>|null][]} */ (changes)) ?? {},
     runs: withOpenFirst(runs),
@@ -98,8 +102,8 @@ function differenceOf(state, before, origin, isAtPlayer) {
   if (!isSamePicture(picture, before.picture)) saved.picture = picture;
   if (facing !== before.facing) saved.facing = facing;
   if (isAround || isWalkable !== before.isWalkable) saved.isWalkable = isWalkable;
-  const changed = Object.entries(values).filter(([key, value]) => value !== before.values[key]);
-  if (changed.length) saved.values = Object.fromEntries(changed);
+  const changed = changedOf(values, before.values);
+  if (Object.keys(changed).length) saved.values = changed;
   return Object.keys(saved).length ? saved : null;
 }
 
@@ -126,6 +130,7 @@ export function resumePlay(game, save, seed = 0) {
     game.worlds.map((world) => [world.id, withChanges(game, world, play.worlds[world.id], own(save.worlds, world.id) ?? {})]),
   );
   play.values = withKnown(play.values, save.party[0]?.values ?? {});
+  play.items = withKnown(play.items, save.party[0]?.items ?? {});
   const world = game.worlds.find(({ id }) => id === save.worldId);
   if (world) {
     const { x, y, facing, motion } = shifted(save, world.origin, 1);
@@ -148,7 +153,7 @@ export function resumePlay(game, save, seed = 0) {
   return withOpenText(game, withPairedMotions(game, play));
 }
 
-/** Saved values count for properties that are still there with the same type. @template {Record<string, any>} T @param {T} values @param {Record<string, any>} saved @returns {T} */
+/** Saved values count for properties and items that are still there with the same type. @template {Record<string, any>} T @param {T} values @param {Record<string, any>} saved @returns {T} */
 const withKnown = (values, saved) =>
   /** @type {T} */ (Object.fromEntries(Object.entries(values).map(([id, value]) => [id, typeof own(saved, id) === typeof value ? saved[id] : value])));
 
@@ -190,7 +195,11 @@ function usable(game, owner, block) {
     const world = game.worlds.find(({ id }) => id === block.worldId);
     return world && contains(world, cellOfGoal(world, block)) ? block : withoutGoal(block);
   }
+  const hasItem = (/** @type {string} */ id) => game.items.some((item) => item.id === id);
+  if (block.kind === 'give') return block.itemId === null || hasItem(block.itemId) ? block : { ...block, itemId: null };
   if (!('property' in block)) return block;
+  const itemId = itemOf(block.property);
+  if (itemId !== null && (block.kind !== 'if' || !hasItem(itemId))) return withoutProperty(block);
   const type = typeFor(block.target, templateOfTarget(game, owner, block.target), block.property);
   if (type === 'picture' && (block.value === null || typeof block.value === 'object')) {
     return hasTile(game, block.value) ? block : { ...block, value: null };

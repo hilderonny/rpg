@@ -1,6 +1,7 @@
 [
   "art/characters.js",
   "art/frames.js",
+  "art/items.js",
   "art/picture.js",
   "art/things.js",
   "art/world.js",
@@ -12,6 +13,7 @@
   "domain/example.js",
   "domain/file.js",
   "domain/game.js",
+  "domain/item.js",
   "domain/list.js",
   "domain/logic.js",
   "domain/movement.js",

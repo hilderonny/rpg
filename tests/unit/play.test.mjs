@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allOf } from '../../app/domain/logic.js';
+import { allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import { placeOf } from '../../app/domain/movement.js';
 import { PASSAGE_TICKS, advancePlay, beginPlay, darknessOf, interact, speechOf } from '../../app/domain/play.js';
 import { ask, begin, goto, move, on, onChange, picture, say, set, when } from './stage.mjs';
@@ -199,7 +199,7 @@ function travel(maps, things) {
     if (letters.includes('@')) start = { world, ...at(letters.indexOf('@')) };
     return world;
   });
-  const game = { worlds, things: templates, actors: [] };
+  const game = { worlds, things: templates, actors: [], items: [] };
   let play = beginPlay(game, start);
   return {
     worlds,
@@ -413,4 +413,36 @@ test('the player begins with the direction of its character, also for rules befo
   };
   const stage = begin(['@S'], things);
   assert.deepEqual([stage.play.mover.facing, stage.thing('S').isWalkable, stage.play.values], ['left', true, { n: 1 }]);
+});
+
+/** A button that does this when it is spoken to, below it the player with one property. */
+const withBag = (items, ...blocks) =>
+  begin(['A', '@'], { A: { properties: { n: 0 }, rules: [on('talk', ...blocks)] }, '@': { isActor: true, facing: 'up', properties: { licht: false } } }, [], 0, items);
+const item = (id, initial = 0, grants = []) => ({ id, initial, grants });
+const give = (mode, itemId, count = 1) => ({ ...createBlock('give', 'x'), mode, itemId, count });
+const isLight = when('player', 'licht', true, [say('hell')], [say('dunkel')]);
+
+test('items are given and taken, from 0 to 99', () => {
+  const stage = withBag([item('a', 2), item('b', 98)], give('take', 'a', 5), give('give', 'b', 5), give('give', null), give('give', 'gone'));
+  assert.deepEqual(stage.play.items, { a: 2, b: 98 });
+  assert.deepEqual(stage.press().play.items, { a: 0, b: 99 });
+});
+
+test('"Falls" counts items', () => {
+  const has = (value, compare) => when('player', itemProperty('a'), value, [say('ja')], [say('nein')], compare);
+  const textFor = (count, ...rest) => withBag([item('a', count)], has(...rest)).press().text;
+  assert.deepEqual([textFor(0, 1, 'atLeast'), textFor(1, 1, 'atLeast'), textFor(2, 1, 'atMost'), textFor(2, 2, 'is')], ['nein', 'ja', 'nein', 'ja']);
+});
+
+test('a property is "yes" while any item that grants it is in the bag', () => {
+  const items = [item('lamp', 1, ['licht']), item('torch', 1, ['licht'])];
+  const stage = withBag(items, isLight, give('take', 'lamp'), isLight, give('take', 'torch'), isLight);
+  assert.deepEqual([stage.press().text, stage.press().text, stage.press().text], ['hell', 'hell', 'dunkel']);
+});
+
+test('the own value is set as before and counts again when the item is gone', () => {
+  const stage = withBag([item('lamp', 1, ['licht'])], set('player', 'licht', true), give('take', 'lamp'), isLight);
+  assert.equal(stage.press().text, 'hell');
+  const other = withBag([item('lamp', 1, ['licht'])], set('player', 'licht', false), isLight, give('take', 'lamp'), isLight);
+  assert.deepEqual([other.press().text, other.press().text], ['hell', 'dunkel']);
 });

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDesign } from '../../app/domain/design.js';
 import { createExample } from '../../app/domain/example.js';
-import { allOf, createBlock } from '../../app/domain/logic.js';
+import { removeItem } from '../../app/domain/item.js';
+import { allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
@@ -12,7 +13,7 @@ const save = (game) => {
   const motion = { direction: /** @type {const} */ ('right'), way: /** @type {const} */ ('toPlayer'), cellsLeft: 2, progress: 0.25, stepTime: 0.5, from: { x: 13, y: 11 } };
   const run = { worldId: 'quellental', placedId: 'truhe-1', ruleId: 'wenn', follows: false, repeats: false, ticks: 0 };
   return {
-    id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held', values: { hilft: true } }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
+    id: 's1', gameId: game.id, savedAt: 1_800_000_000_000, party: [{ actorId: 'held', values: { hilft: true }, items: { laterne: 1 } }], worldId: 'quellental', x: 6, y: 9, facing: 'up', motion,
     worlds: { quellental: { 'truhe-1': { x: 14, y: 11, motion, picture: null, isWalkable: true, values: { geoeffnet: true } } } },
     runs: [
       { ...run, waitsFor: 'motion', mover: 'truhe-1', rest: [] },
@@ -24,6 +25,19 @@ const content = () => {
   const game = createExample();
   return { game, saves: [save(game)] };
 };
+/** Before version 12 there were no items. */
+const before12 = () => {
+  const game = { ...['laterne', 'schluessel'].reduce(removeItem, createExample()), items: [] };
+  return { game, saves: [withoutItems(save(game))] };
+};
+const withoutItems = (known) => ({ ...known, party: known.party.map((member) => ({ ...member, items: {} })) });
+/** The file as an older app wrote it. */
+function fileBefore12() {
+  const file = JSON.parse(encodeGame(before12()));
+  delete file.game.items;
+  file.saves.forEach(({ party }) => party.forEach((member) => delete member.items));
+  return file;
+}
 const fails = (text, message) =>
   assert.throws(() => decodeGame(text), (error) => error instanceof GameFileError && error.message === message);
 
@@ -52,17 +66,21 @@ test('the largest world survives, with many different cells', () => {
 });
 
 test('a file of version 9 opens, the flag looks like the player character', () => {
-  const game = createExample();
-  game.actors = game.actors.map((actor) => (actor.id === game.playerId ? { ...actor, facing: 'left' } : actor));
-  const file = JSON.parse(encodeGame({ game, saves: [] }));
+  const file = fileBefore12();
+  file.game.actors.find(({ id }) => id === file.game.playerId).facing = 'left';
   delete file.game.start.facing;
-  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 9 })).game.start, { ...game.start, facing: 'left' });
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 9 })).game.start, { ...createExample().start, facing: 'left' });
 });
 
 test('a file of version 10 opens with the standard design', () => {
-  const file = JSON.parse(encodeGame(content()));
+  const file = fileBefore12();
   delete file.game.design;
-  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 10 })), { ...content(), game: { ...createExample(), design: createDesign() } });
+  const { game, saves } = before12();
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 10 })), { game: { ...game, design: createDesign() }, saves });
+});
+
+test('a file of version 11 opens without items, its save has an empty bag', () => {
+  assert.deepEqual(decodeGame(JSON.stringify({ ...fileBefore12(), version: 11 })), before12());
 });
 
 test('a frame with gaps, standard colours and the other font survive', () => {
@@ -72,10 +90,10 @@ test('a frame with gaps, standard colours and the other font survive', () => {
 });
 
 test('a file of version 1 opens without stamps', () => {
-  const file = JSON.parse(encodeGame(content()));
+  const file = fileBefore12();
   const { worlds, start, actors, playerId, things, ...game } = file.game;
   const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [], design: createDesign() });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [], items: [], design: createDesign() });
 });
 
 /** Before version 4 neither game nor worlds knew objects. */
@@ -86,12 +104,12 @@ const withPlainActors = (game) => ({
   actors: game.actors.map(({ facing, isVisible, properties, rules, ...actor }) => actor),
   worlds: game.worlds.map((world) => ({
     ...world,
-    placed: world.placed.filter(({ thingId }) => !game.actors.some(({ id }) => id === thingId)).map((entry) => (entry.id === 'truhe-1' ? { ...entry, rules: null } : entry)), // its rules mean the player
+    placed: world.placed.filter(({ thingId }) => !game.actors.some(({ id }) => id === thingId)).map((entry) => (entry.thingId === 'truhe' ? { ...entry, rules: null } : entry)), // its rules mean the player
   })),
 });
 /** The example game as it is after opening such a file. */
 const withNewActors = () => {
-  const game = withPlainActors(createExample());
+  const game = withPlainActors(before12().game);
   return { ...game, design: createDesign(), actors: game.actors.map((actor) => ({ ...actor, facing: 'down', isVisible: true, properties: [], rules: [] })) };
 };
 /** The same before version 4. */
@@ -101,7 +119,7 @@ const emptied = () => {
 };
 
 test('a file of version 3 opens without objects, everything else stays', () => {
-  const file = JSON.parse(encodeGame(content()));
+  const file = fileBefore12();
   const old = { ...file, version: 3, game: withoutThings(withPlainActors(file.game)) };
   assert.deepEqual(decodeGame(JSON.stringify(old)).game, emptied());
 });
@@ -149,7 +167,7 @@ test('only "Setze" can mean all objects of a template', () => {
 function asBefore9(file) {
   file.saves.forEach(({ party }) => party.forEach((member) => delete member.values));
 }
-const withoutValues = (known) => ({ ...known, party: [{ actorId: 'held', values: {} }] });
+const withoutValues = (known) => ({ ...known, party: [{ actorId: 'held', values: {}, items: {} }] });
 /** Takes away what is new in version 8. */
 function asBefore8(file) {
   asBefore9(file);
@@ -166,15 +184,15 @@ const withFixedWays = (known) => {
 };
 
 test('saves of older versions had no content and are dropped', () => {
-  const file = JSON.parse(encodeGame(content()));
+  const file = fileBefore12();
   const old = { ...file, version: 5, game: withPlainActors(file.game), saves: [{ id: 's1', gameId: file.game.id }] };
   old.game.worlds.forEach((world) => delete world.origin);
   assert.deepEqual(decodeGame(JSON.stringify(old)), { game: withNewActors(), saves: [] });
 });
 
 test('rules at work in a file of version 6 stay in their world', () => {
-  const original = content();
-  const file = JSON.parse(encodeGame(original));
+  const original = before12();
+  const file = fileBefore12();
   asBefore8(file);
   file.saves[0].runs.forEach((run) => delete run.follows);
   const [known] = original.saves;
@@ -183,15 +201,15 @@ test('rules at work in a file of version 6 stay in their world', () => {
 });
 
 test('a file of version 7 opens with characters that do nothing, its save goes on', () => {
-  const original = content();
-  const file = JSON.parse(encodeGame(original));
+  const original = before12();
+  const file = fileBefore12();
   asBefore8(file);
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 7 })), { game: withNewActors(), saves: [withFixedWays(original.saves[0])] });
 });
 
 test('a save of version 8 goes on, the player has no values yet', () => {
-  const original = content();
-  const file = JSON.parse(encodeGame(original));
+  const original = before12();
+  const file = fileBefore12();
   asBefore9(file);
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 8 })), { game: { ...original.game, design: createDesign() }, saves: [withoutValues(original.saves[0])] });
 });
@@ -210,14 +228,14 @@ test('goals count from the origin of their world', () => {
 test('a save may mean things that no longer exist', () => {
   const { game, saves: [known] } = content();
   const gone = {
-    ...known, worldId: 'gone', party: [{ actorId: 'gone', values: { gone: 3 } }], worlds: { gone: { gone: { picture: { tilesetId: 'gone', tileId: 'gone', count: 1, duration: 250 }, values: { gone: 3 } } } },
-    runs: [{ ...known.runs[0], worldId: 'gone', placedId: 'gone', rest: [{ ...createBlock('set', 'a'), target: 'gone', property: 'gone', value: true }, { ...createBlock('move', 'b'), target: 'gone' }, { ...createBlock('goto', 'c'), worldId: 'gone', x: -7, y: 3 }] }],
+    ...known, worldId: 'gone', party: [{ actorId: 'gone', values: { gone: 3 }, items: { gone: 3 } }], worlds: { gone: { gone: { picture: { tilesetId: 'gone', tileId: 'gone', count: 1, duration: 250 }, values: { gone: 3 } } } },
+    runs: [{ ...known.runs[0], worldId: 'gone', placedId: 'gone', rest: [{ ...createBlock('set', 'a'), target: 'gone', property: 'gone', value: true }, { ...createBlock('move', 'b'), target: 'gone' }, { ...createBlock('goto', 'c'), worldId: 'gone', x: -7, y: 3 }, { ...createBlock('give', 'd'), itemId: 'gone' }, { ...createBlock('if', 'e'), target: 'player', property: itemProperty('gone'), value: 1 }] }],
   };
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [/** @type {any} */ (gone)] })).saves, [gone]);
 });
 
 test('a file of version 2 opens without characters, its worlds stay', () => {
-  const file = JSON.parse(encodeGame(content()));
+  const file = fileBefore12();
   const { actors, playerId, things, ...game } = withoutThings(file.game);
   const old = { ...file, version: 2, game };
   assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...emptied(), actors: [], playerId: null });
@@ -253,7 +271,33 @@ const placedChild = (file) => file.game.worlds[0].placed.find(({ id }) => id ===
 const questionOf = (file) => file.game.actors[1].rules[1].blocks[0].else[0].else[2];
 const helpOf = (file) => questionOf(file).answers[0].blocks[0];
 
+/** The talk of the door: whether it is shut, whether there is a key, and what takes it. */
+const keyOf = (file) => file.game.worlds[0].placed[0].rules[2].blocks[0].then[0];
+const takeOf = (file) => keyOf(file).then[0];
+
 const breakages = {
+  'items missing': (file) => delete file.game.items,
+  'duplicate item': (file) => file.game.items.push(file.game.items[0]),
+  'item without a name': (file) => (file.game.items[0].name = ' '),
+  'item with unknown picture': (file) => (file.game.items[0].picture.tileId = 'gone'),
+  'item with a tile for characters': (file) => Object.assign(file.game.items[0].picture, { tilesetId: 'dorfbewohner', tileId: 'held' }),
+  'item with three lines': (file) => (file.game.items[0].text = 'a\nb\nc'),
+  'item 100 times at the beginning': (file) => (file.game.items[0].initial = 100),
+  'item less than never': (file) => (file.game.items[0].initial = -1),
+  'item that grants a missing property': (file) => (file.game.items[0].grants = ['gone']),
+  'item that grants a property of another character': (file) => (file.game.items[0].grants = ['folgt']),
+  'item that grants a number': (file) => (file.game.actors[0].properties.find(({ id }) => id === 'licht').initial = 3),
+  'item that grants twice': (file) => file.game.items[0].grants.push('licht'),
+  'unknown item given': (file) => (takeOf(file).itemId = 'gone'),
+  'item given or not': (file) => (takeOf(file).mode = 'throw'),
+  'no item given': (file) => (takeOf(file).count = 0),
+  '100 items given': (file) => (takeOf(file).count = 100),
+  'unknown item compared': (file) => (keyOf(file).property = itemProperty('gone')),
+  'item compared with yes': (file) => Object.assign(keyOf(file), { compare: 'is', value: true }),
+  'item of a door': (file) => (keyOf(file).target = 'self'),
+  'item that is set': (file) => Object.assign(helpOf(file), { property: itemProperty('laterne'), value: 1 }),
+  'bag in a save missing': (file) => delete file.saves[0].party[0].items,
+  'too many items in a save': (file) => (file.saves[0].party[0].items.laterne = 100),
   'design missing': (file) => delete file.game.design,
   'frame with eight fields': (file) => file.game.design.frame.pop(),
   'frame with ten fields': (file) => file.game.design.frame.push(null),

@@ -1,7 +1,8 @@
 // The running game: player, objects, characters and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 // and docs/architecture/characters-in-worlds.md
 import { DIRECTIONS, isActor } from './game.js';
-import { MIN_MOVE_TIME, allBlocks, blocksIn, cellOfGoal, createRule, isSpeech, limitNumber, shownAnswers, templateOf, typeFor } from './logic.js';
+import { beginItems, isGranted, limitItems } from './item.js';
+import { MIN_MOVE_TIME, allBlocks, blocksIn, cellOfGoal, createRule, isSpeech, itemOf, limitNumber, shownAnswers, templateOf, typeFor } from './logic.js';
 import {
   PRECISION, STEP_TIME, TICK, cellsOf, goalOf, isStanding, nextCell, standAt, startMotion, startStep, tickMotion, tickStep, ticksOf, waysTo,
   withWalkingTick,
@@ -38,10 +39,10 @@ import { showsSameTile } from './thing.js';
 /** The player on the way to a cell of a world. ticks: how many have passed. @typedef {{ worldId: string, x: number, y: number, facing: Direction, ticks: number }} Passage */
 /**
  * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
- * values: own properties of the player character, known in every world. text: of the open text or question, see speechOf.
+ * values: own properties of the player character, known in every world; playerValue tells what counts. items: numbers in the bag by id, all of the game. text: of the open text or question, see speechOf.
  * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. pushed: ticks that the player has been
  * pushing against a character. seed: see random.js.
- * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
+ * @typedef {{ worldId: string, mover: Mover, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, items: Record<string, number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, seed: number, rest: number }} Play
  */
 /** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
@@ -76,6 +77,18 @@ const playerIn = ({ actors, playerId }) => (playerId ? find(actors, playerId) : 
 const playerAt = (game, cell) => ({ ...standAt(cell), facing: cell.facing ?? playerIn(game)?.facing ?? 'down' });
 /** What the player character begins with. @param {Templates} game @returns {Play['values']} */
 export const beginValues = (game) => Object.fromEntries((playerIn(game)?.properties ?? []).map(({ id, initial }) => [id, initial]));
+
+/**
+ * What "Falls" reads: an own property, which is "yes" as long as something in the bag grants it, or the number of an item.
+ * @param {Pick<Game, 'items'>} game
+ * @param {Pick<Play, 'values'|'items'>} play
+ * @param {string} property
+ */
+export function playerValue(game, { values, items }, property) {
+  const itemId = itemOf(property);
+  if (itemId !== null) return items[itemId] ?? 0;
+  return values[property] === false && isGranted(game, items, property) ? true : values[property];
+}
 
 /** @param {Template} template @param {Placed} placed @returns {ThingState} */
 function stateOf(template, placed) {
@@ -283,8 +296,7 @@ class Stage {
     if (target === 'player') {
       const type = typeFor(target, playerIn(this.game), property);
       if (property === null || type === null) return null;
-      const { mover, values } = this.play;
-      return { id: target, property, type, value: property === 'facing' ? mover.facing : values[property] };
+      return { id: target, property, type, value: property === 'facing' ? this.play.mover.facing : playerValue(this.game, this.play, property) };
     }
     const id = this.idOf(target, run);
     const type = id === null ? null : typeFor(target, templateOfPlaced(this.game, this.worldOf(run.worldId), id), property);
@@ -552,6 +564,14 @@ const WORK = {
       return 'done';
     },
   },
+  give: {
+    run(stage, { mode, itemId, count }) {
+      const { play } = stage;
+      if (itemId === null || !Object.hasOwn(play.items, itemId)) return 'done';
+      play.items = { ...play.items, [itemId]: limitItems(play.items[itemId] + (mode === 'give' ? count : -count)) };
+      return 'done';
+    },
+  },
   say: { run: speak },
   ask: { run: speak },
   move: {
@@ -615,12 +635,13 @@ function setPlayerProperty(stage, block, run) {
   const found = stage.propertyOf(block, run);
   if (!found || stage.isBeginning) return 'done';
   const { play } = stage;
-  const { property, value: old } = found;
+  const { property } = found;
   if (property === 'facing') {
     if (!isStanding(play.mover)) return 'busy';
     if (DIRECTIONS.includes(block.value)) play.mover = { ...play.mover, facing: block.value };
     return 'done';
   }
+  const old = play.values[property]; // not what an item grants
   const value = block.mode === 'by' ? limitNumber(/** @type {number} */ (old) + block.value) : block.value;
   if (value !== old) play.values = { ...play.values, [property]: value };
   return 'done';
@@ -670,8 +691,8 @@ export function beginThings(game, world) {
   );
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
-  const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, worlds: [world] }, {
-    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), text: null, passage: null,
+  const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, items: game.items, worlds: [world] }, {
+    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), worlds: { [world.id]: states }, runs: [], values: beginValues(game), items: beginItems(game), text: null, passage: null,
     hailed: null, pushed: 0, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
@@ -698,6 +719,7 @@ export const beginPlay = (game, start, seed = 0) => ({
   worlds: beginWorlds(game),
   runs: [],
   values: beginValues(game),
+  items: beginItems(game),
   text: null,
   passage: null,
   hailed: null,

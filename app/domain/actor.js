@@ -2,8 +2,8 @@
 import { altersAnimation, showsTile, tileIndexAt } from './animation.js';
 import { DEFAULT_LOOK_DURATION, MAX_COUNT, cleanName } from './game.js';
 import { changeEntry } from './list.js';
-import { withoutProperty } from './logic.js';
-import { changeBlocks, changeTemplate, removeTemplate, sumOf, usesOf, withFields } from './template.js';
+import { itemOf, withoutProperty } from './logic.js';
+import { changeBlocks, changeTemplate, removeTemplate, sumOf, usesOf, withFields, withoutGrants } from './template.js';
 
 /** @typedef {import('./game.js').Actor} Actor */
 /** @typedef {import('./game.js').Cell} Cell */
@@ -30,22 +30,23 @@ export const addActor = (game, actor) => ({
   ...game, actors: [...game.actors, actor], playerId: game.playerId ?? actor.id,
 });
 
-/** Blocks that read or set a property of the player character. @type {import('./template.js').Matches} */
-const usesPlayer = (block) => 'property' in block && block.target === 'player' && block.property !== null;
+/** Blocks that read or set a property of the player character; the bag belongs to the game. @type {import('./template.js').Matches} */
+const usesPlayer = (block) => 'property' in block && block.target === 'player' && block.property !== null && itemOf(block.property) === null;
 /** @param {Game} game */
 export const countPlayerBlocks = (game) => sumOf(usesOf(game, usesPlayer));
 
 /**
- * Another character becomes the player. It gets the properties that blocks use and that it lacks, so that the story keeps working;
- * without a character these blocks lose their property.
+ * Another character becomes the player. It gets the properties that blocks use or items grant and that it lacks, so that the story keeps
+ * working; without a character blocks and items lose them.
  * @param {Game} game
  * @param {Actor|undefined} old
  * @param {Actor|undefined} next
  * @returns {Game}
  */
 function playWith(game, old, next) {
-  if (!next) return { ...changeBlocks(game, usesPlayer, withoutProperty), playerId: null };
-  const isUsed = (/** @type {string} */ id) => usesOf(game, (block, owner) => usesPlayer(block, owner) && /** @type {any} */ (block).property === id).length > 0;
+  if (!next) return { ...withoutGrants(changeBlocks(game, usesPlayer, withoutProperty), () => true), playerId: null };
+  const isUsed = (/** @type {string} */ id) =>
+    game.items.some(({ grants }) => grants.includes(id)) || usesOf(game, (block, owner) => usesPlayer(block, owner) && /** @type {any} */ (block).property === id).length > 0;
   const missing = (old?.properties ?? []).filter(({ id }) => !next.properties.some((entry) => entry.id === id) && isUsed(id));
   const changed = missing.length ? changeTemplate(game, next.id, (actor) => ({ ...actor, properties: [...actor.properties, ...missing] })) : game;
   return { ...changed, playerId: next.id };

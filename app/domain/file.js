@@ -4,10 +4,11 @@ import {
   DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
 import {
-  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
-  countBlocks, isText, templateOf, typeFor, typeOfProperty,
+  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
+  countBlocks, isText, itemOf, templateOf, typeFor, typeOfProperty,
 } from './logic.js';
 import { ticksOf } from './movement.js';
+import { grantable } from './item.js';
 import { contains } from './paint.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
 import { startFacing } from './start.js';
@@ -18,7 +19,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 11;
+export const VERSION = 12;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -35,6 +36,7 @@ export const MIGRATIONS = {
   8: (file) => ({ ...file, saves: file.saves.map(addPartyValues) }),
   9: (file) => ({ ...file, game: addStartFacing(file.game) }),
   10: (file) => ({ ...file, game: addDesign(file.game) }),
+  11: (file) => ({ ...file, game: addItems(file.game), saves: file.saves.map(addPartyItems) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -77,6 +79,12 @@ export const addStartFacing = (game) => ({ ...game, start: game.start && { ...ga
 
 /** Version 10 to 11, also for stored games: dialogues have a design, at first the standard one. @returns {any} */
 export const addDesign = (game) => ({ ...game, design: createDesign() });
+
+/** Version 11 to 12, also for stored games: items are new. @returns {any} */
+export const addItems = (game) => ({ ...game, items: [] });
+
+/** Version 11 to 12, also for stored saves: the player has a bag. @returns {any} */
+export const addPartyItems = (save) => ({ ...save, party: save.party.map((member) => ({ ...member, items: {} })) });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -209,7 +217,7 @@ function readGame(game) {
   check(Array.isArray(game.palette) && game.palette.length === PALETTE_SIZE && game.palette.every(isColor));
   const tilesets = readList(game.tilesets, readTileset);
   const templates = readTemplates(game, tilesets);
-  const { things, actors } = templates;
+  const { things, actors, items } = templates;
   const worlds = readList(game.worlds, (world) => readWorld(world, tilesets, templates, game.worlds));
   check(actors.length ? actors.some((actor) => actor.id === game.playerId) : game.playerId === null);
   return {
@@ -222,6 +230,7 @@ function readGame(game) {
     actors,
     playerId: game.playerId,
     things,
+    items,
     design: readDesign(game.design, tilesets),
   };
 }
@@ -284,13 +293,16 @@ function readTemplates(game, tilesets) {
     playerId: game.playerId, // checked with the rest of the game
     things: readList(game.things, (thing) => readThing(thing, tiles)),
     actors: readList(game.actors, (actor) => readActor(actor, characterTiles)),
+    items: /** @type {import('./game.js').Item[]} */ ([]),
   };
   const { things, actors } = templates;
+  const granted = new Set(grantable(templates).map(({ id }) => id));
+  templates.items = readList(game.items, (item) => readItem(item, tiles, granted));
   check(!things.some(({ id }) => actors.some((actor) => actor.id === id)));
   // Rules can mean any template
   const withRules = (list, source) =>
     list.map((template, index) => ({ ...template, rules: readRules(source[index].rules, { templates, template, world: null, worlds: game.worlds, tiles }) }));
-  return { playerId: templates.playerId, things: withRules(things, game.things), actors: withRules(actors, game.actors) };
+  return { ...templates, things: withRules(things, game.things), actors: withRules(actors, game.actors) };
 }
 
 /** Without its rules. @returns {import('./game.js').Actor} */
@@ -316,6 +328,19 @@ const readThing = ({ id, name, picture, isWalkable, properties }, tiles) => ({
   properties: readProperties(properties),
   rules: [],
 });
+
+/** @param {any} item @param {Map<string, Set<string>>} tiles @param {Set<string>} granted ids of properties that it may grant @returns {import('./game.js').Item} */
+function readItem({ id, name, picture, text, initial, grants }, tiles, granted) {
+  check(isText(text));
+  return {
+    id: readId(id), name: readText(name), picture: picture === null ? null : readCell(picture, tiles), text,
+    initial: readInt(initial, 0, MAX_ITEM_COUNT),
+    grants: readList(grants, (propertyId) => {
+      check(granted.has(propertyId));
+      return propertyId;
+    }, (propertyId) => propertyId),
+  };
+}
 
 /** @returns {import('./game.js').Property[]} */
 const readProperties = (properties) =>
@@ -407,6 +432,11 @@ const BLOCKS = {
     else: readBlocks(block.else, context, depth + 1),
   }),
   set: (block, context) => readChoice(block, context, 'mode', ['to', 'by']),
+  give({ mode, itemId, count }, context) {
+    check(mode === 'give' || mode === 'take');
+    if (context) check(itemId === null || hasItem(context, itemId));
+    return { mode, itemId: itemId === null ? null : readId(itemId), count: readInt(count, 1, MAX_ITEM_COUNT) };
+  },
   say({ text }) {
     check(isText(text));
     return { text };
@@ -438,6 +468,9 @@ const BLOCKS = {
   },
 };
 
+/** @param {RuleContext} context @param {string} id */
+const hasItem = ({ templates }, id) => templates.items.some((item) => item.id === id);
+
 /** Target, property and value. The word between them ("mode" or "compare") offers more than the first one only for numbers. */
 function readChoice(block, context, word, words) {
   const { target, property, value } = block;
@@ -447,6 +480,8 @@ function readChoice(block, context, word, words) {
   }
   const template = templateOfTarget(context.templates, context, target);
   check(target === null || target === 'player' || (template && (word === 'mode' || templateOf(target) === null)));
+  const itemId = itemOf(property);
+  check(itemId === null || (word === 'compare' && hasItem(context, itemId)));
   const type = typeFor(target, template, property);
   check(type !== null || (property === null && value === null));
   check(words.includes(block[word]) && (type === 'number' || block[word] === words[0]));
@@ -588,9 +623,9 @@ function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, w
     id: readId(id),
     gameId: readId(gameId),
     savedAt: readInt(savedAt, 0, MAX_TIME),
-    party: readList(party, ({ actorId, values }) => ({
-      actorId: readId(actorId), values: readRecord(values, (value) => /** @type {boolean|number} */ (readValue(value, typeof value))),
-    }), ({ actorId }) => actorId),
+    party: readList(party, ({ actorId, values, items }) => ({
+      actorId: actorId === null ? null : readId(actorId), items: readRecord(items, (count) => readInt(count, 0, MAX_ITEM_COUNT)), values: readRecord(values, (value) => /** @type {boolean|number} */ (readValue(value, typeof value))),
+    }), ({ actorId }) => String(actorId)),
     worldId: readId(worldId),
     ...readPoint({ x, y }),
     facing: readDirection(facing),

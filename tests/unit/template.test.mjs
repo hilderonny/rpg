@@ -71,7 +71,7 @@ test('deleting a character takes the placed ones along and empties targets', () 
 
 test('own properties of characters: counted, and removed everywhere', () => {
   const game = setValue(start(), 'w', 'f2', 'satt', true);
-  assert.deepEqual(countPropertyUses(game, 'fischer', 'satt'), { blocks: 1, placed: 1 });
+  assert.deepEqual(countPropertyUses(game, 'fischer', 'satt'), { blocks: 1, placed: 1, items: 0 });
   const less = removeProperty(game, 'fischer', 'satt');
   assert.deepEqual([templateById(less, 'fischer').properties, placed(less, 'f2').values], [[], {}]);
   assert.equal(templateById(less, 'kind').rules[0].blocks[0].property, null);

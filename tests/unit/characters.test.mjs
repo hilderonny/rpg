@@ -56,7 +56,7 @@ test('waiting stands still in a world that was left', () => {
   const child = { id: 'f', thingId: 'F', name: 'F', x: 0, y: 0, values: {}, rules: null };
   const mat = (id, to, x) => ({ id, thingId: 'M', name: id, x, y: 0, values: {}, rules: [on('enter', goto(to, 4, 0))] });
   const game = {
-    worlds: [world('w', [child, mat('m', 'v', 3)]), world('v', [mat('n', 'w', 3)])], playerId: null,
+    worlds: [world('w', [child, mat('m', 'v', 3)]), world('v', [mat('n', 'w', 3)])], playerId: null, items: [],
     things: [{ id: 'M', name: 'M', picture: null, isWalkable: true, properties: [], rules: [] }],
     actors: [{ id: 'F', name: 'F', looks: {}, facing: 'down', isVisible: true, properties: [], rules: [on('repeat', wait(3000), move('self', 'right'))] }],
   };

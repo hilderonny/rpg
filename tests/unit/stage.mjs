@@ -18,7 +18,7 @@ export const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`
  * { isWalkable, properties: { name: initial }, values, rules }, for characters { isActor: true, facing, isVisible, ... };
  * '@' describes the player character, which is not placed
  */
-export function begin(rows, things = {}, more = [], seed = 0) {
+export function begin(rows, things = {}, more = [], seed = 0, items = []) {
   const width = rows[0].length;
   const letters = [...rows.join('')];
   const at = (index) => ({ x: index % width, y: Math.floor(index / width) });
@@ -32,7 +32,7 @@ export function begin(rows, things = {}, more = [], seed = 0) {
   );
   placed.push(...more);
   const world = { id: 'w', width, height: rows.length, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)), placed };
-  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true), playerId: things['@'] ? '@' : null };
+  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true), playerId: things['@'] ? '@' : null, items };
   let play = beginPlay(game, { world, ...at(letters.indexOf('@')) }, seed);
   return {
     game, world,

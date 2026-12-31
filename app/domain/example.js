@@ -1,6 +1,7 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
 import { childLooks, elder, elderLooks, fisherLooks, heroLooks } from '../art/characters.js';
 import { nightFrame, woodFrame } from '../art/frames.js';
+import { apple, boots, fins, key, lantern, letter } from '../art/items.js';
 import { cut, paint } from '../art/picture.js';
 import {
   buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
@@ -9,6 +10,7 @@ import {
   bed, cliff, cloud, darkStone, door, fire, flowers, grass, mat, path, pathEdges, planks, roof, rug, stone, table, tree, water,
 } from '../art/world.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
+import { itemProperty } from './logic.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT, nearestSlot } from './palette.js';
 
 /** @typedef {import('../art/picture.js').Picture} Picture */
@@ -33,6 +35,7 @@ const CLOUDS = [[1, 1], [14, 4], [19, 12], [5, 13], [12, 20]];
 const THINGS_ID = 'gegenstaende';
 /** By tile id. @type {Record<string, Picture>} */
 const THING_PICTURES = {
+  flossen: fins, sprungstiefel: boots, laterne: lantern, schluessel: key, apfel: apple, brief: letter,
   'tuer-zu': door, 'tuer-offen': doorOpen, 'knopf-aus': buttonOff, 'knopf-an': buttonOn, 'hebel-aus': leverOff, 'hebel-an': leverOn,
   schild: sign, 'truhe-zu': chestShut, 'truhe-offen': chestOpen, klippe: cliff,
   fussmatte: mat,
@@ -123,6 +126,7 @@ export function createExample() {
     actors: createActors(),
     playerId: 'held',
     things: createThings(),
+    items: createItems(),
     design: {
       frame: woodFrame.map((_, field) => ({ tilesetId: FRAMES_ID, tileId: woodTile(field) })),
       textSlot: nearestSlot('#3a2408'), markSlot: nearestSlot('#ffb347'), font: 'round',
@@ -241,7 +245,20 @@ function createHouse(idOf) {
   }
   return {
     id: HOUSE_ID, name: 'Haus', width, height, cellWidth: SIZE, cellHeight: SIZE, layers: [ground, objects], characterLayerId: objects.id, blocked,
-    placed: [place('fussmatte', 'Fußmatte 1', EXIT.x, EXIT.y, whenEntered(open('hinaus', WORLD_ID, 5, 6, 'down')))], origin: { x: 0, y: 0 },
+    placed: [
+      place('fussmatte', 'Fußmatte 1', EXIT.x, EXIT.y, whenEntered(open('hinaus', WORLD_ID, 5, 6, 'down'))),
+      // In a dark corner: whoever has the lantern can see it
+      place('truhe', 'Truhe 2', 1, 6, whenTalkedTo(ifIs('hell', 'player', 'licht', true,
+        [
+          ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
+            set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')),
+            say('fund', 'Im Schein der Laterne findest du\nden zweiten alten Stiefel!'),
+          ]),
+        ],
+        [say('dunkel', 'In dieser Ecke ist es viel zu dunkel.\nEine Laterne müsste man haben.')],
+      ))),
+    ],
+    origin: { x: 0, y: 0 },
   };
 }
 
@@ -266,6 +283,10 @@ const ask = (id, text, answers) => ({ id, kind: 'ask', text, answers: answers.ma
 const ifIs = (id, target, property, value, then, otherwise) => ({
   id, kind: /** @type {const} */ ('if'), target, property, compare: /** @type {const} */ ('is'), value, then, else: otherwise,
 });
+/** @param {string} id @param {'give'|'take'} mode @param {string} itemId @returns {import('./game.js').GiveBlock} */
+const give = (id, mode, itemId) => ({ id, kind: 'give', mode, itemId, count: 1 });
+/** At least one is in the bag. @param {string} id @param {string} itemId @param {import('./game.js').Block[]} then @param {import('./game.js').Block[]} otherwise @returns {import('./game.js').IfBlock} */
+const ifHas = (id, itemId, then, otherwise) => ({ id, kind: 'if', target: 'player', property: itemProperty(itemId), compare: 'atLeast', value: 1, then, else: otherwise });
 /** @param {string} id @param {string} worldId @param {number} x @param {number} y @param {Direction} direction @returns {import('./game.js').GotoBlock} */
 const open = (id, worldId, x, y, direction) => ({ id, kind: 'goto', worldId, x, y, direction });
 /** @param {import('./game.js').Block[]} blocks @returns {import('./game.js').Rule[]} */
@@ -283,6 +304,12 @@ const doorRules = () => [{
     [set('bild-zu', 'self', 'picture', showing('tuer-zu')), set('versperrt', 'self', 'walkable', false)],
   )],
 }];
+
+/** The lantern shows what an item can do, the key how it is used up. @returns {import('./game.js').Item[]} */
+const createItems = () => [
+  { id: 'laterne', name: 'Laterne', picture: showing('laterne'), text: 'Laterne: Damit siehst du auch\nin dunklen Ecken etwas.', initial: 0, grants: ['licht'] },
+  { id: 'schluessel', name: 'Schlüssel', picture: showing('schluessel'), text: 'Schlüssel: Er passt zur Tür\ndes Hauses.', initial: 0, grants: [] },
+];
 
 /** The templates know only themselves and the player (decision 0058). @returns {import('./game.js').Thing[]} */
 const createThings = () => [
@@ -330,7 +357,7 @@ function createActors() {
   const actor = (id, name, looks, rules = [], properties = []) => ({ id, name, looks, facing: 'down', isVisible: true, properties, rules });
   return [
     actor('held', 'Held', { up: walking('up'), right: walking('right'), down: walking('down'), left: walking('left') }, [], [
-      { id: 'hilft', name: 'hilft', initial: false }, { id: 'truhe', name: 'Truhe gefunden', initial: false },
+      { id: 'hilft', name: 'hilft', initial: false }, { id: 'truhe', name: 'Truhe gefunden', initial: false }, { id: 'licht', name: 'hat Licht', initial: false },
     ]),
     actor('dorfaelteste', 'Dorfälteste', { ...looksOf('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
       ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
@@ -345,7 +372,9 @@ function createActors() {
       ])),
     ]),
     actor('fischer', 'Fischer', looksOf('fischer'), [
-      ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(say('text', 'Fischer: Heute beißt nichts an.')),
+      ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(ifHas('falls', 'laterne', [say('text', 'Fischer: Heute beißt nichts an.')], [
+        say('geschenk', 'Fischer: Heute beißt nichts an, ich gehe bald heim.\nNimm meine Laterne, ich brauche sie nicht mehr.'), give('geben', 'give', 'laterne'),
+      ])),
     ]),
     actor('kind', 'Kind', looksOf('kind'), [
       ...again(ifIs('falls', 'self', 'folgt', true, [move('folgen', 'self', 'toPlayer', 1, 300)], [])),
@@ -363,10 +392,16 @@ const settle = (actorId, name, x, y) => ({ id: `${actorId}-1`, thingId: actorId,
 /** @param {string} thingId @param {string} name ends with a number @param {number} x @param {number} y @param {import('./game.js').Rule[]|null} [rules] @returns {import('./game.js').Placed} */
 const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.split(' ')[1]}`, thingId, name, x, y, values: {}, rules });
 
-/** The button frees the lever, the lever opens the door, the door leads into the house. The chest belongs to the elder. The characters are on their way. @returns {import('./game.js').Placed[]} */
+/** The door leads into the house. The key opens it, or the lever, which the button frees; so saves from before there was a key have no dead end. The key lies in the chest, which belongs to the elder. The characters are on their way. @returns {import('./game.js').Placed[]} */
 function placeAll() {
   return [
-    place('tuer', 'Tür 1', 5, 5, [...whenEntered(open('hinein', HOUSE_ID, 4, 6, 'up')), ...doorRules()]),
+    place('tuer', 'Tür 1', 5, 5, [...whenEntered(open('hinein', HOUSE_ID, 4, 6, 'up')), ...doorRules(), {
+      id: 'aufschliessen', trigger: { kind: 'talk' },
+      blocks: [ifIs('zu', 'self', 'offen', false, [ifHas('hat', 'schluessel',
+        [give('verbrauchen', 'take', 'schluessel'), set('oeffnen', 'self', 'offen', true)],
+        [say('verschlossen', 'Abgeschlossen.\nIrgendwo muss ein Schlüssel sein.')],
+      )], [])],
+    }]),
     place('knopf', 'Knopf 1', 9, 7, whenTalkedTo(
       set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an')),
       say('text', 'Klick! Jetzt lässt sich der Hebel bewegen.'),
@@ -380,7 +415,8 @@ function placeAll() {
       ifIs('hilft', 'player', 'hilft', true,
         [
           set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), set('gefunden', 'player', 'truhe', true),
-          say('fund', 'Das muss die Truhe der Dorfältesten sein!\nDarin liegt ein alter Stiefel.'),
+          give('schluessel', 'give', 'schluessel'),
+          say('fund', 'Das muss die Truhe der Dorfältesten sein!\nDarin liegen ein alter Stiefel und ein Schlüssel.'),
         ],
         [say('fremd', 'Eine fremde Truhe. Wem sie wohl gehört?')],
       ),

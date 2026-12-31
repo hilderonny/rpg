@@ -20,6 +20,8 @@ export const MAX_TEXT = 200;
 export const MAX_ANSWERS = 4;
 export const MAX_ANSWER = 40;
 export const MAX_NUMBER = 999_999;
+/** Of one item, in the bag and in a block. */
+export const MAX_ITEM_COUNT = 99;
 export const MAX_DEPTH = 8;
 /** Blocks per object, "Wenn" included. */
 export const MAX_BLOCKS = 200;
@@ -28,6 +30,7 @@ export const MAX_BLOCKS = 200;
 const FRESH = {
   if: () => ({ target: 'self', property: null, compare: 'is', value: null, then: [], else: [] }),
   set: () => ({ target: 'self', property: null, mode: 'to', value: null }),
+  give: () => ({ mode: 'give', itemId: null, count: 1 }),
   say: () => ({ text: '' }),
   ask: () => ({ text: '', answers: [{ id: 'ja', text: 'Ja', blocks: [] }, { id: 'nein', text: 'Nein', blocks: [] }] }),
   move: () => ({ target: 'player', direction: 'down', count: 1, duration: 250 }),
@@ -48,6 +51,12 @@ const ALL = 'all:';
 export const allOf = (templateId) => ALL + templateId;
 /** Id of the template, null for other targets. @param {string|null} target */
 export const templateOf = (target) => (target?.startsWith(ALL) ? target.slice(ALL.length) : null);
+
+const ITEM = 'item:';
+/** The property "how many of this item are in the bag", only for "if" and the player. @param {string} itemId */
+export const itemProperty = (itemId) => ITEM + itemId;
+/** Id of the item, null for other properties. @param {string|null} property */
+export const itemOf = (property) => (property?.startsWith(ITEM) ? property.slice(ITEM.length) : null);
 
 // Goals
 
@@ -267,7 +276,10 @@ const isMissing = (target, property) => target === 'player' && property === 'vis
 /** Fixed properties that a block can mean. @param {string|null} target @param {Template} template of the target */
 export const fixedIdsFor = (target, template) => fixedIdsOf(template).filter((id) => !isMissing(target, id));
 /** @param {string|null} target @param {Template|undefined|null} template of the target @param {string|null} property @returns {ValueType|null} null: a block cannot mean it */
-export const typeFor = (target, template, property) => (property !== null && isMissing(target, property) ? null : typeOfProperty(template, property));
+export function typeFor(target, template, property) {
+  if (target === 'player' && itemOf(property) !== null) return 'number';
+  return property !== null && isMissing(target, property) ? null : typeOfProperty(template, property);
+}
 
 /** Without property and value; for a block that has none, nothing changes. @param {Block} block @returns {Block} */
 export const withoutProperty = (block) =>
@@ -279,10 +291,12 @@ const PLAIN = { if: { compare: 'is' }, set: { mode: 'to' } };
 /**
  * Fields of a block after choosing a property: with a value that fits.
  * @param {Block} block
- * @param {Template} template of the target
+ * @param {Template|null} template of the target, null for the player in a game without characters
  * @param {string} property
  */
 export function chooseProperty(block, template, property) {
+  if (itemOf(property) !== null) return { property, value: 1, compare: 'atLeast' }; // it is in the bag
+  if (!template) return {};
   const type = typeOfProperty(template, property);
   const picture = isActor(template) ? null : template.picture;
   const value = { picture, direction: 'down', boolean: true, number: 0 }[/** @type {ValueType} */ (type)];

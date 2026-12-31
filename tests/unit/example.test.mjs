@@ -188,6 +188,40 @@ test('every goal is a free cell', () => {
   ]);
 });
 
+/** Walks to the door of the house from below. */
+const atDoor = (play) => perform({ ...play, worldId: 'quellental', mover: { ...play.mover, x: 5, y: 7, step: null } }, 'u');
+
+test('the key from the chest opens the door and is used up', () => {
+  const begin = beginPlay(game, { world: game.worlds[0], x: 14, y: 10 });
+  const shut = perform(atDoor(begin), 'uA');
+  assert.match(shut.text, /^Abgeschlossen/);
+  const found = perform({ ...begin, values: { ...begin.values, hilft: true } }, 'dAA');
+  assert.deepEqual([found.items, found.text], [{ laterne: 0, schluessel: 1 }, null]);
+  const open = perform(atDoor(found), 'uA');
+  assert.deepEqual([open.items.schluessel, open.text, open.worlds.quellental['tuer-1'].isWalkable], [0, null, true]);
+  assert.equal(perform(open, 'u').worldId, 'haus');
+});
+
+test('an open door takes no key', () => {
+  const begin = beginPlay(game, { world: game.worlds[0], x: 9, y: 8 });
+  const opened = perform({ ...begin, items: { ...begin.items, schluessel: 2 } }, '');
+  const once = perform(atDoor(opened), 'uA');
+  assert.equal(interact(game, once).items.schluessel, 1);
+});
+
+test('the fisherman gives his lantern once, and only with it the dark corner shows its chest', () => {
+  const begin = beginPlay(game, { world: game.worlds[0], x: 18, y: 8 });
+  const talked = interact(game, { ...begin, mover: { ...begin.mover, facing: 'left' } });
+  assert.match(talked.text, /^Fischer: .*\nNimm meine Laterne/);
+  const given = interact(game, talked);
+  assert.equal(given.items.laterne, 1);
+  const again = interact(game, given);
+  assert.deepEqual([again.text, interact(game, again).items.laterne], ['Fischer: Heute beißt nichts an.', 1]);
+  const inCorner = (play) => perform({ ...play, worldId: 'haus', mover: { ...play.mover, x: 2, y: 6 } }, 'lA').text;
+  assert.match(inCorner(begin), /zu dunkel/);
+  assert.match(inCorner(given), /^Im Schein der Laterne/);
+});
+
 test('sign and chest show a text, the cliff leads only downwards', () => {
   const at = (x, y) => beginPlay(game, { world: game.worlds[0], x, y });
   assert.match(perform(at(8, 10), 'dA').text, /^Vorsicht, Klippe/);

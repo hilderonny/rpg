@@ -14,7 +14,7 @@ import { contains, linePoints } from './paint.js';
 /** @typedef {import('./game.js').Template} Template */
 /** @typedef {import('./game.js').World} World */
 /** @typedef {import('./paint.js').Point} Point */
-/** @typedef {Pick<Game, 'things'|'actors'|'playerId'>} Templates */
+/** @typedef {Pick<Game, 'things'|'actors'|'playerId'|'items'>} Templates */
 /** Where a rule belongs to. @typedef {{ template: Template, world: World|null, placed: Placed|null }} Owner  world, placed: null for the logic of a template */
 /** @typedef {(block: Block, owner: Owner) => boolean} Matches */
 
@@ -163,7 +163,7 @@ const usesProperty = (game, templateId, propertyId) => (block, owner) =>
 const waitsForProperty = ({ trigger }, { template }, templateId, propertyId) =>
   template.id === templateId && trigger.kind === 'change' && trigger.propertyId === propertyId;
 
-/** What a property takes with it. blocks: with "Wenn"; placed: objects with a value of their own. @param {Game} game @param {string} templateId @param {string} propertyId */
+/** What a property takes with it. blocks: with "Wenn"; placed: objects with a value of their own; items: those that grant it. @param {Game} game @param {string} templateId @param {string} propertyId */
 export const countPropertyUses = (game, templateId, propertyId) => ({
   blocks:
     sumOf(usesOf(game, usesProperty(game, templateId, propertyId))) +
@@ -171,6 +171,7 @@ export const countPropertyUses = (game, templateId, propertyId) => ({
   placed: game.worlds
     .flatMap(({ placed }) => placed)
     .filter((entry) => entry.thingId === templateId && Object.hasOwn(entry.values, propertyId)).length,
+  items: templateId === game.playerId ? game.items.filter(({ grants }) => grants.includes(propertyId)).length : 0,
 });
 
 /** Blocks with it stay with an empty slot. @param {Game} game @param {string} templateId @param {string} propertyId */
@@ -181,12 +182,17 @@ export function removeProperty(game, templateId, propertyId) {
   const without = changeTemplate(cleaned, templateId, (template) =>
     withFields(template, { properties: mapSame(template.properties, (entry) => (entry.id === propertyId ? null : entry)) }),
   );
-  return changeAllPlaced(without, (placed) => {
+  const ungranted = templateId === game.playerId ? withoutGrants(without, (id) => id === propertyId) : without;
+  return changeAllPlaced(ungranted, (placed) => {
     if (placed.thingId !== templateId || !Object.hasOwn(placed.values, propertyId)) return placed;
     const { [propertyId]: gone, ...values } = placed.values;
     return { ...placed, values };
   });
 }
+
+/** Items stop granting these properties. @param {Game} game @param {(propertyId: string) => boolean} matches */
+export const withoutGrants = (game, matches) =>
+  withFields(game, { items: mapSame(game.items, (item) => (item.grants.some(matches) ? { ...item, grants: item.grants.filter((id) => !matches(id)) } : item)) });
 
 // Placed objects
 
