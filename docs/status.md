@@ -19,6 +19,7 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M11 | Dialogue design per game | plans/M11-dialogue-design.md | done |
 | M7a | Items, bag | plans/M7a-items.md | in progress |
 | M7b | Bumping, jumping, looks | plans/M7b-bump-jump-looks.md | planned |
+| M13 | Link with screenshot from hilderonny.github.io (0084) | – | idea |
 | M8 | Player levels, achievements | – | idea |
 | M9 | Quests | – | idea |
 | M16 | Online user manual: screenshots, tutorials, examples | – | idea |

@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-31
+- **Note:** M13 stays after all, see 0084.
 
 ## Context
 The milestone list held ideas for after the core of the app.
