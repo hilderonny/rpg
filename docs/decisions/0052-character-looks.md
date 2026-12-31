@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-29
+- **Note:** several looks per character, see 0081.
 
 ## Context
 Characters need pictures for four directions, standing and walking.

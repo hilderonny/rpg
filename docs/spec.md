@@ -2,7 +2,7 @@
 
 _Entsteht im Dialog zwischen Auftraggeber und Claude (`/start-project`). Danach ändert Claude es nur auf ausdrücklichen Wunsch._
 
-**Stand: 30.12.2026.** Mit **(V)** markierte Punkte sind unbestätigte Vorschläge von Claude, alles andere ist vom Auftraggeber vorgegeben oder bestätigt.
+**Stand: 31.12.2026.** Mit **(V)** markierte Punkte sind unbestätigte Vorschläge von Claude, alles andere ist vom Auftraggeber vorgegeben oder bestätigt.
 
 ## Ziel und Nutzer
 Eine Web-App (PWA) nach Art des RPG Maker: Der Auftraggeber baut damit Top-Down-Rollenspiele und spielt sie selbst. Im Mittelpunkt stehen Erkundung, die Interaktion mit Gegenständen, Objekten und NPCs sowie das Erzählen und Erleben von Geschichten. Langfristig sollen sich früher gespielte RPGs vollständig nachbauen lassen.
@@ -35,9 +35,9 @@ Editieren und Spielen sind getrennt:
 - Genau eine Ebene je Welt ist als die festgelegt, auf der sich die Figuren bewegen. Einen Wechsel der Ebene gibt es nicht, also keine Treppen und keine Brücken, unter denen man hindurchgeht.
 - Animation über die Feldeigenschaft „Tile-Anzahl“: Bei 1 wird nur das gewählte Tile gezeichnet. Bei 4 wechseln sich das Tile und seine drei Nachfolger im Tileset im Abstand von 250 ms ab, zum Beispiel für Wasser.
 - (V) Alle Felder laufen im gemeinsamen Takt; der Abstand ist je Feld änderbar. Laufanimationen von Figuren folgen demselben Prinzip.
-- Jedes Feld ist anfangs begehbar und lässt sich sperren. Klippen sind keine Begehbarkeit, sondern ein Ereignis: Wer ein Klippenfeld betritt, wird um eine festgelegte Anzahl Felder in eine festgelegte Richtung bewegt.
+- Jedes Feld ist anfangs begehbar und lässt sich sperren.
 - Beim Anlegen einer Welt gibt man Breite und Höhe direkt ein, vorbelegt mit 40 × 30 Feldern. Die Feldgröße steht danach fest; zur Auswahl stehen Tilesets mit derselben Tile-Größe.
-- Untergrundart am Feld (Land, Wasser …), damit nur schwimmt, wer es kann. Kommt mit der Ausrüstung (Stufe 7).
+- Wasser, Gräben und Klippen sind Objekte. Ihre Logik startet, wenn die Spielfigur sie betreten will („angestoßen“), und entscheidet: darauf gehen, darüberspringen oder etwas anderes. Eine Untergrundart gibt es nicht.
 - Portale zwischen Welten als Logikblock: „Wenn betreten: öffne Welt Z, setze die Spielfigur auf Feld X/Y mit Blickrichtung rechts“.
 - Vorlagen: Objekte und NPCs einmal definieren und beliebig oft platzieren. Änderungen wirken überall, einzelne Exemplare dürfen abweichen.
 - Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Objekte, Baumwipfel, Wolken. Je Ebene: Name, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
@@ -53,7 +53,7 @@ Editieren und Spielen sind getrennt:
 - Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte (bei gerader Breite links der Mitte). Welche übrigen Felder andere Figuren blockieren, ist je Figur einstellbar. Hindernisse prüfen sie nicht, eine große Figur kann also in Wände ragen.
 - Je Blickrichtung ein Tile und eine Tile-Anzahl wie bei Feldern: Beim Gehen läuft die Animation, im Stehen ist das erste Tile zu sehen. Eine leere Richtung sieht aus wie „nach unten“.
 - Eine Figur je Spiel ist die Spielfigur.
-- Definierbare Bewegungsarten: laufen ab Stufe 3, springen und schwimmen mit der Ausrüstung (Stufe 7).
+- Eine Figur hat beliebig viele selbst benannte Aussehen, zum Beispiel Gehen, Schwimmen, Rennen. Jedes hat eigene Tiles je Blickrichtung und ein eigenes Tempo; Logikblöcke schalten um. Rennen auf Tastendruck gibt es vorerst nicht.
 - Spielfigur und NPCs bewegen sich in Echtzeit, aber nur feldweise wie in Pokémon. Freie Bewegung ist eine mögliche spätere Erweiterung.
 - Man kann mit NPCs interagieren.
 - Interaktionsmöglichkeiten und Dialoge werden im Editor bearbeitet.
@@ -84,7 +84,8 @@ Editieren und Spielen sind getrennt:
 - Inventar und Ausrüstung; Spielerlevels und Erfolge.
 - Quests (Aufgaben), später.
 - Der Spielstand ist für eine Gruppe von Charakteren ausgelegt, zunächst mit genau einer Figur.
-- Ausrüstung verleiht Fähigkeiten: Flossen zum Schwimmen, eine Laterne für dunkle Höhlen. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
+- Gegenstände haben Bild, Name und zwei Zeilen Beschreibung. In der Tasche sieht man sie an; Benutzen kommt vielleicht später.
+- Ausrüstung verleiht Fähigkeiten: Ein Gegenstand setzt frei wählbare Ja/Nein-Eigenschaften der Spielfigur auf Ja, solange er in der Tasche ist, zum Beispiel Flossen „kann schwimmen“. Der Besitz genügt, Anlegen gibt es nicht. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
 
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
@@ -131,7 +132,7 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 | 4 | Interaktionen mit Objekten, zum Beispiel Knöpfe und Türen | Ereignissystem und erster Spielstand; einfache Texte wie Schilder |
 | 5 | Portale zwischen Welten | Logikblock mit Welt, Feld und Blickrichtung, direkt nach Stufe 4 |
 | 6 | NPC-Verhalten und ereignisbasierte Dialoge | Figuren in Welten setzen |
-| 7 | Inventar, Ausrüstung | Untergrundart, schwimmen, springen |
+| 7 | Inventar, Ausrüstung | Fähigkeiten durch Gegenstände, anstoßen, springen, mehrere Aussehen |
 | 8 | Spielerlevels, Erfolge | |
 
 Zwischen Stufe 6 und 7 kommt das Design der Dialoge (M11).

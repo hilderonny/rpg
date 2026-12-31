@@ -100,3 +100,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0076](0076-m11-assumptions.md) | Details found while building the dialogue design | accepted |
 | [0077](0077-text-inside-the-frame.md) | Texts and answers lie inside the frame | superseded by 0078 |
 | [0078](0078-sizes-in-tiles.md) | Dialogues are three tiles high, each line of a choice one tile | accepted |
+| [0079](0079-items-grant-properties.md) | Items grant properties of the player character | accepted |
+| [0080](0080-obstacles-as-objects.md) | Water, gaps and cliffs are objects with logic | accepted |
+| [0081](0081-several-looks.md) | Characters have several looks with their own pace | accepted |
+| [0082](0082-m7-details.md) | Details of items, bumping and looks | assumption |

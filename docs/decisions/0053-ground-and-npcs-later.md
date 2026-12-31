@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-29
+- **Note:** no kind of ground, see 0080.
 
 ## Context
 The kind of ground (land, water), swimming and jumping were planned for M3.
