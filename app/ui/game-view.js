@@ -25,6 +25,8 @@ const KEYS = {
 };
 /** The same as the button A. */
 const SPEAK = ['Space', 'Enter', 'NumpadEnter'];
+/** Buttons that only choose: the button A takes what is chosen. */
+const CHOICES = '.answers, .bag';
 const BAG_HINT = 'Tasche öffnen oder schließen (I)';
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
@@ -74,6 +76,7 @@ export const GameView = {
     function toggleBag() {
       if (bag.value) bag.value = null;
       else if (game.items.length && play.text === null && play.passage === null) {
+        document.activeElement?.blur(); // the space bar turns the text now
         chosen.value = 0;
         bag.value = bagOf(game, play.items);
       }
@@ -112,7 +115,7 @@ export const GameView = {
         if (!event.repeat) toggleBag();
         return;
       }
-      if (SPEAK.includes(event.code) && (!event.target.closest?.('button') || event.target.closest('.answers'))) {
+      if (SPEAK.includes(event.code) && (!event.target.closest?.('button') || event.target.closest(CHOICES))) {
         event.preventDefault();
         if (!event.repeat) speak();
         return;
@@ -135,7 +138,7 @@ export const GameView = {
     }
     function onKeyUp(event) {
       if (event.key === 'Meta') letGo();
-      if (SPEAK.includes(event.code) && event.target.closest?.('.answers')) event.preventDefault(); // else some browsers click
+      if (SPEAK.includes(event.code) && event.target.closest?.(CHOICES)) event.preventDefault(); // else some browsers click
       controls = release(controls, event.code);
     }
     /** The cross stays as long as it is in use, also by a mouse. */

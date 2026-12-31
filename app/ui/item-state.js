@@ -81,7 +81,10 @@ export function createItemEditor(workspace) {
       chooseItem(copyId);
     },
     renameItem: (id, name) => change((now) => editItem(now, id, { name })),
-    sortItem: (id, gap) => change((now) => moveItem(now, id, gap)),
+    sortItem(id, gap) {
+      itemId.value = item.value.id; // else the first entry would stay open, whichever it is
+      change((now) => moveItem(now, id, gap));
+    },
     deleteItem: (id) => change((now) => removeItem(now, id)),
     usesOfItem: (id) => countItemUses(game.value, id),
   });

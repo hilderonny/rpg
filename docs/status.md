@@ -17,7 +17,7 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M6a | Characters in worlds | plans/M6a-characters-in-worlds.md | done |
 | M6b | Dialogues | plans/M6b-dialogues.md | done |
 | M11 | Dialogue design per game | plans/M11-dialogue-design.md | done |
-| M7a | Items, bag | plans/M7a-items.md | in progress |
+| M7a | Items, bag | plans/M7a-items.md | done |
 | M7b | Bumping, jumping, looks | plans/M7b-bump-jump-looks.md | planned |
 | M13 | Link with screenshot from hilderonny.github.io (0084) | – | idea |
 | M8 | Player levels, achievements | – | idea |
@@ -28,4 +28,4 @@ _Read at every session start, updated at the end (`/close-session`)._
 Only work list (0005); `LL` last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M6b, M11, M14. Next: M7a; owner tests M5 (0064, 0065). After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M7a, M11, M14. Owner tests M5 (0064, 0065), M7a (0082, 0085). Next: M7b, then M13. After changing `app/`: `npm run precache`.

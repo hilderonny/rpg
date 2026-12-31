@@ -1,6 +1,6 @@
 # Data model
 
-Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`, `Start`, `Actor`, `Thing`, `Template`, `Placed`, `Rule`, `Block`, `Design`, `Save` in `app/domain/game.js`, `GameFile` in `app/domain/file.js`, `GameRecord` in `app/storage/db.js`.
+Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`, `Start`, `Actor`, `Thing`, `Template`, `Placed`, `Rule`, `Block`, `Item`, `Design`, `Save` in `app/domain/game.js`, `GameFile` in `app/domain/file.js`, `GameRecord` in `app/storage/db.js`.
 
 ## Rules
 - `Tile.pixels` has width × height bytes, each a palette slot 0 to 63. Slot 0 is the empty colour (0038).
@@ -18,6 +18,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - `World.origin` is the cell that was the upper left one at creation; resizing moves it. Places in saves and goals of "goto" blocks count from it; a goal lies inside its world.
 - `Game.design.frame` has nine fields, row by row: null or a tile of a world tileset of 16 x 16. Its colours are palette slots or null (0073, 0074).
 - The text of "say" and "ask" has at most one line break, which divides its two lines (0075).
+- `Item.picture` is a tile of any world tileset or null, `grants` names yes/no properties of the player character. A block means the number of an item with the property `item:<id>` (`itemProperty`), only in "Falls" on the player.
 - Limits of logic are constants in `domain/logic.js`.
 - An animation may be longer than the rest of its tileset, after deleting tiles; `domain/animation.js` shortens it when drawing.
 - Domain functions return new objects and get ids through `newId`.
@@ -25,7 +26,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 10; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 11; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
@@ -35,11 +36,11 @@ Database `hilderonny-rpg`, version 10; the origin is shared with other projects.
 The example game is added when the database is created, so a deleted one stays deleted. An upgrade replaces it if it is untouched.
 
 ## Save
-- `Save` holds only what differs from the beginning (`beginWorlds`), so changes in the editor count for everything the player has not touched.
+- `Save` holds only what differs from the beginning (`beginWorlds`, `beginItems`), so changes in the editor count for everything the player has not touched.
 - `file.js` checks ranges and types. References may be dead: `resumePlay` in `save.js` ignores them. A new field of `Play` or `ThingState` that must survive belongs in `toSave`, `resumePlay` and `readSave`.
 
 ## Game file
-`<name>.rpg.json`: `{ format, version, game, saves }`, version 11, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<name>.rpg.json`: `{ format, version, game, saves }`, version 12, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.

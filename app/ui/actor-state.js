@@ -136,8 +136,15 @@ export function createActorEditor(workspace) {
       change((now) => editActor(now, id, fields));
     },
     properties: propertyActions(workspace),
-    /** player: blocks that mean the player character, if nobody is left to play. */
-    usesOfActor: (id) => ({ ...countTemplateUses(game.value, id), player: actors.value.length === 1 ? countPlayerBlocks(game.value) : 0 }),
+    /** player: blocks that mean the player character, items: those that grant it something; both if nobody is left to play. */
+    usesOfActor(id) {
+      const isLast = actors.value.length === 1;
+      return {
+        ...countTemplateUses(game.value, id),
+        player: isLast ? countPlayerBlocks(game.value) : 0,
+        items: isLast ? game.value.items.filter(({ grants }) => grants.length).length : 0,
+      };
+    },
     deleteActor: (id) => change((now) => removeActor(now, id)),
     setPlayer: (id) => change((now) => setPlayer(now, id)),
   });

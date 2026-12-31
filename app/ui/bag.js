@@ -26,7 +26,9 @@ export const BagWindow = {
     function move(direction) {
       if (!props.content.length) return;
       const perRow = getComputedStyle(list.value).gridTemplateColumns.split(' ').length;
-      emit('choose', nextInBag(props.chosen, props.content.length, perRow, direction));
+      const next = nextInBag(props.chosen, props.content.length, perRow, direction);
+      emit('choose', next);
+      if (list.value.contains(document.activeElement)) list.value.children[next].focus();
     }
     /** Whether items follow below the visible ones. */
     const hasMore = ref(false);

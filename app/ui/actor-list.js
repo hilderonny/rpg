@@ -49,6 +49,7 @@ export const ActorList = {
       <p>„{{ dialog.actor.name }}“ wird gelöscht<template v-if="dialog.uses.placed">, auch {{ countText(dialog.uses.placed, 'gesetzte Figur', 'gesetzte Figuren') }} in deinen Welten</template>. Die Tiles bleiben.<template v-if="heir"> Danach spielst du „{{ heir.name }}“.</template></p>
       <p v-if="dialog.uses.blocks">{{ blocksLossText(dialog.uses.blocks, 'Ziel') }}</p>
       <p v-if="dialog.uses.player">{{ blocksLossText(dialog.uses.player, 'Eigenschaft') }}</p>
+      <p v-if="dialog.uses.items">{{ countText(dialog.uses.items, 'Gegenstand setzt', 'Gegenstände setzen') }} dann keine Eigenschaft mehr auf „ja“.</p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>
         <RpgButton gold @click="editor.deleteActor(dialog.actor.id); close()">Löschen</RpgButton>

@@ -17,9 +17,11 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Gesetztes Objekt, gesetzte Figur | `Placed` | Name, zum Beispiel „Tür 1“, „Fischer“ | An object or a character on a cell of a world |
 | Eigenschaft | `Property`, `isWalkable`, `facing`, `isVisible` | Eigenschaft, begehbar, Blickrichtung, sichtbar | Value of an object that logic reads and sets |
 | Logik | `Rule` | Logik, „Wenn …“ | A trigger with its blocks |
-| Block | `Block` | Falls, Setze, Zeige, Frage, Bewege, Warte, Öffne Welt | One instruction |
+| Block | `Block` | Falls, Setze, Zeige, Frage, Gib, Nimm, Bewege, Warte, Öffne Welt | One instruction |
 | Frage, Antwort | `AskBlock`, `Answer` | Frage, Antwort | Text with one to four answers, each with its own blocks |
 | Eigenschaft der Spielfigur | `Play.values`, target `player` | Spielfigur | Memory of the story, known in every world |
+| Gegenstand | `Item` | Gegenstand | Something the player character can have; sets properties to "ja" |
+| Tasche | `Play.items`, `bagOf` | Tasche | What the player character has, with numbers |
 | Portal | `GotoBlock`, `Passage` | Öffne Welt, Ziel wählen | Block that puts the player into a cell of a world |
 | Design | `Design` | Design | Look of the dialogues of a game: frame, colours, font |
 | Rahmen | `Design.frame` | Rahmen, Standardrahmen | Nine tiles around dialogues and answers |

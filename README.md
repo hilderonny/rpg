@@ -10,7 +10,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 ![Startseite mit zwei Spielen vor einer Pixel-Landschaft](docs/images/start.png)
 
 ## Welten bauen
-**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Objekte**, **Figuren**, **Tilesets** und **Design**.
+**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Objekte**, **Figuren**, **Gegenstände**, **Tilesets** und **Design**.
 
 ![Welt-Editor mit einem Dorf, Bäumen und einem Teich](docs/images/world.png)
 
@@ -26,7 +26,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Objekte-Editor mit der Logik einer Tür aus Blöcken](docs/images/objects.png)
 
 - **Eigenschaften** sind Ja/Nein oder eine Zahl, zum Beispiel „offen“. „begehbar“ hat jedes Objekt.
-- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Zeige**, **Frage**, **Bewege**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
+- Die **Logik** entsteht aus Blöcken, die man von unten hineinzieht: **Wenn** (angesprochen, betreten, verlassen, Eigenschaft geändert) oder **Immer wieder**, dazu **Falls**, **Setze**, **Gib**, **Zeige**, **Frage**, **Bewege**, **Warte** und **Öffne Welt**. Zurückziehen löscht einen Block.
 - Unter **Welten**, **Objekte** kommen sie in die Welt, Figuren ebenso. Ein gesetztes Objekt kann eigene Werte und eine eigene Logik haben. Das Ziel eines Blocks klickt man in der Welt an, so öffnet ein Hebel genau eine Tür. „Alle …“ ändert mit einem Block sämtliche Objekte einer Vorlage, etwa um Wasser fließen zu lassen.
 - **Öffne Welt** macht ein Objekt zum Portal: Im Dialog „Ziel wählen“ klickt man in einer Welt auf das Feld, auf dem die Spielfigur ankommt. Der Rückweg ist ein eigenes Portal, zum Beispiel eine Fußmatte.
 
@@ -50,6 +50,17 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 **Dialoge:** **Zeige** und **Frage** haben je ein Textfeld für die erste und die zweite Zeile. Längere Dialoge entstehen aus mehreren **Zeige** hintereinander. Unter „Wenn angesprochen“ stellt **Frage** bis zu vier Antworten zur Wahl, jede mit eigenen Blöcken. Damit sich das Spiel die Antwort merkt, bekommt die Spielfigur unter **Logik** eine Eigenschaft, zum Beispiel „hilft“. Jede Figur und jedes Objekt in jeder Welt kann sie mit **Setze** ändern und mit **Falls** prüfen. Im Beispielspiel zeigt das die Dorfälteste mit ihrer Truhe.
 
 ![Die Dorfälteste fragt, zwei Antworten stehen zur Wahl](docs/images/dialogue.png)
+
+## Gegenstände und Tasche
+
+![Bereich „Gegenstände“ mit einer Laterne, ihrem Text und ihren Eigenschaften](docs/images/items.png)
+
+- **Neuer Gegenstand** anlegen, unten ein Bild anklicken, zwei Zeilen Text dazu. Die Reihenfolge der Liste ist die der Tasche.
+- **Eigenschaften der Spielfigur** anhaken: Solange der Gegenstand in der Tasche ist, stehen sie auf „ja“. So verleiht eine Laterne „hat Licht“, und jedes **Falls** kann das prüfen. Neue Eigenschaften legt man bei der Spielfigur an.
+- Der Block **Gib** legt Gegenstände in die Tasche, umgestellt auf **Nimm** holt er sie heraus. **Falls** „Spielfigur“ „Schlüssel“ „mindestens 1“ prüft, ob einer da ist. Im Beispielspiel liegt der Schlüssel zum Haus in der Truhe am Zaun.
+- Im Spiel öffnet der Knopf **Tasche** oder die Taste I die Tasche. Antippen oder die Pfeiltasten wählen einen Gegenstand und zeigen seinen Text.
+
+![Die offene Tasche im Spiel](docs/images/bag.png)
 
 ## Dialoge gestalten
 
@@ -84,7 +95,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen und ihr Aussehen gestalten, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Inventar und Ausrüstung. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen und ihr Aussehen gestalten, Gegenstände sammeln und benutzen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Hindernisse wie Wasser und Gräben sowie mehrere Aussehen je Figur. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

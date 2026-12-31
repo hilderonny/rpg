@@ -73,8 +73,8 @@
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
-- [ ] Chest, door and cave entrance of the mockups can be built by hand
-- [ ] A save and a game file from before M7a still work
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
+- [x] Chest, door and cave entrance of the mockups can be built by hand
+- [x] A save and a game file from before M7a still work
+- [x] Docs and `docs/status.md` updated in the same commit
