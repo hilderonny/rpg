@@ -7,6 +7,7 @@ const art = (rows) => toCanvas(paint(16, 16, (pen) => pen.draw(fromRows(rows, C)
 export const I = {
   flossen: art(['..oo......oo..', '.otto....otto.', '.otto....otto.', '.ouuo....ouuo.', '.otto....otto.', 'otttto..otttto', 'otutuo..otutuo', 'otutuo..otutuo', 'otutuo..otutuo', 'otutuo..otutuo', 'otttto..otttto', '.oooo....oooo.']),
   stiefel: art(['..ooooo.......', '..owwwo.......', '..obbbo.......', '..obbno.......', '..obbno.......', '..obbnooo.....', '..obbbbbboo...', '..obbbbbbbbo..', '..onnnnnnnno..', '.yyooooooooo..', 'yyy.yy..yy....', '.yy..yy..yy...']),
+  laterne: art(['....oooo....', '...o....o...', '...o....o...', '..oooooooo..', '..oggggggo..', '..okyyyyko..', '..oyykkyyo..', '..oyykkyyo..', '..okyyyyko..', '..oggggggo..', '..oooooooo..']),
   schluessel: art(['..oooo......', '.oyyyyo.....', 'oyyooyyo....', 'oyo..oyooooo', 'oyo..oyyyyyo', 'oggooggogogo', '.oggggo.o.o.', '..oooo......']),
   apfel: art(['.....oo.....', '....onllo...', '.ooooooloo..', 'orrrroorrro.', 'orkrrrrrrrro', 'orkrrrrrrrdo', 'orrrrrrrrrdo', 'orrrrrrrrrdo', '.orrrrrrrdo.', '.orrrrrrddo.', '..oddoodoo..', '...oo..oo...']),
   brief: art(['oooooooooooooo', 'owwwwwwwwwwwwo', 'oowwwwwwwwwwoo', 'owoowwwwwwoowo', 'owwwoowwoowwwo', 'owwwwworwwwwwo', 'owwwwwrrwwwwwo', 'owwwwwwwwwwwwo', 'owwwwwwwwwwwwo', 'oooooooooooooo']),

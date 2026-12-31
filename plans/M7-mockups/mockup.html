@@ -78,6 +78,7 @@ body{width:1440px;height:900px;overflow:hidden}
 .game-bag{position:absolute;left:122px;top:18px;z-index:2}
 .cross6{flex:1;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:18px;margin:4px;min-height:0}
 .cross6 .l{display:flex;align-items:center;justify-content:center;gap:14px;min-height:0;overflow:hidden}.cross6 .l.on{background:var(--gold);color:var(--gold-ink)}
+.tick{display:flex;align-items:center;gap:12px;padding:7px 3px}.tick i{width:26px;height:26px;background:#fff;box-shadow:0 0 0 3px var(--ink);display:grid;place-items:center}.tick.on i{background:var(--gold)}.tick canvas{width:26px;height:26px}
 </style>
 <div id="a"></div>
 <script type="module">
@@ -145,22 +146,27 @@ const prop = (name, v) => `<div class="prop"><span>${name}</span>${slot(v)}</div
 const entry = (name, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign">${pic(sign, 2)}</span><span class="entry-name">${name}</span></span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
 const figure = (name, art, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign fig"><canvas data-p="${art}" data-k="2"></canvas></span><span class="entry-name">${name}</span>${on ? mine('star') : ''}</span></div>`;
 const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls …'], ['set', 'Setze …'], ['say-b', 'Zeige …'], ['ask', 'Frage …'], ['move', 'Bewege …'], ['wait', 'Warte …'], ['go', 'Öffne …']].map(([c, t]) => `<div class="block ${c}">${line(t)}</div>`).join('')}</div>`;
-const NAMES = [['flossen', 'Flossen'], ['stiefel', 'Sprungstiefel'], ['schluessel', 'Schlüssel'], ['apfel', 'Apfel'], ['brief', 'Brief']];
+const NAMES = [['flossen', 'Flossen'], ['stiefel', 'Sprungstiefel'], ['laterne', 'Laterne'], ['schluessel', 'Schlüssel'], ['apfel', 'Apfel'], ['brief', 'Brief']];
 
+const TRAITS = ['kann schwimmen', 'kann springen', 'hat Licht', 'spricht Elfisch'];
+const grants = (on) => `<div><h3>Die Spielfigur …</h3>${TRAITS.map((t) => `<div class="tick ${t === on ? 'on' : ''}"><i>${t === on ? '<canvas width="16" height="16" data-tick></canvas>' : ''}</i>${t}</div>`).join('')}<div style="margin:14px 0 0">${button('+ Eigenschaft')}</div><p class="muted" style="margin-top:14px">Angehakte Eigenschaften der Spielfigur sind „ja“, solange der Gegenstand in der Tasche ist.</p></div>`;
 const gegenstand = () => `<main class="desk fixed">${bar('Gegenstände')}<div class="editor-room"><div class="editor" style="--strip:158px">
   <nav class="panel tilesets"><h3>Gegenstände</h3>${NAMES.map(([a, n], i) => entry(n, a, !i)).join('')}<span class="button">+ Neuer Gegenstand</span></nav>
   <section class="bench"><div class="panel form"><div class="row" style="gap:26px;align-items:center">${pic('flossen', 8, 'big')}<div style="flex:1"><h3>Name</h3><span class="field">Flossen</span></div></div>
     <div><h3>Beschreibung</h3><span class="field">Flossen: Damit kannst du</span><span class="field" style="margin-top:12px">durch tiefes Wasser schwimmen.</span></div>
     <div><h3>So steht es in der Tasche</h3><div class="preview">${talk('wood', 18, 0, 0, 'Flossen: Damit kannst du\ndurch tiefes Wasser schwimmen.')}</div></div></div></section>
   <section class="panel strip"><div class="row strip-head">${button('Dorf und Wald')}${button('Gegenstände', 1)}${button('Rahmen')}<span class="space"></span><span class="muted">Bild anklicken</span></div><div class="tiles">${[...NAMES.map(([a]) => a), 'doorShut', 'doorOpen', 'buttonOff', 'buttonOn', 'leverOff', 'leverOn', 'sign', 'chestShut', 'chestOpen'].map((a, i) => pic(a, 3, i ? '' : 'on')).join('')}</div></section>
-  <aside class="panel side"><div><h3>Fähigkeit</h3><div class="choice">Keine</div><div class="choice on">Schwimmen</div><div class="choice">Springen</div><p class="muted" style="margin-top:14px">Wer den Gegenstand in der Tasche hat, kann es. Anlegen muss man ihn nicht.</p></div><div><h3>Am Anfang</h3><div class="prop"><span>Anzahl in der Tasche</span>${slot('0', null, '')}</div><p class="muted" style="margin-top:12px">Praktisch zum Testen: 1 eintragen und sofort losschwimmen.</p></div></aside></div></div></main>`;
+  <aside class="panel side">${grants('kann schwimmen')}<div><h3>Am Anfang</h3><div class="prop"><span>Anzahl in der Tasche</span>${slot('0', null, '')}</div><p class="muted" style="margin-top:12px">Praktisch zum Testen: 1 eintragen und sofort losschwimmen.</p></div></aside></div></div></main>`;
 
 const logik = () => `<main class="desk fixed" style="display:flex;flex-direction:row;gap:26px;padding:34px">${[
   ['Truhe: Gegenstand bekommen', 'chestShut', 'Gegenstände stehen bei der Spielfigur neben ihren Eigenschaften. „um 1“ heißt: einer mehr.', when('angesprochen', [falls('Dieses', 'chestShut', 'leer', null, 'ist', 'ja', [say('Die Truhe ist leer.')], [set('Dieses', 'chestShut', 'leer', null, 'auf', 'ja'), set('Spielfigur', 'hero', 'Flossen', 'flossen', 'um', '1'), say('Du hast Flossen gefunden!')])])],
   ['Tür: Gegenstand brauchen', 'doorShut', '„mindestens 1“ heißt: ist in der Tasche. „um −1“ verbraucht einen.', when('angesprochen', [falls('Spielfigur', 'hero', 'Schlüssel', 'schluessel', 'mindestens', '1', [set('Spielfigur', 'hero', 'Schlüssel', 'schluessel', 'um', '−1'), set('Dieses', 'doorShut', 'begehbar', null, 'auf', 'ja')], [say('Abgeschlossen. Irgendwo muss ein Schlüssel sein.')])])],
 ].map(([t, a, text, blocks]) => `<section class="panel recipe"><div class="row" style="gap:14px">${pic(a, 3)}<h2>${t}</h2></div><p class="muted" style="margin:0;min-height:44px">${text}</p><div>${blocks}</div></section>`).join('')}</main>`;
 
-const KINDS = [['frei', 'Begehbar', 'gilt für jedes neue Feld'], ['zu', 'Gesperrt', 'niemand kommt hinein'], ['wasser', 'Wasser', 'nur wer schwimmen kann'], ['graben', 'Graben', 'nur wer springen kann']];
+const eigenschaft = () => `<main class="desk fixed" style="display:flex;flex-direction:row;gap:26px;padding:34px"><section class="panel recipe" style="flex:0 0 400px"><div class="row" style="gap:14px">${pic('laterne', 3)}<h2>Laterne</h2></div><p class="muted" style="margin:0;min-height:44px">Im Bereich „Gegenstände“ anhaken, was sie bewirkt.</p>${grants('hat Licht')}</section>
+<section class="panel recipe"><div class="row" style="gap:14px">${pic('doorOpen', 3)}<h2>Höhleneingang: Eigenschaft abfragen</h2></div><p class="muted" style="margin:0;min-height:44px">Wie jede Eigenschaft der Spielfigur. Woher das Licht kommt, ist dem Block egal.</p><div>${when('betreten', [falls('Spielfigur', 'hero', 'hat Licht', null, 'ist', 'ja', [`<div class="block go">${line('Öffne Welt', slot('Höhle, Feld 4 / 9'))}${line('Blickrichtung', slot('nach oben'))}</div>`], [say('Hier ist es viel zu dunkel.')])])}</div></section></main>`;
+
+const KINDS = [['frei', 'Begehbar', 'gilt für jedes neue Feld'], ['zu', 'Gesperrt', 'niemand kommt hinein'], ['wasser', 'Wasser', 'nur mit „kann schwimmen“'], ['graben', 'Graben', 'nur mit „kann springen“']];
 const welt = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="grid-template:'tilesets bench side' minmax(0,1fr) / 226px minmax(0,1fr) 290px">
   <nav class="panel tilesets"><h3>Welten</h3>${entry('Quellental', 'grass', 1)}<span class="button">+ Neue Welt</span></nav>
   <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit', 1)}${button('Objekte')}<span class="space"></span>${button('−')}<output class="count zoom">300 %</output>${button('+')}${button(mine('grid'), 1)}</div><div class="map" id="map"></div></section>
@@ -176,7 +182,7 @@ const figur = () => `<main class="desk fixed">${bar('Figuren')}<div class="edito
 const ARROWS = [null, '↑', null, '←', '', '→', null, '↓', null];
 const pad = `<div class="pad">${ARROWS.map((x) => (x === null ? '<span></span>' : `<b>${x}</b>`)).join('')}</div>`;
 const bagButton = (on) => `<span class="button game-bag ${on ? 'gold' : ''}">${mine('bag')} Tasche</span>`;
-const HAVE = [['flossen'], ['stiefel'], ['schluessel', 2], ['apfel', 5], ['brief']];
+const HAVE = [['flossen'], ['stiefel'], ['laterne'], ['schluessel', 2], ['apfel', 5], ['brief']];
 const PHONES = [
   ['1. Truhe öffnen: Gegenstand wandert in die Tasche', 70, 40, bagButton() + talk('wood', 18, 13, 12, 'Du hast Flossen gefunden!')],
   ['2. Tasche: antippen, oder Pfeiltasten', 740, 40, bagButton(1) + win('wood', 18, 4, 'left:13px;bottom:112px', `<div class="bag">${HAVE.map(([a, n], i) => `<span class="${i ? '' : 'on'}">${pic(a, 2)}${n ? `<b>${n}</b>` : ''}</span>`).join('')}</div>`) + talk('wood', 18, 13, 12, 'Flossen: Damit kannst du\ndurch tiefes Wasser schwimmen.')],
@@ -186,7 +192,7 @@ const PHONES = [
 const spiel = () => `<main class="desk fixed">${PHONES.map(([text, x, y, extra], i) => `<div class="phone" id="p${i + 1}" style="left:${x}px;top:${y}px;width:630px;height:340px"><span class="button game-back">‹ Spiele</span>${extra}</div><div class="caption" style="left:${x + 20}px;top:${y + 356}px"><h3>${text}</h3></div>`).join('')}</main>`;
 
 await Promise.all([document.fonts.load('700 7px Text'), document.fonts.load('7px Pixel')]);
-document.getElementById('a').innerHTML = { gegenstand, logik, welt, figur, spiel }[scr]();
+document.getElementById('a').innerHTML = { gegenstand, logik, eigenschaft, welt, figur, spiel }[scr]();
 const all = (q, f) => document.querySelectorAll(q).forEach(f);
 /** Mark of a kind of ground on one cell */
 const mark = (g, kind, x, y, solid) => {
@@ -200,6 +206,7 @@ const mark = (g, kind, x, y, solid) => {
 };
 all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
 all('[data-p]', (e) => { const p = O[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+all('[data-tick]', (e) => { const g = e.getContext('2d'); g.fillStyle = '#262a52'; for (let i = 0; i < 3; i++) g.fillRect(3 + i, 7 + i, 2, 3); for (let i = 0; i < 6; i++) g.fillRect(6 + i, 9 - i, 2, 3); });
 all('[data-m]', (e) => mark(e.getContext('2d'), e.dataset.m, 0, 0, true));
 all('[data-w]', (e) => { const [kind, c, r] = e.dataset.w.split(','); e.prepend(paintWindow(kind, +c, +r)); });
 const isGap = (x, y) => x === 14 && y >= 8 && y <= 13;
