@@ -11,9 +11,9 @@ const READING = 200;
 const TILE = 2 * FRAME_TILE;
 /** Widest box and height of a text, in tiles. */
 const MAX_COLUMNS = 20;
-const TEXT_ROWS = 3;
-/** Between the edge of the frame and the answers, both sides together, as in styles.css. */
-const AROUND = { width: 36, height: 40 };
+const TEXT_ROWS = 4;
+/** Left and right of the answers, and above and below: the tiles of the edge stay free, as in styles.css (0077). */
+const AROUND = 2 * TILE;
 
 /** Nine tiles as a frame of any size in tiles; edges and middle repeat. */
 const FrameCanvas = {
@@ -122,12 +122,12 @@ export const SpeechBox = {
       if (!list) return;
       Object.assign(list.style, { width: '', height: '', maxWidth: '' });
       if (!isFramed.value) return;
-      list.style.maxWidth = `${columns.value * TILE - AROUND.width}px`;
-      const tilesFor = (length) => Math.max(2, Math.ceil(length / TILE - 0.01));
-      const wide = tilesFor(list.getBoundingClientRect().width + AROUND.width);
-      list.style.width = `${wide * TILE - AROUND.width}px`;
-      const high = tilesFor(list.getBoundingClientRect().height + AROUND.height);
-      list.style.height = `${high * TILE - AROUND.height}px`;
+      list.style.maxWidth = `${columns.value * TILE - AROUND}px`;
+      const tilesFor = (length) => Math.max(3, Math.ceil(length / TILE - 0.01));
+      const wide = tilesFor(list.getBoundingClientRect().width + AROUND);
+      list.style.width = `${wide * TILE - AROUND}px`;
+      const high = tilesFor(list.getBoundingClientRect().height + AROUND);
+      list.style.height = `${high * TILE - AROUND}px`;
       choice.value = { columns: wide, rows: high };
     }
     /** After everything that changes sizes. */

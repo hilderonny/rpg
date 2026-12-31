@@ -17,4 +17,4 @@
 
 ## Own frame
 - Without any tile the panel of the app is the frame; `framed` switches the CSS. Colours and font apply to both.
-- `FrameCanvas` draws whole tiles, `wrapAnswers` rounds the size of the answers up to them. `AROUND` in `speech-box.js` repeats the padding of `.framed .choice-box`.
+- `FrameCanvas` draws whole tiles, `wrapAnswers` rounds the size of the answers up to them. `AROUND` in `speech-box.js` repeats the padding of `.framed .choice-box`: one tile on each side, because text and answers lie only on the middle (0077).

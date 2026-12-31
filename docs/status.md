@@ -29,4 +29,4 @@ _Read at every session start, updated at the end (`/close-session`)._
 Only work list (0005); `LL` last (0006). States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M6b, M11, M14. Next: plan M7; owner tests M5 (0064, 0065), M11 (0074, 0076). After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M6b, M11, M14. Next: plan M7; owner tests M5 (0064, 0065), M11 (0074, 0076, 0077). After changing `app/`: `npm run precache`.
