@@ -1,10 +1,11 @@
 // The picture of the running game: layers, figure, layers above. Also for the cards of the start screen.
 import { inDrawingOrder, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
-import { limitView } from '../domain/camera.js';
+import { followView, limitView, playZoom } from '../domain/camera.js';
 import { placeOf } from '../domain/movement.js';
-import { isFigure, templateOfPlaced } from '../domain/play.js';
-import { placeholder } from './pictures.js';
+import { beginPlay, isFigure, templateOfPlaced } from '../domain/play.js';
+import { startOf } from '../domain/start.js';
+import { createStage, placeholder } from './pictures.js';
 import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
@@ -174,14 +175,49 @@ export function drawCover(canvas, game, { worldId, mover, worlds }) {
   const height = 3 * cellHeight;
   const width = Math.round((height * 88) / 48);
   Object.assign(canvas, { width, height });
-  const { x, y } = placeOf(mover, 0);
-  const figure = { x: Math.round(x * cellWidth), y: Math.round(y * cellHeight), facing: mover.facing, walked: null };
+  const figure = standingFigure(world, mover);
   const view = limitView(
     { x: Math.round(figure.x + (cellWidth - width) / 2), y: figure.y + cellHeight - height, zoom: 1 },
     { width, height },
     { width: world.width * cellWidth, height: world.height * cellHeight },
   );
-  // Everybody stands still in a picture
-  const things = shownOf(game, world, worlds[worldId]).map((entry) => ({ ...entry, walked: null }));
+  drawStill(canvas, game, world, worlds[worldId], view, figure);
+}
+
+/** @param {CellSize} cell @param {import('../domain/movement.js').Mover} mover @returns {Figure} */
+function standingFigure({ cellWidth, cellHeight }, mover) {
+  const { x, y } = placeOf(mover, 0);
+  return { x: Math.round(x * cellWidth), y: Math.round(y * cellHeight), facing: mover.facing, walked: null };
+}
+
+/** Everybody stands still in a picture. @param {HTMLCanvasElement} canvas @param {Game} game @param {World} world @param {Parameters<typeof shownOf>[2]} states @param {View} view @param {Figure} figure */
+function drawStill(canvas, game, world, states, view, figure) {
+  const things = shownOf(game, world, states).map((entry) => ({ ...entry, walked: null }));
   drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, things, time: 0 });
+}
+
+/** Drawn once, when it is needed. @type {HTMLCanvasElement|undefined} */
+let meadow;
+
+/** The first world as the game shows it at the beginning; without a world a meadow. @param {HTMLCanvasElement} canvas @param {Game} game @param {import('../domain/camera.js').Size} size on the screen */
+export function drawPreview(canvas, game, size) {
+  const ratio = devicePixelRatio;
+  const room = { width: Math.round(size.width * ratio), height: Math.round(size.height * ratio) };
+  Object.assign(canvas, room);
+  const [world] = game.worlds;
+  const zoom = Math.max(1, Math.round(playZoom(size, world?.cellHeight ?? 16) * ratio));
+  if (!world) {
+    meadow ??= createStage();
+    const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+    context.imageSmoothingEnabled = false;
+    const [width, height] = [meadow.width * zoom, meadow.height * zoom];
+    context.drawImage(meadow, Math.round((room.width - width) / 2), Math.round((room.height - height) / 2), width, height);
+    return;
+  }
+  const start = game.start?.worldId === world.id ? game.start : null;
+  const { mover, worlds } = beginPlay(game, /** @type {any} */ (startOf({ ...game, start }, world.id)));
+  const figure = standingFigure(world, mover);
+  const middle = { x: figure.x + world.cellWidth / 2, y: figure.y + world.cellHeight / 2 };
+  const view = followView(middle, zoom, room, { width: world.width * world.cellWidth, height: world.height * world.cellHeight });
+  drawStill(canvas, game, world, worlds[world.id], view, figure);
 }

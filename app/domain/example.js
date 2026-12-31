@@ -1,5 +1,6 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
 import { childLooks, elder, elderLooks, fisherLooks, heroLooks } from '../art/characters.js';
+import { nightFrame, woodFrame } from '../art/frames.js';
 import { cut, paint } from '../art/picture.js';
 import {
   buttonOff, buttonOn, chestOpen, chestShut, doorOpen, leverOff, leverOn, sign,
@@ -8,7 +9,7 @@ import {
   bed, cliff, cloud, darkStone, door, fire, flowers, grass, mat, path, pathEdges, planks, roof, rug, stone, table, tree, water,
 } from '../art/world.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION } from './game.js';
-import { DEFAULT_PALETTE, EMPTY_SLOT } from './palette.js';
+import { DEFAULT_PALETTE, EMPTY_SLOT, nearestSlot } from './palette.js';
 
 /** @typedef {import('../art/picture.js').Picture} Picture */
 
@@ -41,6 +42,9 @@ const THING_PICTURES = {
 const HOUSE_PICTURES = {
   'mauer-dunkel': darkStone, teppich: rug, tisch: table, 'bett-oben': bed[0], 'bett-unten': bed[1],
 };
+
+const FRAMES_ID = 'rahmen';
+const woodTile = (/** @type {number} */ field) => `holz-${field + 1}`;
 
 /** @typedef {import('./game.js').Direction} Direction */
 
@@ -106,12 +110,23 @@ export function createExample() {
           ),
         ],
       },
+      {
+        id: FRAMES_ID, name: 'Rahmen', usage: 'world', tileWidth: SIZE, tileHeight: SIZE,
+        tiles: [
+          ...woodFrame.map(({ pixels }, field) => ({ id: woodTile(field), pixels })),
+          ...nightFrame.map(({ pixels }, field) => ({ id: `nacht-${field + 1}`, pixels })),
+        ],
+      },
     ],
     worlds: [createValley(idOf, treeParts, cloudParts), createHouse(idOf)],
     start: { worldId: WORLD_ID, x: 6, y: 8, facing: 'down' },
     actors: createActors(),
     playerId: 'held',
     things: createThings(),
+    design: {
+      frame: woodFrame.map((_, field) => ({ tilesetId: FRAMES_ID, tileId: woodTile(field) })),
+      textSlot: nearestSlot('#3a2408'), markSlot: nearestSlot('#ffb347'), font: 'round',
+    },
   };
 }
 
@@ -319,22 +334,24 @@ function createActors() {
     ]),
     actor('dorfaelteste', 'Dorfälteste', { ...looksOf('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
       ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
-      ...whenTalkedTo(ifIs('gefunden', 'player', 'truhe', true, [say('dank', 'Du hast meine Truhe gefunden! Hab vielen Dank.')], [
-        ifIs('hilft', 'player', 'hilft', true, [say('schon', 'Hast du die Truhe schon gefunden?')], [
-          ask('bitte', 'Hilfst du mir, meine Truhe zu finden?', [
-            ['Ja, gern', [set('helfen', 'player', 'hilft', true), say('hinweis', 'Danke! Sie steht irgendwo an der Klippe.')]], ['Nein', []],
+      ...whenTalkedTo(ifIs('gefunden', 'player', 'truhe', true, [say('dank', 'Dorfälteste: Du hast meine Truhe gefunden! Hab vielen Dank.')], [
+        ifIs('hilft', 'player', 'hilft', true, [say('schon', 'Dorfälteste: Hast du die Truhe schon gefunden?')], [
+          say('frueher', 'Dorfälteste: Früher stand meine Truhe gleich hier\nneben dem Haus. Eines Nachts war sie weg,'),
+          say('weg', 'und seitdem habe ich sie nicht mehr gesehen.'),
+          ask('bitte', 'Dorfälteste: Hilfst du mir, sie zu finden?', [
+            ['Ja, gern', [set('helfen', 'player', 'hilft', true), say('hinweis', 'Dorfälteste: Danke!\nSie steht irgendwo an der Klippe.')]], ['Nein', []],
           ]),
         ]),
       ])),
     ]),
     actor('fischer', 'Fischer', looksOf('fischer'), [
-      ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(say('text', 'Heute beißt nichts an.')),
+      ...again(move('streifen', 'self', 'random', 1, 400), wait('pause', 1500)), ...whenTalkedTo(say('text', 'Fischer: Heute beißt nichts an.')),
     ]),
     actor('kind', 'Kind', looksOf('kind'), [
       ...again(ifIs('falls', 'self', 'folgt', true, [move('folgen', 'self', 'toPlayer', 1, 300)], [])),
       ...whenTalkedTo(ifIs('gefragt', 'self', 'folgt', true,
-        [set('bleiben', 'self', 'folgt', false), say('halt', 'Gut, ich warte hier.')],
-        [set('mitgehen', 'self', 'folgt', true), say('los', 'Au ja, ich komme mit!')],
+        [set('bleiben', 'self', 'folgt', false), say('halt', 'Kind: Gut, ich warte hier.')],
+        [set('mitgehen', 'self', 'folgt', true), say('los', 'Kind: Au ja, ich komme mit!')],
       )),
     ], [{ id: 'folgt', name: 'folgt', initial: false }]),
   ];
@@ -358,12 +375,12 @@ function placeAll() {
       [set('bild', 'self', 'picture', showing('hebel-an')), set('oeffnen', 'tuer-1', 'offen', true)],
       [say('text', 'Der Hebel klemmt noch.')],
     ))),
-    place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe! Hinunter geht es schnell, hinauf nur außen herum.'))),
+    place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe!\nHinunter geht es schnell, hinauf nur außen herum.'))),
     place('truhe', 'Truhe 1', 14, 11, whenTalkedTo(ifIs('falls', 'player', 'truhe', true, [say('leer', 'Die Truhe ist leer.')], [
       ifIs('hilft', 'player', 'hilft', true,
         [
           set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), set('gefunden', 'player', 'truhe', true),
-          say('fund', 'Das muss die Truhe der Dorfältesten sein! Darin liegt ein alter Stiefel.'),
+          say('fund', 'Das muss die Truhe der Dorfältesten sein!\nDarin liegt ein alter Stiefel.'),
         ],
         [say('fremd', 'Eine fremde Truhe. Wem sie wohl gehört?')],
       ),

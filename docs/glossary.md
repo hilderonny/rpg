@@ -21,6 +21,10 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Frage, Antwort | `AskBlock`, `Answer` | Frage, Antwort | Text with one to four answers, each with its own blocks |
 | Eigenschaft der Spielfigur | `Play.values`, target `player` | Spielfigur | Memory of the story, known in every world |
 | Portal | `GotoBlock`, `Passage` | Öffne Welt, Ziel wählen | Block that puts the player into a cell of a world |
+| Design | `Design` | Design | Look of the dialogues of a game: frame, colours, font |
+| Rahmen | `Design.frame` | Rahmen, Standardrahmen | Nine tiles around dialogues and answers |
+| Hervorhebung | `markSlot` | Hervorhebung | Colour of the chosen answer |
+| Teil | `Page` | – | What a dialogue shows at once of a text that does not fit |
 | Auslöser | `Trigger` | angesprochen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |

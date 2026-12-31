@@ -20,8 +20,8 @@
 - `Mover.walked` counts whole ticks and survives a stop, so single steps alternate the feet. A step shows the second tile first, as the first one stands.
 - `controls` holds by source, because two keys can mean one direction. `tapped` keeps a short press until `advancePlay` has used it.
 - `Mover.motion` is a movement by a block. It waits for the end of the step, then the keys have no effect until it ends.
-- The button A, Space and Enter call `interact`; with an open text they and every other press only close it.
-- With answers only a chosen one goes on: taken on pointer down, as a second finger gives no click, and never by a held key. `READING` protects against hurried presses. Directions move the choice and never reach `controls`.
+- The button A, Space and Enter call `interact`; with an open text they and every other press only turn or close it, see [design.md](design.md).
+- With answers shown only a chosen one goes on: taken on pointer down, as a second finger gives no click, and never by a held key. `READING` protects against hurried presses. Directions move the choice and never reach `controls`.
 - The world shown is that of `play.worldId`; `darknessOf` gives the fade of a passage, `darken` draws it on the canvas.
 - `time` runs with the loop: it stands still while the page is hidden and drives animations and drift.
 

@@ -12,8 +12,9 @@
 |---|---|
 | Frame, colours, font, two lines, no name | 0073 |
 | Details | 0074 |
+| Two fields per text (added while building) | 0075, 0076 |
 | Look | As in the mockups |
-| Not in M11 | Design of cross, button A, "‹ Spiele"; several frames per game; animated frames; portraits; letters one by one; line breaks typed by the user |
+| Not in M11 | Design of cross, button A, "‹ Spiele"; several frames per game; animated frames; portraits; letters one by one |
 
 ## 2. Target state
 
@@ -34,7 +35,7 @@
 
 ### Game view
 - `speech-box.js` shows a `speech` with a `design`, for the game and for the preview. It measures with an invisible element of the same width and font, again after resizing and once fonts are loaded.
-- `Play` knows nothing about parts: the view calls `interact` only on the last one. `speechOf` loses `name`.
+- `Play` knows nothing about parts: the view calls `interact` only on the last one. `speechOf` loses `name`. A text holds at most one line break, `linesOf` and `withLine` in `logic.js` (0075).
 - An arrow shows that more follows, on every part but the last. The last part of a text without answers has none.
 - `READING` counts from the moment the answers appear. A held key does not turn parts; one press is one part.
 - Own frame: a canvas behind the text, 2 CSS pixels per tile pixel, width and height in whole tiles. Dialogue: 3 tiles high, as wide as fits, at most 20 tiles. Choice: as many tiles as its answers need, answers stay at least 44 px high. Low phones keep two answers beside each other.
@@ -72,8 +73,8 @@
 - Own assumptions: one new file in `docs/decisions/`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
-- [ ] A frame can be painted, chosen and seen in the test run, with touch and with keys alone
-- [ ] A game from before M11 looks the same, except for two lines and the missing name
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] Checked in the running app at 1440x900, 390x844 and 844x390, matches the mockups
+- [x] A frame can be painted, chosen and seen in the test run, with touch and with keys alone
+- [x] A game from before M11 looks the same, except for two lines and the missing name
+- [x] Docs and `docs/status.md` updated in the same commit

@@ -1,10 +1,11 @@
 // Game file: one JSON file with the game and its saves (decision 0014).
+import { FONTS, FRAME_FIELDS, createDesign, fitsFrame } from './design.js';
 import {
   DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_TILE_SIZE, USAGES,
 } from './game.js';
 import {
-  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
-  countBlocks, templateOf, typeFor, typeOfProperty,
+  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
+  countBlocks, isText, templateOf, typeFor, typeOfProperty,
 } from './logic.js';
 import { ticksOf } from './movement.js';
 import { contains } from './paint.js';
@@ -17,7 +18,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 10;
+export const VERSION = 11;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -33,6 +34,7 @@ export const MIGRATIONS = {
   7: (file) => ({ ...file, game: addActorLogic(file.game), saves: file.saves.map(addRepeats) }),
   8: (file) => ({ ...file, saves: file.saves.map(addPartyValues) }),
   9: (file) => ({ ...file, game: addStartFacing(file.game) }),
+  10: (file) => ({ ...file, game: addDesign(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -72,6 +74,9 @@ export const addPartyValues = (save) => ({ ...save, party: save.party.map((membe
 
 /** Version 9 to 10, also for stored games: the flag has a direction; until then that of the player character counted. @returns {any} */
 export const addStartFacing = (game) => ({ ...game, start: game.start && { ...game.start, facing: startFacing(game) } });
+
+/** Version 10 to 11, also for stored games: dialogues have a design, at first the standard one. @returns {any} */
+export const addDesign = (game) => ({ ...game, design: createDesign() });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -217,6 +222,24 @@ function readGame(game) {
     actors,
     playerId: game.playerId,
     things,
+    design: readDesign(game.design, tilesets),
+  };
+}
+
+/** @returns {import('./game.js').Design} */
+function readDesign({ frame, textSlot, markSlot, font }, tilesets) {
+  const tiles = tileIds(tilesets.filter(fitsFrame));
+  const readSlot = (slot) => (slot === null ? null : readInt(slot, 0, PALETTE_SIZE - 1));
+  check(Array.isArray(frame) && frame.length === FRAME_FIELDS && FONTS.includes(font));
+  return {
+    frame: frame.map((tile) => {
+      if (tile === null) return null;
+      check(tiles.get(tile.tilesetId)?.has(tile.tileId));
+      return { tilesetId: tile.tilesetId, tileId: tile.tileId };
+    }),
+    textSlot: readSlot(textSlot),
+    markSlot: readSlot(markSlot),
+    font,
   };
 }
 
@@ -385,11 +408,11 @@ const BLOCKS = {
   }),
   set: (block, context) => readChoice(block, context, 'mode', ['to', 'by']),
   say({ text }) {
-    check(typeof text === 'string' && text.length <= MAX_TEXT);
+    check(isText(text));
     return { text };
   },
   ask({ text, answers }, context, depth) {
-    check(typeof text === 'string' && text.length <= MAX_TEXT);
+    check(isText(text));
     check(Array.isArray(answers) && answers.length >= 1 && answers.length <= MAX_ANSWERS);
     return {
       text,

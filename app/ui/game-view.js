@@ -1,5 +1,5 @@
 // The running game over the whole window: test run and playing. Mechanisms: docs/architecture/game-view.md
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
+import { onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
 import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
@@ -7,6 +7,7 @@ import { advancePlay, beginPlay, darknessOf, interact, speechOf } from '../domai
 import { RpgButton } from './base.js';
 import { darken, drawScene, shownOf } from './game-scene.js';
 import { newSeed } from './store.js';
+import { SpeechBox } from './speech-box.js';
 import { drawBlocked } from './world-canvas.js';
 
 /** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
@@ -21,8 +22,6 @@ const KEYS = {
 };
 /** The same as the button A. */
 const SPEAK = ['Space', 'Enter', 'NumpadEnter'];
-/** Milliseconds that a question is seen before it can be answered: who closes texts quickly must not answer by accident. */
-const READING = 200;
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
 /** Cells of the cross, row by row. */
@@ -30,7 +29,7 @@ const ARROWS = [null, ['up', '↑'], null, ['left', '←'], ['middle', ''], ['ri
 
 /** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
 export const GameView = {
-  components: { RpgButton },
+  components: { RpgButton, SpeechBox },
   props: {
     game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
   },
@@ -48,38 +47,23 @@ export const GameView = {
     /** Of the player; a portal changes it. Shallow as everything of the game. */
     const shownWorld = shallowRef(worldOf(play));
     /** What the text box shows; null: it is closed. */
-    const speech = shallowRef(speechOf(game, play));
-    /** Index of the answer that A takes. */
-    const chosen = ref(0);
-    const answers = ref(null);
-    let askedAt = performance.now();
+    const speech = shallowRef(speechOf(play));
+    /** The text box; it turns the parts of a long text. */
+    const box = ref(null);
     function set(next) {
       if (next.worldId !== play.worldId) shownWorld.value = worldOf(next);
       // An open text stands still: the play stays the same
-      if (next !== play) {
-        speech.value = speechOf(game, next);
-        chosen.value = 0;
-        askedAt = performance.now();
-      }
+      if (next !== play) speech.value = speechOf(next);
       play = next;
       emit('progress', play);
     }
     /** The button A. */
     function speak() {
-      if (speech.value?.answers.length) answer(chosen.value);
+      if (speech.value) box.value.press();
       else set(interact(game, play));
     }
-    /** @param {number} index */
-    function answer(index) {
-      if (performance.now() - askedAt >= READING) set(interact(game, play, speech.value.answers[index].id));
-    }
-    /** @param {1|-1} way */
-    function choose(way) {
-      const { length } = speech.value.answers;
-      chosen.value = (chosen.value + way + length) % length;
-      const isFocused = answers.value?.contains(document.activeElement);
-      if (isFocused) nextTick(() => answers.value?.children[chosen.value]?.focus());
-    }
+    /** The text was read to its end. @param {string} [answerId] */
+    const onDone = (answerId) => set(interact(game, play, answerId));
     /** Milliseconds of the game; stands still with it. */
     let time = 0;
 
@@ -98,7 +82,6 @@ export const GameView = {
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const isAsked = Boolean(speech.value?.answers.length);
       if (SPEAK.includes(event.code) && (!event.target.closest?.('button') || event.target.closest('.answers'))) {
         event.preventDefault();
         if (!event.repeat) speak();
@@ -108,9 +91,9 @@ export const GameView = {
       if (!direction) return;
       event.preventDefault();
       if (finger === null) usesTouch.value = false;
-      if (isAsked) {
+      if (box.value.asks) {
         // Such a press must not steer afterwards
-        if (!event.repeat && (direction === 'up' || direction === 'down')) choose(direction === 'up' ? -1 : 1);
+        if (!event.repeat && (direction === 'up' || direction === 'down')) box.value.choose(direction === 'up' ? -1 : 1);
         return;
       }
       if (!event.repeat) controls = press(controls, event.code, direction);
@@ -126,13 +109,11 @@ export const GameView = {
       if (!speech.value || event.button !== 0) return;
       const button = event.target.closest('button');
       if (button && !button.closest('.answers')) return;
-      event.stopPropagation(); // the press that closes the text or chooses does nothing else
+      event.stopPropagation(); // the press that turns or closes the text or chooses does nothing else
       // On pressing, not on the click: that never comes from a second finger
-      if (button) answer([...button.parentElement.children].indexOf(button));
-      else if (!speech.value.answers.length) speak();
+      if (button) box.value.take([...button.parentElement.children].indexOf(button));
+      else if (!box.value.asks) speak();
     }
-    /** From assistive technology only: pointers and keys have chosen already. */
-    const onAnswerClick = (event, index) => event.detail === 0 && answer(index);
     /** A button clicked with the mouse must not take the space bar. */
     const onClick = (event) => event.detail > 0 && document.activeElement?.blur();
 
@@ -240,7 +221,7 @@ export const GameView = {
 
     return {
       canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
-      speech, chosen, answers, onAnswerClick, speak,
+      game, speech, box, onDone, speak,
       restart: () => set(beginPlay(game, start, newSeed())),
     };
   },
@@ -264,14 +245,6 @@ export const GameView = {
         </template>
       </div>
       <b v-if="usesTouch" class="speak" :class="{ away: speech }" aria-hidden="true" @pointerdown="speak">A</b>
-      <div class="speech" :class="{ away: !speech }">
-        <div v-if="speech?.answers.length" :key="speech.answers[0].id + speech.text" ref="answers" class="panel answers" role="group" aria-label="Antworten">
-          <button v-for="({ id, text }, index) in speech.answers" :key="id" type="button" :class="{ on: index === chosen }"
-            @focus="chosen = index" @click="onAnswerClick($event, index)">{{ text }}</button>
-        </div>
-        <div class="panel say" role="status">
-          <b v-if="speech?.name" class="speaker">{{ speech.name }}</b>{{ speech?.text }}<i v-if="!speech?.answers.length"></i>
-        </div>
-      </div>
+      <SpeechBox ref="box" :game="game" :speech="speech" @done="onDone"/>
     </main>`,
 };

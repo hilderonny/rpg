@@ -10,7 +10,7 @@ Eine Web-App nach Art des RPG Maker: Im Editor am PC entstehen eigene Top-Down-R
 ![Startseite mit zwei Spielen vor einer Pixel-Landschaft](docs/images/start.png)
 
 ## Welten bauen
-**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Objekte**, **Figuren** und **Tilesets**.
+**Bearbeiten** öffnet am PC den Editor. Oben wechselt man zwischen **Welten**, **Objekte**, **Figuren**, **Tilesets** und **Design**.
 
 ![Welt-Editor mit einem Dorf, Bäumen und einem Teich](docs/images/world.png)
 
@@ -47,9 +47,17 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - **Folgen:** „Immer wieder“, darin „Bewege Diese Figur zur Spielfigur“. Läuft man länger gegen einen Begleiter, macht er Platz.
 - Wer angesprochen wird, dreht sich zur Spielfigur. „sichtbar“ und „Blickrichtung“ lassen sich mit **Setze** auch im Spiel ändern.
 
-**Dialoge:** Unter „Wenn angesprochen“ stellt **Frage** bis zu vier Antworten zur Wahl, jede mit eigenen Blöcken. Damit sich das Spiel die Antwort merkt, bekommt die Spielfigur unter **Logik** eine Eigenschaft, zum Beispiel „hilft“. Jede Figur und jedes Objekt in jeder Welt kann sie mit **Setze** ändern und mit **Falls** prüfen. Im Beispielspiel zeigt das die Dorfälteste mit ihrer Truhe.
+**Dialoge:** **Zeige** und **Frage** haben je ein Textfeld für die erste und die zweite Zeile. Längere Dialoge entstehen aus mehreren **Zeige** hintereinander. Unter „Wenn angesprochen“ stellt **Frage** bis zu vier Antworten zur Wahl, jede mit eigenen Blöcken. Damit sich das Spiel die Antwort merkt, bekommt die Spielfigur unter **Logik** eine Eigenschaft, zum Beispiel „hilft“. Jede Figur und jedes Objekt in jeder Welt kann sie mit **Setze** ändern und mit **Falls** prüfen. Im Beispielspiel zeigt das die Dorfälteste mit ihrer Truhe.
 
 ![Die Dorfälteste fragt, zwei Antworten stehen zur Wahl](docs/images/dialogue.png)
+
+## Dialoge gestalten
+
+![Bereich „Design“ mit Rahmen, Vorschau, Farben und Schriftart](docs/images/design.png)
+
+- Der **Rahmen** besteht aus neun selbst gemalten Tiles mit 16 × 16 Pixeln: vier Ecken, vier Kanten und die Mitte. Feld anklicken, unten ein Tile wählen, das nächste Feld ist dann schon dran. Kanten und Mitte wiederholen sich.
+- **Schrift** und **Hervorhebung** (die gewählte Antwort) kommen aus der Palette des Spiels, dazu eine von zwei Schriftarten. Die Vorschau zeigt alles sofort.
+- Passt eine Zeile auf dem Smartphone nicht, wird sie umbrochen, und der Rest erscheint beim Weitertippen.
 
 **Speichern** (Strg+S) leuchtet, sobald es Änderungen gibt. Von selbst wird nichts gespeichert; vor dem Verlassen fragt die App.
 
@@ -76,7 +84,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
 ## Stand
-Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Inventar und Ausrüstung. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
+Spiele verwalten, exportieren und importieren, Tilesets und Welten malen, Figuren anlegen, mit einer davon durch die Welten laufen, Objekte mit eigener Logik benutzen, Figuren mit eigenem Verhalten treffen, Dialoge mit Antworten führen und ihr Aussehen gestalten, durch Portale in andere Welten gehen und später weiterspielen. Als Nächstes kommen Inventar und Ausrüstung. Näheres in der [Spezifikation](docs/spec.md), Reihenfolge und Fortschritt in [docs/status.md](docs/status.md).
 
 Lokal starten: `npm start` (Node ab Version 22, keine Installation nötig).
 

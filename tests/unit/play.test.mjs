@@ -335,7 +335,7 @@ test('if two rules open a world at once the first counts, others wait for the re
 test('each answer runs its blocks, then the chain goes on', () => {
   const things = { S: { properties: { n: 0 }, rules: [on('talk', ask('Und?', { Ja: [set('self', 'n', 1), say('gut')], Nein: [], ' ': [say('nie')] }), set('self', 'n', 10, 'by'), say('Ende'))] } };
   const asked = () => begin(['@S'], things).step('right').press();
-  assert.deepEqual(asked().speech, { name: null, text: 'Und?', answers: [{ id: 'Ja', text: 'Ja' }, { id: 'Nein', text: 'Nein' }] });
+  assert.deepEqual(asked().speech, { text: 'Und?', answers: [{ id: 'Ja', text: 'Ja' }, { id: 'Nein', text: 'Nein' }] });
   const yes = asked().press('Ja');
   assert.deepEqual([yes.text, yes.thing('S').values.n], ['gut', 1]);
   assert.deepEqual([yes.press().text, yes.thing('S').values.n, yes.press().text, yes.play.runs], ['Ende', 11, null, []]);
@@ -350,23 +350,22 @@ test('each answer runs its blocks, then the chain goes on', () => {
 test('a question without answers is a text, an empty one is skipped', () => {
   const press = (...blocks) => begin(['@S'], { S: { rules: [on('talk', ...blocks, say('Ende'))] } }).step('right').press();
   const plain = press(ask('Hm', { ' ': [say('nie')] }));
-  assert.deepEqual([plain.speech, plain.press().text], [{ name: null, text: 'Hm', answers: [] }, 'Ende']);
+  assert.deepEqual([plain.speech, plain.press().text], [{ text: 'Hm', answers: [] }, 'Ende']);
   assert.equal(press(ask(' ', { ' ': [] })).text, 'Ende');
-  assert.deepEqual(press(ask('', { Ja: [] })).speech, { name: null, text: '', answers: [{ id: 'Ja', text: 'Ja' }] });
+  assert.deepEqual(press(ask('', { Ja: [] })).speech, { text: '', answers: [{ id: 'Ja', text: 'Ja' }] });
 });
 
-test('a character speaks with the name of the placed one, also in another world', () => {
+test('a character goes on speaking in another world', () => {
   const villager = { isActor: true, rules: [on('talk', say('eins'), goto('x', 0, 0), say('zwei'))] };
   const stage = begin(['@S'], { S: villager });
-  stage.world.placed[0].name = 'Oma';
   stage.world.origin = { x: 0, y: 0 };
   stage.game.worlds.push({ ...stage.world, id: 'x', placed: [] });
   const play = interact(stage.game, advancePlay(stage.game, beginPlay(stage.game, { world: stage.world, x: 0, y: 0 }), 'right', 1 / 60));
-  assert.equal(speechOf(stage.game, play)?.name, 'Oma');
+  assert.equal(speechOf(play)?.text, 'eins');
   let next = interact(stage.game, play);
-  assert.equal(speechOf(stage.game, next), null);
+  assert.equal(speechOf(next), null);
   for (let tick = 0; tick < 60; tick++) next = advancePlay(stage.game, next, null, 1 / 60);
-  assert.deepEqual([next.worldId, speechOf(stage.game, next)?.name, next.text], ['x', 'Oma', 'zwei']);
+  assert.deepEqual([next.worldId, speechOf(next)?.text], ['x', 'zwei']);
 });
 
 test('what the player remembers holds in every world', () => {

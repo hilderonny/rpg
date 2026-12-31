@@ -315,6 +315,31 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 }
 .slider::-moz-range-thumb { width: 22px; height: 34px; border: 3px solid var(--ink); border-radius: 0; background: var(--gold); }
 
+/* Design of the dialogues */
+.design-editor { grid-template: "frame bench side" minmax(0, 1fr) "strip strip strip" 202px / 330px minmax(0, 1fr) 290px; }
+.frame-panel { grid-area: frame; padding: 18px 20px; overflow-y: auto; scrollbar-width: thin; }
+.frame-panel .button { margin-top: 16px; }
+.nine { display: grid; grid-template-columns: repeat(3, 80px); gap: 12px; width: max-content; margin: 18px auto; }
+.frame-field { width: 80px; height: 80px; padding: 0; border: 0; background: var(--empty); box-shadow: 0 0 0 3px var(--ink); cursor: pointer; }
+.frame-field.on { z-index: 1; box-shadow: 0 0 0 3px var(--ink), 0 0 0 8px var(--gold); }
+.frame-field:not(.on):hover { box-shadow: 0 0 0 3px var(--gold-deep); }
+.design-view { grid-area: bench; position: relative; margin: 4px; overflow: hidden; background: var(--ink); box-shadow: var(--frame-wide); }
+.design-view > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.design-color {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 8px 0; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.design-color:hover .swatch { box-shadow: 0 0 0 3px var(--gold-deep); }
+.fonts { display: grid; gap: 12px; margin: 12px 7px; }
+.fonts button {
+  min-height: 44px; padding: 8px 12px; border: 0; background: var(--panel-deep); color: inherit; box-shadow: 0 0 0 3px var(--line);
+  font: 600 18px/1.35 Text, system-ui, sans-serif; text-align: left; cursor: pointer;
+}
+.fonts button.pixel { font: 400 23px/1.1 Pixel, sans-serif; }
+.fonts button:hover { background: #fff7e0; }
+.fonts button.on { background: var(--chosen); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold); }
+.dialog .palette button { height: 48px; }
+
 /* Objects and their logic */
 .thing-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 164px / 226px minmax(0, 1fr) 290px; }
 .world-editor.with-logic { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 212px / 226px minmax(0, 1fr) 452px; }
@@ -382,6 +407,8 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .slot.aimed::after { display: none; }
 .number-slot { min-width: 0; text-align: center; cursor: text; }
 .text-slot { display: inline-grid; min-width: 60px; max-width: 330px; cursor: text; }
+/* One field per line of the dialogue */
+.text-lines { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
 .text-slot::before { content: attr(data-text) " "; visibility: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
 .text-slot::before, .text-slot textarea { grid-area: 1 / 1; min-width: 0; font: inherit; }
 .text-slot textarea {
@@ -453,31 +480,44 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 }
 .speak:active { box-shadow: inset 0 6px 0 var(--gold-deep), var(--frame-wide); }
 .speech {
+  --speech: var(--ink); --mark: var(--gold); --on-mark: var(--gold-ink); --size: 19px; --row: 26px;
   position: absolute; left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; max-width: 640px; margin: 0 auto;
+  bottom: max(20px, env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; color: var(--speech); font: 600 var(--size)/var(--row) Text, system-ui, sans-serif;
 }
-.say { position: relative; min-height: 66px; padding: 16px 38px 18px 20px; font-size: 19px; overflow-wrap: anywhere; cursor: pointer; }
-.speaker {
-  position: absolute; left: 14px; top: -22px; max-width: calc(100% - 28px); padding: 2px 12px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--gold); color: var(--gold-ink); box-shadow: var(--frame); font: 400 20px/1.2 Pixel, sans-serif;
-}
-.say:has(.speaker) { padding-top: 20px; }
-/* Above the name, so that nothing is covered */
-.answers { align-self: flex-end; display: grid; gap: 4px; max-width: 100%; margin: 0 0 34px; padding: 8px; }
+.speech.pixel { --size: 24px; font-family: Pixel, sans-serif; font-weight: 400; }
+.speech-column { display: flex; flex-direction: column; gap: 24px; margin: 0 auto; }
+.say { position: relative; padding: 16px 38px 18px 20px; cursor: pointer; }
+/* Always two lines high, so that it does not jump */
+.say-text { min-height: calc(2 * var(--row)); white-space: pre-line; overflow-wrap: anywhere; }
+.say-text.probe { position: absolute; top: 0; left: 20px; right: 38px; min-height: 0; visibility: hidden; }
+.say i { position: absolute; right: 16px; bottom: 6px; border: 8px solid transparent; border-top-color: var(--speech); border-bottom-width: 0; }
+.choice-box { position: relative; align-self: flex-end; max-width: 100%; }
+.answers { position: relative; display: grid; gap: 4px; padding: 8px; }
 .answers button {
-  min-height: 44px; padding: 7px 18px 8px; border: 0; background: none; color: inherit; font: 600 19px/1.35 Text, system-ui, sans-serif;
+  min-height: 44px; padding: 7px 18px 8px; border: 0; background: none; color: inherit; font: inherit;
   text-align: left; overflow-wrap: anywhere; cursor: pointer; touch-action: none;
 }
-.answers button.on { background: var(--gold); color: var(--gold-ink); }
-@media (hover: hover) { .answers button:not(.on):hover { background: var(--panel-deep); } }
+.answers button.on { background: var(--mark); color: var(--on-mark); }
+@media (hover: hover) { .answers button:not(.on):hover { background: color-mix(in srgb, var(--speech) 14%, transparent); } }
+/* Frame of own tiles, 32 px each: heights and widths are whole tiles, see speech-box.js */
+.framed { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
+.framed .speech-column { gap: 14px; }
+.frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.framed .say { height: 96px; padding: calc(48px - var(--row)) 44px 0 24px; }
+.framed .say-text { position: relative; }
+.framed .say-text.probe { position: absolute; left: 24px; right: 44px; }
+.framed .say i { right: 22px; bottom: 16px; }
+.framed .choice-box { padding: 20px 18px; }
+.framed .answers { width: max-content; padding: 0; gap: 0; }
+.framed .answers button { padding: 7px 14px 8px; }
 /* Low phones: two answers above each other, two beside them */
 @media (max-height: 380px) {
-  .say, .answers button { font-size: 16px; }
-  .say { min-height: 56px; padding-top: 12px; padding-bottom: 12px; }
-  .answers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 0; margin-bottom: 26px; }
-  .answers button { padding: 4px 14px 5px; }
+  .speech { --size: 16px; --row: 22px; }
+  .speech.pixel { --size: 20px; }
+  .say { padding-top: 12px; padding-bottom: 12px; }
+  .answers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 0; }
+  .answers button, .framed .answers button { padding: 4px 14px 5px; }
 }
-.say i { position: absolute; right: 18px; bottom: 6px; border: 8px solid transparent; border-top-color: var(--ink); }
 @media (orientation: portrait) { .pad { bottom: max(44px, env(safe-area-inset-bottom)); } }
 @media (max-width: 1100px) { .game-head .keys { display: none; } }
 

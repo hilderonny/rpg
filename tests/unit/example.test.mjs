@@ -18,7 +18,7 @@ test('the example game passes validation (sizes, slots, cells)', () => {
 test('the example game has both usages and a world to walk on', () => {
   assert.deepEqual(
     game.tilesets.map((set) => [set.name, set.usage, set.tileWidth, set.tileHeight]),
-    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32]],
+    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32], ['Rahmen', 'world', 16, 16]],
   );
   const [world] = game.worlds;
   assert.deepEqual(world.layers.map((layer) => layer.name), ['Boden', 'Objekte', 'Wipfel', 'Wolken']);
@@ -100,7 +100,7 @@ test('the characters do what they are there for', () => {
   assert.equal(cellOf('kind-1'), '3,9');
   wait(0.1, 'up');
   play = interact(game, play);
-  assert.equal(play.text, 'Au ja, ich komme mit!');
+  assert.equal(play.text, 'Kind: Au ja, ich komme mit!');
   play = interact(game, play);
   wait(2, 'right');
   wait(2);
@@ -147,16 +147,21 @@ test('the story of the chest can be played to its end', () => {
   /** Speaks to the elder, who walks up and down: the player waits beside the end of its path. */
   const meet = (play) => {
     let now = perform(back(play), 'u');
-    for (let tick = 0; tick < 1200 && now.text === null; tick++) now = interact(game, advancePlay(game, now, 'left', 1 / 60));
+    for (let tick = 0; tick < 1200 && now.text === null; tick++) {
+      now = advancePlay(game, now, 'left', 1 / 60);
+      if (now.text === null) now = interact(game, now);
+    }
     return now;
   };
-  const asked = meet(start);
-  assert.deepEqual(speechOf(game, asked), {
-    name: 'Dorfälteste', text: 'Hilfst du mir, meine Truhe zu finden?', answers: [{ id: 'antwort-1', text: 'Ja, gern' }, { id: 'antwort-2', text: 'Nein' }],
+  const told = meet(start);
+  assert.match(told.text, /^Dorfälteste: Früher/);
+  const asked = interact(game, interact(game, told));
+  assert.deepEqual(speechOf(asked), {
+    text: 'Dorfälteste: Hilfst du mir, sie zu finden?', answers: [{ id: 'antwort-1', text: 'Ja, gern' }, { id: 'antwort-2', text: 'Nein' }],
   });
   assert.equal(interact(game, asked, 'antwort-2').text, null);
   const promised = interact(game, asked, 'antwort-1');
-  assert.match(promised.text, /^Danke!/);
+  assert.match(promised.text, /^Dorfälteste: Danke!/);
   const helping = interact(game, promised);
   assert.match(meet(helping).text, /schon gefunden\?$/);
   const toChest = (play) => perform(back(play), 'dA');
@@ -164,7 +169,7 @@ test('the story of the chest can be played to its end', () => {
   assert.match(found.text, /^Das muss die Truhe der Dorfältesten sein/);
   const later = interact(game, found);
   assert.match(toChest(later).text, /leer/);
-  assert.match(meet(later).text, /^Du hast meine Truhe gefunden/);
+  assert.match(meet(later).text, /^Dorfälteste: Du hast meine Truhe gefunden/);
 });
 
 test('a chest that was opened before the story existed still ends it', () => {

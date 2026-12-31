@@ -96,3 +96,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0072](0072-facing-at-the-flag.md) | The flag has a direction | assumption |
 | [0073](0073-dialogue-frame-from-tiles.md) | Each game has its own dialogue design, framed by its own tiles | accepted |
 | [0074](0074-m11-details.md) | Details of the dialogue design | assumption |
+| [0075](0075-two-lines-per-text.md) | Texts have a field for each of their two lines | accepted |
+| [0076](0076-m11-assumptions.md) | Details found while building the dialogue design | assumption |

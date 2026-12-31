@@ -1,8 +1,9 @@
-// Page of a game: head line and the editors for worlds, objects, characters and tilesets. They need the width of a PC.
+// Page of a game: head line and the editors for worlds, objects, characters, tilesets and the design. They need the width of a PC.
 import { onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { startOf } from '../domain/start.js';
 import { ActorEditor } from './actor-editor.js';
 import { RpgButton } from './base.js';
+import { DesignEditor } from './design-editor.js';
 import { GameView } from './game-view.js';
 import { PixelIcon } from './icons.js';
 import { SaveQuestion } from './save-question.js';
@@ -15,16 +16,16 @@ import { WorldEditor } from './world-editor.js';
 const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { ActorEditor, GameView, PixelIcon, RpgButton, SaveQuestion, ThingEditor, TilesetEditor, WorldEditor },
+  components: { ActorEditor, DesignEditor, GameView, PixelIcon, RpgButton, SaveQuestion, ThingEditor, TilesetEditor, WorldEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const workspace = createWorkspace(props.id);
     provide(WORKSPACE, workspace);
     const isWide = ref(WIDE.matches);
-    /** @type {import('vue').Ref<'worlds'|'things'|'actors'|'tilesets'>} */
+    /** @type {import('vue').Ref<'worlds'|'things'|'actors'|'tilesets'|'design'>} */
     const place = ref('worlds');
     /** Editors that were shown once stay, so that choice and view are kept. */
-    const opened = ref({ worlds: false, things: false, actors: false, tilesets: false });
+    const opened = ref({ worlds: false, things: false, actors: false, tilesets: false, design: false });
     watch([isWide, place], () => isWide.value && (opened.value[place.value] = true), { immediate: true });
 
     /** Beginning of the running test run. It shows the working copy and changes nothing in it. */
@@ -69,6 +70,7 @@ export const GamePage = {
           <RpgButton :gold="place === 'things'" :aria-pressed="place === 'things'" @click="place = 'things'">Objekte</RpgButton>
           <RpgButton :gold="place === 'actors'" :aria-pressed="place === 'actors'" @click="place = 'actors'">Figuren</RpgButton>
           <RpgButton :gold="place === 'tilesets'" :aria-pressed="place === 'tilesets'" @click="place = 'tilesets'">Tilesets</RpgButton>
+          <RpgButton :gold="place === 'design'" :aria-pressed="place === 'design'" @click="place = 'design'">Design</RpgButton>
         </nav>
         <span class="space"></span>
         <template v-if="workspace.game">
@@ -92,6 +94,9 @@ export const GamePage = {
         </div>
         <div v-if="opened.tilesets" v-show="isWide && place === 'tilesets'" class="editor-room">
           <TilesetEditor :active="isWide && !test && place === 'tilesets'"/>
+        </div>
+        <div v-if="opened.design" v-show="isWide && place === 'design'" class="editor-room">
+          <DesignEditor @tilesets="place = 'tilesets'"/>
         </div>
         <section v-if="!isWide" class="panel first">
           <h2>Zum Malen braucht es mehr Platz</h2>

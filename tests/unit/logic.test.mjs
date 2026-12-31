@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, addAnswer, addRule, allBlocks, changeBlock, chooseProperty, chooseTarget, copyRules, countBlocks, createBlock, createRule, findBlock,
-  insertBlock, limitNumber, moveBlock, moveRule, nextPlace, removeAnswer, removeBlock, removeRule, setTrigger, shownAnswers, writeAnswer,
+  insertBlock, isText, limitNumber, linesOf, moveBlock, moveRule, nextPlace, removeAnswer, removeBlock, removeRule, setTrigger, shownAnswers, withLine, writeAnswer,
 } from '../../app/domain/logic.js';
 
 const say = (id) => ({ id, kind: 'say', text: id });
@@ -179,4 +179,13 @@ test('the player cannot turn to itself and is always visible', () => {
   assert.deepEqual(chooseTarget(turn, 'player', player), { target: 'player', value: 'down' });
   assert.deepEqual(chooseTarget({ ...turn, property: 'visible', value: true }, 'player', player), { target: 'player', property: null, value: null, mode: 'to' });
   assert.deepEqual(chooseTarget({ ...turn, property: 'p', value: true }, 'player', player), { target: 'player' });
+});
+
+test('a text has two lines, the second only if it is not empty', () => {
+  assert.deepEqual(['', 'a', 'a\nb', '\nb'].map(linesOf), [['', ''], ['a', ''], ['a', 'b'], ['', 'b']]);
+  assert.deepEqual([withLine('a', 1, 'b'), withLine('a\nb', 0, ''), withLine('a\nb', 1, ''), withLine('a', 0, 'x\ny')], ['a\nb', '\nb', 'a', 'x y']);
+  assert.equal(withLine('', 0, '10\u00a0km'), '10\u00a0km');
+  const long = 'x'.repeat(201);
+  assert.equal(withLine('', 1, long).length, 201, 'the line break and 200 characters');
+  assert.deepEqual([withLine('a', 1, long), '\n', 'a\nb\nc', long, 3].map(isText), [true, true, false, false, false]);
 });

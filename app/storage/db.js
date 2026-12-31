@@ -1,12 +1,12 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
-import { addActorLogic, addActors, addFollows, addOrigins, addPartyValues, addRepeats, addStartFacing, addThings, addWorlds } from '../domain/file.js';
+import { addActorLogic, addActors, addDesign, addFollows, addOrigins, addPartyValues, addRepeats, addStartFacing, addThings, addWorlds } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
 /** @typedef {import('../domain/game.js').Save} Save */
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 9;
+const VERSION = 10;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -46,7 +46,7 @@ export async function openDatabase(createFirst) {
       cursor.continue();
     };
     // Versions 6 and 8 changed nothing in games
-    const upgrade = (game) => applied([addWorlds, addActors, addThings, addOrigins, (now) => now, addActorLogic, (now) => now, addStartFacing].slice(oldVersion - 1), game);
+    const upgrade = (game) => applied([addWorlds, addActors, addThings, addOrigins, (now) => now, addActorLogic, (now) => now, addStartFacing, addDesign].slice(oldVersion - 1), game);
     const example = createFirst();
     const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');
     games.openCursor().onsuccess = ({ target }) => {

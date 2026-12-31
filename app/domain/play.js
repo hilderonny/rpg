@@ -767,21 +767,13 @@ const isMovedByOther = ({ worldId, runs }, id) =>
 const openRun = ({ runs }) => runs.find(({ waitsFor }) => waitsFor === 'text');
 
 /**
- * What the text box shows. name: of the character that speaks; objects have none.
- * @param {Game} game
+ * What the text box shows.
  * @param {Play} play
- * @returns {{ name: string|null, text: string, answers: { id: string, text: string }[] }|null} null: it is closed
+ * @returns {{ text: string, answers: { id: string, text: string }[] }|null} null: it is closed
  */
-export function speechOf(game, play) {
+export function speechOf(play) {
   const run = play.text === null ? undefined : openRun(play);
-  if (!run) return null;
-  const world = /** @type {World} */ (find(game.worlds, run.worldId));
-  const template = templateOfPlaced(game, world, run.placedId);
-  return {
-    name: template && isActor(template) ? /** @type {Placed} */ (find(world.placed, run.placedId)).name : null,
-    text: /** @type {string} */ (play.text),
-    answers: shownAnswers(run.rest[0]).map(({ id, text }) => ({ id, text })),
-  };
+  return run ? { text: /** @type {string} */ (play.text), answers: shownAnswers(run.rest[0]).map(({ id, text }) => ({ id, text })) } : null;
 }
 
 /**

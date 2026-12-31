@@ -61,7 +61,7 @@ Editieren und Spielen sind getrennt:
 - Später soll eine einfache KI einen NPC oder Charakter steuern können. (V) Eingabe, Bewegungsablauf und KI steuern Figuren deshalb über dieselben wenigen Aktionen: gehen, drehen, interagieren, warten.
 - Bewegungsabläufe wie Umherstreifen, Weg ablaufen und Folgen entstehen aus Logikblöcken, die sich immer wieder wiederholen. Feste Muster gibt es nicht.
 - Figuren setzt man wie Objekte in Welten. Sie laufen nicht durcheinander hindurch; wer einen festen Weg abläuft, wartet, bis das Feld frei ist.
-- Angesprochene Figuren drehen sich zur Spielfigur, am Text steht ihr Name.
+- Angesprochene Figuren drehen sich zur Spielfigur.
 - Fragen haben Antworten mit je eigenen Blöcken.
 - Die Eigenschaften der Spielfigur gelten in allen Welten. Sie merken sich den Stand der Geschichte.
 
@@ -89,7 +89,7 @@ Editieren und Spielen sind getrennt:
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
 - Jedes Spiel kann ein eigenes Design für Dialoge haben: Der Rahmen besteht aus neun selbst gemalten Tiles (16x16) und gilt für Dialoge und Auswahl. Dazu kommen Schriftfarbe, Farbe der gewählten Antwort und Schriftart. Ohne Angaben gilt ein Standarddesign.
-- Ein Dialog ist höchstens zwei Zeilen hoch. Längere Texte erscheinen in Teilen, weiter geht es mit A, Leertaste, Enter oder Tippen. Keine Porträts, kein Namensschild, kein buchstabenweises Erscheinen.
+- Ein Dialog ist höchstens zwei Zeilen hoch, für jede Zeile gibt es im Editor ein eigenes Textfeld. Was auf dem Bildschirm nicht hineinpasst, erscheint in Teilen, weiter geht es mit A, Leertaste, Enter oder Tippen. Keine Porträts, kein Namensschild, kein buchstabenweises Erscheinen.
 
 ### Daten
 - Alle Daten werden lokal gespeichert.

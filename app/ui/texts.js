@@ -57,11 +57,12 @@ const NUMBERS = ['Kein', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Siebe
 /** Number at the start of a sentence. @param {number} count */
 const numberText = (count) => NUMBERS[count] ?? String(count);
 
-/** @param {number} count tiles that use a colour */
-export function colorUseText(count) {
-  if (count === 0) return 'Noch kein Tile benutzt diese Farbe.';
-  if (count === 1) return 'Ein Tile benutzt diese Farbe und ändert sich mit.';
-  return `${numberText(count)} Tiles benutzen diese Farbe und ändern sich mit.`;
+/** @param {number} count tiles that use a colour @param {boolean} [inDesign] the dialogues use it too */
+export function colorUseText(count, inDesign = false) {
+  if (count === 0) return inDesign ? 'Die Dialoge benutzen diese Farbe und ändern sich mit.' : 'Noch kein Tile benutzt diese Farbe.';
+  const dialogues = inDesign ? ' Auch die Dialoge benutzen sie.' : '';
+  if (count === 1) return `Ein Tile benutzt diese Farbe und ändert sich mit.${dialogues}`;
+  return `${numberText(count)} Tiles benutzen diese Farbe und ändern sich mit.${dialogues}`;
 }
 
 /** @param {number} count tiles of an animation */
@@ -83,13 +84,15 @@ export const blocksLossText = (count, what) =>
 
 /**
  * What gets empty when a tile or a whole tileset is deleted; an empty text if nothing does.
- * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number }} use looks: directions of the characters; pictures: of the objects and in their blocks
+ * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number, fields?: number }} use looks: directions of the characters; pictures: of the objects and in their blocks; fields: of the frame of the dialogues
  */
-export function lossText({ isTile, worlds, actors, looks, things, pictures }) {
+export function lossText({ isTile, worlds, actors, looks, things, pictures, fields = 0 }) {
   const cells = `${isTile ? 'Das Tile liegt' : 'Seine Tiles liegen'} in ${namesText(worlds)}. Die Felder dort werden leer.`;
   const directions = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zu ${namesText(actors)}. ${
     looks === 1 ? 'Die Richtung dort wird' : 'Die Richtungen dort werden'} leer.`;
   const images = `${isTile ? 'Das Tile ist' : 'Seine Tiles sind'} Bild von ${namesText(things)}. ${
     pictures === 1 ? 'Das Bild dort wird' : 'Die Bilder dort werden'} leer.`;
-  return [worlds.length ? cells : '', actors.length ? directions : '', things.length ? images : ''].filter(Boolean).join(' ');
+  const frame = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zum Rahmen der Dialoge. ${
+    fields === 1 ? 'Das Feld dort wird' : 'Die Felder dort werden'} leer.`;
+  return [worlds.length ? cells : '', actors.length ? directions : '', things.length ? images : '', fields ? frame : ''].filter(Boolean).join(' ');
 }

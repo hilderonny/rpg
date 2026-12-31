@@ -39,7 +39,7 @@ export function begin(rows, things = {}, more = [], seed = 0) {
     get play() { return play; },
     get at() { return [play.mover.x, play.mover.y]; },
     get text() { return play.text; },
-    get speech() { return speechOf(game, play); },
+    get speech() { return speechOf(play); },
     thing: (id) => play.worlds.w[id],
     /** Holds a direction, or nothing, for some seconds. */
     wait(seconds, wanted = null, frame = 1 / 60) {

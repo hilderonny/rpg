@@ -14,6 +14,7 @@ export const MIN_MOVE_TIME = 50;
 export const MAX_MOVE_TIME = 600_000;
 export const MIN_WAIT = 50;
 export const MAX_WAIT = 600_000;
+/** Of one line of a text. */
 export const MAX_TEXT = 200;
 /** Answers of a question, and characters of each. */
 export const MAX_ANSWERS = 4;
@@ -196,6 +197,22 @@ export const writeAnswer = (rules, id, answerId, text) =>
 
 /** Those that the player can choose. @param {Block} block @returns {Answer[]} */
 export const shownAnswers = (block) => (block.kind === 'ask' ? block.answers.filter(({ text }) => text.trim() !== '') : []);
+
+/** The two lines of a text (decision 0075). @param {string} text @returns {[string, string]} */
+export function linesOf(text) {
+  const [first, second = ''] = text.split('\n');
+  return [first, second];
+}
+
+/** @param {string} text @param {0|1} at @param {string} line */
+export function withLine(text, at, line) {
+  const [first, second] = linesOf(text).with(at, line.replace(/[\t\r\n]/g, ' ').slice(0, MAX_TEXT));
+  return second ? `${first}\n${second}` : first;
+}
+
+/** @param {unknown} value of a block */
+export const isText = (value) =>
+  typeof value === 'string' && value.split('\n').length <= 2 && linesOf(value).every((line) => line.length <= MAX_TEXT);
 
 /** It opens the text box; an empty one is skipped. @param {Block|undefined} block @returns {block is import('./game.js').SayBlock|import('./game.js').AskBlock} */
 export const isSpeech = (block) =>

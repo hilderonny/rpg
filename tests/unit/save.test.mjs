@@ -324,7 +324,7 @@ test('an open question is asked again, also a nested one, then its chain goes on
   assert.deepEqual(essence(later.play), essence(first));
   const second = interact(later.game, later.play, 'Ja');
   const again = reopened(later.game, second);
-  assert.deepEqual([speechOf(again.game, again.play)?.text, again.play.values.hilft], ['Sicher?', true]);
+  assert.deepEqual([speechOf(again.play)?.text, again.play.values.hilft], ['Sicher?', true]);
   const thanks = interact(again.game, again.play, 'Ja');
   assert.deepEqual([thanks.text, interact(again.game, thanks).text], ['Danke', 'Ende']);
 });

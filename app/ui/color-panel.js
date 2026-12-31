@@ -1,15 +1,17 @@
 // The 64 colours of the game and the dialog that changes one.
 import { computed, onBeforeUnmount, ref } from '../vendor/vue.esm-browser.prod.js';
+import { usesSlot } from '../domain/design.js';
 import { colorText, fromRgba, parseColor, toRgba } from '../domain/palette.js';
 import { countTilesWithSlot } from '../domain/tileset.js';
 import { RpgButton, RpgDialog } from './base.js';
 import { useEditor } from './editor.js';
+import { PaletteGrid } from './palette-grid.js';
 import { colorUseText } from './texts.js';
 
 const PARTS = ['Rot', 'Grün', 'Blau', 'Deckkraft'];
 
 export const ColorPanel = {
-  components: { RpgButton, ColorDialog: createColorDialog() },
+  components: { PaletteGrid, RpgButton, ColorDialog: createColorDialog() },
   setup() {
     const editor = useEditor();
     const open = ref(false);
@@ -24,12 +26,7 @@ export const ColorPanel = {
         <output class="field color-code">{{ colorText(color) }}</output>
         <RpgButton @click="open = true">Ändern</RpgButton>
       </div>
-      <div class="palette" role="group" aria-label="Palette">
-        <button v-for="(entry, index) in editor.palette" :key="index" type="button" class="checked"
-          :class="{ on: index === editor.slot }" :style="{ '--color': entry }" :title="colorText(entry)"
-          :aria-label="'Farbe ' + (index + 1) + ', ' + colorText(entry)" :aria-pressed="index === editor.slot"
-          @click="editor.slot = index" @dblclick="open = true"></button>
-      </div>
+      <PaletteGrid :palette="editor.palette" :chosen="editor.slot" @choose="editor.slot = $event" @open="open = true"/>
       <ColorDialog v-if="open" @close="open = false"/>
     </section>`,
 };
@@ -82,7 +79,7 @@ function createColorDialog() {
         before, color, code, rgba, PARTS, range, setPart, tidyPart, setCode, close, submit,
         isValid: computed(() => parseColor(code.value) !== null),
         tidyCode: () => (code.value = colorText(color.value)),
-        use: computed(() => colorUseText(countTilesWithSlot(editor.game, slot))),
+        use: computed(() => colorUseText(countTilesWithSlot(editor.game, slot), usesSlot(editor.game, slot))),
       };
     },
     template: `

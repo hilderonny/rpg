@@ -47,6 +47,8 @@ test('singular and plural', () => {
 test('tileset editor', () => {
   assert.equal(colorUseText(4), 'Vier Tiles benutzen diese Farbe und ändern sich mit.');
   assert.equal(colorUseText(13), '13 Tiles benutzen diese Farbe und ändern sich mit.');
+  assert.equal(colorUseText(0, true), 'Die Dialoge benutzen diese Farbe und ändern sich mit.');
+  assert.equal(colorUseText(1, true), 'Ein Tile benutzt diese Farbe und ändert sich mit. Auch die Dialoge benutzen sie.');
   assert.equal(animationText(4), 'Vier Tiles im Wechsel, alle 250 ms');
   assert.deepEqual([['A'], ['A', 'B'], ['A', 'B', 'C']].map(listText), ['„A“', '„A“ und „B“', '„A“, „B“ und „C“']);
 });
@@ -60,6 +62,9 @@ test('what gets lost with a tile or a tileset', () => {
   assert.equal(lossText({ isTile: false, worlds: [], actors, looks: 4, ...none }), 'Seine Tiles gehören zu „Held“. Die Richtungen dort werden leer.');
   const use = { isTile: true, worlds: [], actors: [], looks: 0, things: [{ name: 'Tür' }], pictures: 2 };
   assert.equal(lossText(use), 'Das Tile ist Bild von „Tür“. Die Bilder dort werden leer.');
+  const inFrame = { isTile: true, worlds: [], actors: [], looks: 0, ...none };
+  assert.equal(lossText({ ...inFrame, fields: 1 }), 'Das Tile gehört zum Rahmen der Dialoge. Das Feld dort wird leer.');
+  assert.equal(lossText({ ...inFrame, isTile: false, fields: 9 }), 'Seine Tiles gehören zum Rahmen der Dialoge. Die Felder dort werden leer.');
   assert.equal(blocksLossText(1, 'Ziel'), 'Ein Block hat danach kein Ziel mehr.');
   assert.equal(blocksLossText(3, 'Eigenschaft'), 'Drei Blöcke haben danach keine Eigenschaft mehr.');
 });

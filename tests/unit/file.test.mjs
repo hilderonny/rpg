@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createDesign } from '../../app/domain/design.js';
 import { createExample } from '../../app/domain/example.js';
 import { allOf, createBlock } from '../../app/domain/logic.js';
 import {
@@ -58,11 +59,23 @@ test('a file of version 9 opens, the flag looks like the player character', () =
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 9 })).game.start, { ...game.start, facing: 'left' });
 });
 
+test('a file of version 10 opens with the standard design', () => {
+  const file = JSON.parse(encodeGame(content()));
+  delete file.game.design;
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 10 })), { ...content(), game: { ...createExample(), design: createDesign() } });
+});
+
+test('a frame with gaps, standard colours and the other font survive', () => {
+  const { game } = content();
+  game.design = { ...game.design, frame: game.design.frame.with(4, null), textSlot: null, markSlot: 63, font: 'pixel' };
+  assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
+});
+
 test('a file of version 1 opens without stamps', () => {
   const file = JSON.parse(encodeGame(content()));
   const { worlds, start, actors, playerId, things, ...game } = file.game;
   const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [] });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [], design: createDesign() });
 });
 
 /** Before version 4 neither game nor worlds knew objects. */
@@ -79,7 +92,7 @@ const withPlainActors = (game) => ({
 /** The example game as it is after opening such a file. */
 const withNewActors = () => {
   const game = withPlainActors(createExample());
-  return { ...game, actors: game.actors.map((actor) => ({ ...actor, facing: 'down', isVisible: true, properties: [], rules: [] })) };
+  return { ...game, design: createDesign(), actors: game.actors.map((actor) => ({ ...actor, facing: 'down', isVisible: true, properties: [], rules: [] })) };
 };
 /** The same before version 4. */
 const emptied = () => {
@@ -180,7 +193,7 @@ test('a save of version 8 goes on, the player has no values yet', () => {
   const original = content();
   const file = JSON.parse(encodeGame(original));
   asBefore9(file);
-  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 8 })), { game: original.game, saves: [withoutValues(original.saves[0])] });
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 8 })), { game: { ...original.game, design: createDesign() }, saves: [withoutValues(original.saves[0])] });
 });
 
 test('goals count from the origin of their world', () => {
@@ -237,12 +250,24 @@ const childOf = (file) => file.game.actors[3];
 const placedChild = (file) => file.game.worlds[0].placed.find(({ id }) => id === 'kind-1');
 
 /** The question of the elder, and what it does if the player helps. */
-const questionOf = (file) => file.game.actors[1].rules[1].blocks[0].else[0].else[0];
+const questionOf = (file) => file.game.actors[1].rules[1].blocks[0].else[0].else[2];
 const helpOf = (file) => questionOf(file).answers[0].blocks[0];
 
 const breakages = {
+  'design missing': (file) => delete file.game.design,
+  'frame with eight fields': (file) => file.game.design.frame.pop(),
+  'frame with ten fields': (file) => file.game.design.frame.push(null),
+  'frame with an unknown tile': (file) => (file.game.design.frame[3].tileId = 'gone'),
+  'frame of an unknown tileset': (file) => (file.game.design.frame[3].tilesetId = 'gone'),
+  'frame of a tileset for characters': (file) => (file.game.tilesets.find(({ id }) => id === 'rahmen').usage = 'character'),
+  'frame of tiles in another size': (file) => Object.assign(file.game.tilesets.find(({ id }) => id === 'rahmen'), { tileWidth: 8, tileHeight: 32 }),
+  'colour of the text above 63': (file) => (file.game.design.textSlot = 64),
+  'colour of the chosen answer missing': (file) => delete file.game.design.markSlot,
+  'unknown font': (file) => (file.game.design.font = 'comic'),
   'question without answers': (file) => (questionOf(file).answers = []),
   'question with five answers': (file) => (questionOf(file).answers = Array.from({ length: 5 }, (_, at) => ({ id: `a${at}`, text: '', blocks: [] }))),
+  'text of three lines': (file) => (questionOf(file).text = 'a\nb\nc'),
+  'second line too long': (file) => (questionOf(file).text = `a\n${'x'.repeat(201)}`),
   'question without a text': (file) => delete questionOf(file).text,
   'answer twice': (file) => (questionOf(file).answers[1].id = questionOf(file).answers[0].id),
   'answer too long': (file) => (questionOf(file).answers[1].text = 'x'.repeat(41)),

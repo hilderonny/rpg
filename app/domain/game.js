@@ -1,5 +1,6 @@
 // The game and its parts. Ids and time are always passed in, never read here.
 // Types and rules: docs/architecture/data-model.md
+import { createDesign } from './design.js';
 import { DEFAULT_PALETTE } from './palette.js';
 
 /** @typedef {{ id: string, pixels: Uint8Array }} Tile  width*height bytes, each a palette slot 0..63 */
@@ -21,9 +22,9 @@ import { DEFAULT_PALETTE } from './palette.js';
  * @typedef {{ id: string, kind: 'if', target: string|null, property: string|null, compare: 'is'|'atLeast'|'atMost', value: any, then: Block[], else: Block[] }} IfBlock
  */
 /** @typedef {{ id: string, kind: 'set', target: string|null, property: string|null, mode: 'to'|'by', value: any }} SetBlock */
-/** @typedef {{ id: string, kind: 'say', text: string }} SayBlock */
+/** text: at most two lines, divided by '\n'. @typedef {{ id: string, kind: 'say', text: string }} SayBlock */
 /** What the player can choose, with what happens then. @typedef {{ id: string, text: string, blocks: Block[] }} Answer  id: unique within its block */
-/** @typedef {{ id: string, kind: 'ask', text: string, answers: Answer[] }} AskBlock  one to four answers; those without a text are not shown */
+/** @typedef {{ id: string, kind: 'ask', text: string, answers: Answer[] }} AskBlock  text: as in SayBlock; one to four answers; those without a text are not shown */
 /** toPlayer: only for others than the player. @typedef {Direction|'random'|'toPlayer'} Way */
 /** @typedef {{ id: string, kind: 'move', target: string|null, direction: Way, count: number, duration: number }} MoveBlock  count: cells, duration: milliseconds for all of them */
 /** @typedef {{ id: string, kind: 'wait', duration: number }} WaitBlock  milliseconds */
@@ -37,7 +38,9 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {Thing|Actor} Template  their ids are unique together */
 /** Of a property. @typedef {boolean|number|Direction} Value */
 /** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, Value>, rules: Rule[]|null }} Placed  an object or a character in a world, thingId: its template; values: only the overridden ones; rules: null = those of the template */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[] }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
+/** Of a world tileset with tiles of 16 x 16. @typedef {{ tilesetId: string, tileId: string }} FrameTile */
+/** Of the dialogues. frame: nine fields, row by row, all null = standard frame. Colours: slot of the palette, null = standard. @typedef {{ frame: (FrameTile|null)[], textSlot: number|null, markSlot: number|null, font: 'round'|'pixel' }} Design */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[], design: Design }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
 /** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<Omit<import('./play.js').ThingState, 'walked'>>} SavedThing */
 /**
  * party: one member, none without actors; values: those of its properties that differ from the template. x, y, facing, motion: of the player. All places count from World.origin, so that a world
@@ -80,7 +83,7 @@ export const MAX_NAME_LENGTH = 60;
 export function createGame(name, newId) {
   return {
     id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null, actors: [],
-    playerId: null, things: [],
+    playerId: null, things: [], design: createDesign(),
   };
 }
 

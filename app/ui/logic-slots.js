@@ -1,6 +1,6 @@
 // The white fields inside the blocks.
-import { computed } from '../vendor/vue.esm-browser.prod.js';
-import { MAX_ANSWER, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, typeFor } from '../domain/logic.js';
+import { computed, ref } from '../vendor/vue.esm-browser.prod.js';
+import { MAX_ANSWER, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, linesOf, typeFor, withLine } from '../domain/logic.js';
 import { TilePicture } from './base.js';
 import { useLogic } from './logic-state.js';
 
@@ -136,22 +136,38 @@ export const ValueSlot = {
     <span v-else class="slot missing">{{ EMPTY }}</span>`,
 };
 
-/** Grows with its text: the copy behind it gives the size. Emits: write(text) */
+/** Grows with its text: the copy behind it gives the size. Emits: write(text), enter */
 const SlotText = {
-  props: { value: { type: String, required: true }, max: { type: Number, required: true }, label: { type: String, default: 'Text' } },
-  emits: ['write'],
+  props: { value: { type: String, required: true }, max: { type: Number, required: true }, label: { type: String, default: 'Text' }, hint: { type: String, default: 'Text' }, isMissing: Boolean },
+  emits: ['write', 'enter'],
   template: `
-    <label class="slot text-slot" :class="{ missing: !value.trim() }" :data-text="value || 'Text'">
-      <textarea rows="1" cols="1" :maxlength="max" :value="value" placeholder="Text" :aria-label="label" @input="$emit('write', $event.target.value.replace(/\\n/g, ' '))"
-        @keydown.enter.prevent="$event.target.blur()"></textarea>
+    <label class="slot text-slot" :class="{ missing: isMissing }" :data-text="value || hint">
+      <textarea rows="1" cols="1" :maxlength="max" :value="value" :placeholder="hint" :aria-label="label" @input="$emit('write', $event.target.value.replace(/\\n/g, ' '))"
+        @keydown.enter.prevent="$event.target.blur(); $emit('enter')"></textarea>
     </label>`,
 };
 
+const LINES = ['Zeile 1', 'Zeile 2'];
+
+/** The text of "Zeige" and "Frage": what stands in the first line of the dialogue and what in the second. */
 export const TextSlot = {
   components: { SlotText },
   props: BLOCK,
-  setup: () => ({ logic: useLogic(), MAX_TEXT }),
-  template: `<SlotText :value="block.text" :max="MAX_TEXT" @write="(text) => logic.change(block.id, { text })"/>`,
+  setup(props) {
+    const logic = useLogic();
+    const element = ref(null);
+    return {
+      element, MAX_TEXT, LINES,
+      lines: computed(() => linesOf(props.block.text)),
+      write: (at, line) => logic.change(props.block.id, { text: withLine(props.block.text, at, line) }),
+      goOn: (at) => at === 0 && element.value.querySelectorAll('textarea')[1].focus(),
+    };
+  },
+  template: `
+    <span ref="element" class="text-lines">
+      <SlotText v-for="(line, at) in lines" :key="at" :value="line" :max="MAX_TEXT" :label="LINES[at]" :hint="LINES[at]" :is-missing="!block.text.trim()"
+        @write="(text) => write(at, text)" @enter="goOn(at)"/>
+    </span>`,
 };
 
 /** One answer of a question, and a button that takes it away. */
@@ -164,7 +180,7 @@ export const AnswerSlot = {
     return { logic, remove, MAX_ANSWER };
   },
   template: `
-    <SlotText :value="answer.text" :max="MAX_ANSWER" label="Antwort" @write="(text) => logic.writeAnswer(block.id, answer.id, text)"/>
+    <SlotText :value="answer.text" :max="MAX_ANSWER" label="Antwort" :is-missing="!answer.text.trim()" @write="(text) => logic.writeAnswer(block.id, answer.id, text)"/>
     <button v-if="block.answers.length > 1" type="button" class="answer-delete" :aria-label="'Antwort ' + answer.text + ' löschen'" title="Antwort löschen" @click="remove">✕</button>`,
 };
 

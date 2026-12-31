@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-31
+- **Note:** the user chooses what stands in each line, see 0075.
 
 ## Context
 The owner moved M11 before M7. Dialogues shall look different in each game (0034), and long texts shall not fill the screen.
