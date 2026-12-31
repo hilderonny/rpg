@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M11 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. World, icons and figures come from M2 and M3. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.i{width:24px;height:24px}
+.editor{grid-template:"bench side" minmax(0,1fr) "strip strip" 202px / minmax(0,1fr) 290px}
+.work{flex:1;display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;margin:4px;min-height:0}
+.frame-panel{padding:18px 20px}
+.nine{display:grid;grid-template-columns:repeat(3,80px);gap:12px;margin:18px auto 18px;width:max-content}
+.nine canvas{width:80px;height:80px;box-shadow:0 0 0 3px var(--ink);background:var(--empty)}
+.nine canvas.on{box-shadow:0 0 0 3px var(--ink),0 0 0 8px var(--gold)}
+.view{position:relative;overflow:hidden;box-shadow:var(--frame-wide);background:var(--ink)}
+.view>canvas,.phone>canvas{position:absolute;left:0;top:0}
+.phone{position:absolute;border:14px solid var(--ink);border-radius:46px;overflow:hidden;box-shadow:0 0 0 4px #0d0f2b;background:var(--ink)}
+.caption{position:absolute;padding:0 4px}
+.win{position:absolute;color:var(--t);font:600 19px/26px var(--f)}
+.win>canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.win .txt{position:absolute;left:24px;right:44px;top:22px;white-space:pre-line}
+.win .nm{position:absolute;left:18px;top:-18px;padding:2px 12px 3px;background:var(--h);color:var(--ht);box-shadow:0 -3px 0 var(--o),0 3px 0 var(--o),-3px 0 0 var(--o),3px 0 0 var(--o);font:400 20px/1.2 Pixel}
+.win .more{position:absolute;right:22px;bottom:14px;border:8px solid transparent;border-top-color:var(--t);margin-bottom:-6px}
+.win .opts{position:absolute;inset:20px 18px}
+.win .opts span{display:block;height:44px;line-height:42px;padding:0 14px}
+.win .opts .on{background:var(--h);color:var(--ht)}
+.wood{--t:#3a2408;--h:#d9912a;--ht:#2a1804;--o:#3a2408;--f:Text}
+.night{--t:#eef4ff;--h:#6fd0e8;--ht:#10163a;--o:#10163a;--f:Pixel}
+.night.win{font-size:24px;font-weight:400}
+.pick{display:flex;align-items:center;gap:10px;margin:10px 0}
+.pick span:first-child{flex:1}
+.pick .swatch{width:38px;height:38px}
+.fonts{display:flex;flex-direction:column;gap:12px;margin:12px 3px}
+.fonts div{padding:8px 12px;background:var(--panel-deep);box-shadow:0 0 0 3px var(--line);font-size:18px}
+.fonts .on{background:var(--chosen);box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--gold)}
+.strip .tiles canvas{width:48px;height:48px;background:var(--empty);margin:4px}
+.strip .tiles canvas.on{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--gold)}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from '../M2-mockups/scene.js';
+import { hero, elder } from '../M3-mockups/figures.js';
+import { makeCanvas } from '../../app/ui/pictures.js';
+const { S } = Z, scr = location.hash.slice(1) || 'design';
+
+/** Nine tiles of a frame as one picture of 48 x 48, painted by the distance to the edge; the pattern repeats every 16 pixels */
+const nine = (color) => makeCanvas(48, 48, (g) => {
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const dx = Math.min(x, 47 - x), dy = Math.min(y, 47 - y), c = color(Math.min(dx, dy), dx, dy, x % 16, y % 16, x < y);
+    if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+  }
+});
+const FRAMES = {
+  wood: nine((d, dx, dy, x, y) => {
+    if (dx + dy < 2) return null;
+    if (dx < 7 && dy < 7) return d === 0 || dx === 6 || dy === 6 || dx + dy < 3 ? '#3a2408' : dx + dy < 5 ? '#ffe08a' : (dx === 3 && dy === 3) ? '#7a4a10' : '#e0a030';
+    if (d === 0 || d === 5) return '#3a2408';
+    if (d === 1) return '#c07a3e';
+    if (d < 5) return (dy < dx ? x : y) % 8 === 3 && d === 3 ? '#6b3a18' : '#94552a';
+    if (d === 6) return '#d9bd84';
+    return (x * 7 + y * 5) % 32 === 3 ? '#ead3a0' : '#f4e3b8';
+  }),
+  night: nine((d, dx, dy, x, y) => {
+    if (dx + dy < 3) return null;
+    if (d === 0 || dx + dy === 3) return '#10163a';
+    if (d === 1 || dx + dy === 4) return '#d8ecff';
+    if (d === 2) return '#7fa6e0';
+    if (d === 3) return '#10163a';
+    if (dx + dy === 11) return '#7fa6e0';
+    return (y + x) % 16 === 5 && x % 4 === 1 ? '#34458c' : '#243270';
+  }),
+};
+const part = (kind, i) => makeCanvas(16, 16, (g) => g.drawImage(FRAMES[kind], -(i % 3) * 16, -Math.floor(i / 3) * 16));
+/** A window of cols x rows tiles, 2 css pixels per pixel */
+const paintWindow = (kind, cols, rows) => makeCanvas(cols * 16, rows * 16, (g) => {
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = c === 0 ? 0 : c === cols - 1 ? 2 : 1, b = r === 0 ? 0 : r === rows - 1 ? 2 : 1;
+    g.drawImage(FRAMES[kind], a * 16, b * 16, 16, 16, c * 16, r * 16, 16, 16);
+  }
+});
+const T = 32;
+const win = (kind, cols, rows, style, inner) => `<div class="win ${kind}" data-w="${kind},${cols},${rows}" style="width:${cols * T}px;height:${rows * T}px;${style}">${inner}</div>`;
+const talk = (kind, cols, left, bottom, name, text, more) => win(kind, cols, 3, `left:${left}px;bottom:${bottom}px`, `<span class="txt">${text}</span>${name ? `<span class="nm">${name}</span>` : ''}${more ? '<i class="more"></i>' : ''}`);
+const choice = (kind, cols, right, bottom, list) => win(kind, cols, 4, `right:${right}px;bottom:${bottom}px`, `<div class="opts">${list.map((x, i) => `<span class="${i ? '' : 'on'}">${x}</span>`).join('')}</div>`);
+
+const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
+const mine = (name) => `<canvas width="12" height="12" class="i" data-i="${name}"></canvas>`;
+const bar = (tab) => `<header class="panel row bar"><span class="button">‹ Spiele</span><h2>Beispielspiel</h2><span class="tabs">${['Welten', 'Objekte', 'Figuren', 'Tilesets', 'Design'].map((x) => button(x, x === tab)).join('')}</span><span class="space"></span>${button('Speichern', 1)}${button('Exportieren')}${button(mine('play') + 'Testen')}</header>`;
+const colour = (name, value) => `<div class="pick"><span>${name}</span><span class="swatch" style="background:${value}"></span></div>`;
+
+const design = () => `<main class="desk fixed">${bar('Design')}<div class="editor-room"><div class="editor">
+  <section class="bench"><div class="work"><div class="panel frame-panel"><h3>Rahmen</h3><div class="nine">${[...Array(9).keys()].map((i) => `<canvas data-n="wood,${i}" class="${i === 1 ? 'on' : ''}"></canvas>`).join('')}</div><p class="muted">Feld anklicken, dann unten ein Tile wählen. Ecken bleiben, Kanten und Mitte wiederholen sich.</p><div style="margin-top:16px">${button('Standardrahmen')}</div></div>
+  <div class="view" id="view">${choice('wood', 5, 43, 128, ['Ja, gern', 'Nein'])}${talk('wood', 20, 43, 18, 'Dorfälteste', 'Hilfst du mir, meine Truhe zu finden?')}</div></div></section>
+  <aside class="panel side"><div><h3>Farben</h3>${colour('Schrift', '#3a2408')}${colour('Hervorhebung', '#d9912a')}<p class="muted">Aus der Palette des Spiels. Die Hervorhebung zeigt Namen und gewählte Antwort.</p></div><div><h3>Schriftart</h3><div class="fonts"><div class="on">Rund</div><div style="font:400 23px/1.1 Pixel">Pixel</div></div></div></aside>
+  <section class="panel strip"><div class="row strip-head">${button('Dorf und Wald')}${button('Gegenstände')}${button('Rahmen', 1)}<span class="space"></span><span class="muted">18 Tiles, 16 × 16</span></div><div class="tiles">${['wood', 'night'].flatMap((k) => [...Array(9).keys()].map((i) => `<canvas data-n="${k},${i}" class="${k === 'wood' && i === 1 ? 'on' : ''}"></canvas>`)).join('')}</div></section></div></div></main>`;
+
+const PHONES = [
+  ['1. Langer Text: höchstens zwei Zeilen, Pfeil heißt „geht weiter“', 70, 40, talk('wood', 18, 13, 12, 'Dorfälteste', 'Früher stand meine Truhe gleich hier neben dem\nHaus. Eines Nachts hat der Sturm sie mitgenommen,', 1)],
+  ['2. Tippen, A oder Enter zeigt den nächsten Teil', 740, 40, talk('wood', 18, 13, 12, 'Dorfälteste', 'und seitdem habe ich sie nicht mehr gesehen.')],
+  ['3. Auswahl im selben Rahmen, erst beim letzten Teil', 70, 470, choice('wood', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('wood', 18, 13, 12, 'Dorfälteste', 'Hilfst du mir, sie zu finden?')],
+  ['4. Dasselbe Spiel mit anderen Rahmen-Tiles', 740, 470, choice('night', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('night', 18, 13, 12, 'Dorfälteste', 'Hilfst du mir, sie zu finden?')],
+];
+const play = () => `<main class="desk fixed">${PHONES.map(([text, x, y, extra], i) => `<div class="phone" id="p${i + 1}" style="left:${x}px;top:${y}px;width:630px;height:340px"><span class="button game-back">‹ Spiele</span>${extra}</div><div class="caption" style="left:${x + 20}px;top:${y + 356}px"><h3>${text}</h3></div>`).join('')}</main>`;
+
+await Promise.all([document.fonts.load('700 7px Text'), document.fonts.load('7px Pixel')]);
+document.getElementById('a').innerHTML = { design, spiel: play }[scr]();
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
+all('[data-n]', (e) => { const [kind, i] = e.dataset.n.split(','); e.width = e.height = 16; e.getContext('2d').drawImage(part(kind, +i), 0, 0); });
+all('[data-w]', (e) => { const [kind, c, r] = e.dataset.w.split(','); e.prepend(paintWindow(kind, +c, +r)); });
+const scene = (id, k) => {
+  const box = document.getElementById(id), w = box.clientWidth, h = box.clientHeight;
+  box.prepend(makeCanvas(w, h, (g) => {
+    g.imageSmoothingEnabled = false; g.scale(k, k); g.translate(-(9 * S - w / k / 2), -(9 * S - h / k / 2 + 14));
+    g.drawImage(Z.ground, 0, 0); g.drawImage(Z.objects, 0, 0);
+    g.drawImage(elder, 9 * S, 7 * S); g.drawImage(hero.right[0], 8 * S, 7 * S);
+    g.drawImage(Z.tops, 0, 0);
+  }));
+};
+if (scr === 'design') scene('view', 3); else for (const id of ['p1', 'p2', 'p3', 'p4']) scene(id, 3);
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
