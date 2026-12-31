@@ -18,7 +18,6 @@ body{width:1440px;height:900px;overflow:hidden}
 .win{position:absolute;color:var(--t);font:600 19px/26px var(--f)}
 .win>canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 .win .txt{position:absolute;left:24px;right:44px;top:22px;white-space:pre-line}
-.win .nm{position:absolute;left:18px;top:-18px;padding:2px 12px 3px;background:var(--h);color:var(--ht);box-shadow:0 -3px 0 var(--o),0 3px 0 var(--o),-3px 0 0 var(--o),3px 0 0 var(--o);font:400 20px/1.2 Pixel}
 .win .more{position:absolute;right:22px;bottom:14px;border:8px solid transparent;border-top-color:var(--t);margin-bottom:-6px}
 .win .opts{position:absolute;inset:20px 18px}
 .win .opts span{display:block;height:44px;line-height:42px;padding:0 14px}
@@ -79,7 +78,7 @@ const paintWindow = (kind, cols, rows) => makeCanvas(cols * 16, rows * 16, (g) =
 });
 const T = 32;
 const win = (kind, cols, rows, style, inner) => `<div class="win ${kind}" data-w="${kind},${cols},${rows}" style="width:${cols * T}px;height:${rows * T}px;${style}">${inner}</div>`;
-const talk = (kind, cols, left, bottom, name, text, more) => win(kind, cols, 3, `left:${left}px;bottom:${bottom}px`, `<span class="txt">${text}</span>${name ? `<span class="nm">${name}</span>` : ''}${more ? '<i class="more"></i>' : ''}`);
+const talk = (kind, cols, left, bottom, text, more) => win(kind, cols, 3, `left:${left}px;bottom:${bottom}px`, `<span class="txt">${text}</span>${more ? '<i class="more"></i>' : ''}`);
 const choice = (kind, cols, right, bottom, list) => win(kind, cols, 4, `right:${right}px;bottom:${bottom}px`, `<div class="opts">${list.map((x, i) => `<span class="${i ? '' : 'on'}">${x}</span>`).join('')}</div>`);
 
 const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
@@ -89,15 +88,15 @@ const colour = (name, value) => `<div class="pick"><span>${name}</span><span cla
 
 const design = () => `<main class="desk fixed">${bar('Design')}<div class="editor-room"><div class="editor">
   <section class="bench"><div class="work"><div class="panel frame-panel"><h3>Rahmen</h3><div class="nine">${[...Array(9).keys()].map((i) => `<canvas data-n="wood,${i}" class="${i === 1 ? 'on' : ''}"></canvas>`).join('')}</div><p class="muted">Feld anklicken, dann unten ein Tile wählen. Ecken bleiben, Kanten und Mitte wiederholen sich.</p><div style="margin-top:16px">${button('Standardrahmen')}</div></div>
-  <div class="view" id="view">${choice('wood', 5, 43, 128, ['Ja, gern', 'Nein'])}${talk('wood', 20, 43, 18, 'Dorfälteste', 'Hilfst du mir, meine Truhe zu finden?')}</div></div></section>
-  <aside class="panel side"><div><h3>Farben</h3>${colour('Schrift', '#3a2408')}${colour('Hervorhebung', '#d9912a')}<p class="muted">Aus der Palette des Spiels. Die Hervorhebung zeigt Namen und gewählte Antwort.</p></div><div><h3>Schriftart</h3><div class="fonts"><div class="on">Rund</div><div style="font:400 23px/1.1 Pixel">Pixel</div></div></div></aside>
+  <div class="view" id="view">${choice('wood', 5, 43, 128, ['Ja, gern', 'Nein'])}${talk('wood', 20, 43, 18, 'Dorfälteste: Hilfst du mir, meine Truhe zu finden?')}</div></div></section>
+  <aside class="panel side"><div><h3>Farben</h3>${colour('Schrift', '#3a2408')}${colour('Hervorhebung', '#d9912a')}<p class="muted">Aus der Palette des Spiels. Die Hervorhebung zeigt die gewählte Antwort.</p></div><div><h3>Schriftart</h3><div class="fonts"><div class="on">Rund</div><div style="font:400 23px/1.1 Pixel">Pixel</div></div></div></aside>
   <section class="panel strip"><div class="row strip-head">${button('Dorf und Wald')}${button('Gegenstände')}${button('Rahmen', 1)}<span class="space"></span><span class="muted">18 Tiles, 16 × 16</span></div><div class="tiles">${['wood', 'night'].flatMap((k) => [...Array(9).keys()].map((i) => `<canvas data-n="${k},${i}" class="${k === 'wood' && i === 1 ? 'on' : ''}"></canvas>`)).join('')}</div></section></div></div></main>`;
 
 const PHONES = [
-  ['1. Langer Text: höchstens zwei Zeilen, Pfeil heißt „geht weiter“', 70, 40, talk('wood', 18, 13, 12, 'Dorfälteste', 'Früher stand meine Truhe gleich hier neben dem\nHaus. Eines Nachts hat der Sturm sie mitgenommen,', 1)],
-  ['2. Tippen, A oder Enter zeigt den nächsten Teil', 740, 40, talk('wood', 18, 13, 12, 'Dorfälteste', 'und seitdem habe ich sie nicht mehr gesehen.')],
-  ['3. Auswahl im selben Rahmen, erst beim letzten Teil', 70, 470, choice('wood', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('wood', 18, 13, 12, 'Dorfälteste', 'Hilfst du mir, sie zu finden?')],
-  ['4. Dasselbe Spiel mit anderen Rahmen-Tiles', 740, 470, choice('night', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('night', 18, 13, 12, 'Dorfälteste', 'Hilfst du mir, sie zu finden?')],
+  ['1. Langer Text: höchstens zwei Zeilen, Pfeil heißt „geht weiter“', 70, 40, talk('wood', 18, 13, 12, 'Dorfälteste: Früher stand meine Truhe gleich hier\nneben dem Haus. Eines Nachts war sie weg,', 1)],
+  ['2. Tippen, A oder Enter zeigt den nächsten Teil', 740, 40, talk('wood', 18, 13, 12, 'und seitdem habe ich sie nicht mehr gesehen.')],
+  ['3. Auswahl im selben Rahmen, erst beim letzten Teil', 70, 470, choice('wood', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('wood', 18, 13, 12, 'Dorfälteste: Hilfst du mir, sie zu finden?')],
+  ['4. Dasselbe Spiel mit anderen Rahmen-Tiles', 740, 470, choice('night', 5, 13, 122, ['Ja, gern', 'Nein']) + talk('night', 18, 13, 12, 'Dorfälteste: Hilfst du mir, sie zu finden?')],
 ];
 const play = () => `<main class="desk fixed">${PHONES.map(([text, x, y, extra], i) => `<div class="phone" id="p${i + 1}" style="left:${x}px;top:${y}px;width:630px;height:340px"><span class="button game-back">‹ Spiele</span>${extra}</div><div class="caption" style="left:${x + 20}px;top:${y + 356}px"><h3>${text}</h3></div>`).join('')}</main>`;
 
