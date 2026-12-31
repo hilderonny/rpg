@@ -93,5 +93,6 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0069](0069-m6-details.md) | Details of characters in worlds and dialogues | accepted |
 | [0070](0070-m6a-assumptions.md) | Details found while building characters in worlds | accepted |
 | [0071](0071-m6b-assumptions.md) | Details found while building dialogues | accepted |
-| [0072](0072-dialogue-frame-from-tiles.md) | Each game has its own dialogue design, framed by its own tiles | accepted |
-| [0073](0073-m11-details.md) | Details of the dialogue design | assumption |
+| [0072](0072-facing-at-the-flag.md) | The flag has a direction | assumption |
+| [0073](0073-dialogue-frame-from-tiles.md) | Each game has its own dialogue design, framed by its own tiles | accepted |
+| [0074](0074-m11-details.md) | Details of the dialogue design | assumption |

@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-30
-- **Note:** texts no longer show a name, see 0072.
+- **Note:** texts no longer show a name, see 0073.
 
 ## Context
 Dialogues need choices, a speaker, and a memory that holds beyond one world. Blocks only reach objects of their own world.

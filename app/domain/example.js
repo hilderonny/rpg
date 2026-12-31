@@ -108,7 +108,7 @@ export function createExample() {
       },
     ],
     worlds: [createValley(idOf, treeParts, cloudParts), createHouse(idOf)],
-    start: { worldId: WORLD_ID, x: 6, y: 8 },
+    start: { worldId: WORLD_ID, x: 6, y: 8, facing: 'down' },
     actors: createActors(),
     playerId: 'held',
     things: createThings(),

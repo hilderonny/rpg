@@ -1,4 +1,4 @@
-# 0072 – Each game has its own dialogue design, framed by its own tiles
+# 0073 – Each game has its own dialogue design, framed by its own tiles
 
 - **Status:** accepted
 - **Date:** 2026-12-31

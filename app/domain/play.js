@@ -72,8 +72,8 @@ export const templateOfPlaced = (game, world, placedId) => templateIn(game, find
 
 /** @param {Templates} game @returns {import('./game.js').Actor|undefined} */
 const playerIn = ({ actors, playerId }) => (playerId ? find(actors, playerId) : undefined);
-/** The player as it begins. @param {Templates} game @param {Point} cell @returns {Mover} */
-const playerAt = (game, cell) => ({ ...standAt(cell), facing: playerIn(game)?.facing ?? 'down' });
+/** The player as it begins. facing: like its character by default. @param {Templates} game @param {Point & { facing?: Direction }} cell @returns {Mover} */
+const playerAt = (game, cell) => ({ ...standAt(cell), facing: cell.facing ?? playerIn(game)?.facing ?? 'down' });
 /** What the player character begins with. @param {Templates} game @returns {Play['values']} */
 export const beginValues = (game) => Object.fromEntries((playerIn(game)?.properties ?? []).map(({ id, initial }) => [id, initial]));
 
@@ -691,7 +691,7 @@ export function beginWorlds(game) {
   return worlds;
 }
 
-/** @param {Game} game @param {{ world: World, x: number, y: number }} start @param {number} [seed] see random.js @returns {Play} */
+/** @param {Game} game @param {{ world: World, x: number, y: number, facing?: Direction }} start @param {number} [seed] see random.js @returns {Play} */
 export const beginPlay = (game, start, seed = 0) => ({
   worldId: start.world.id,
   mover: playerAt(game, start),

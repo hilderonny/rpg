@@ -9,6 +9,7 @@ import {
 import { ticksOf } from './movement.js';
 import { contains } from './paint.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
+import { startFacing } from './start.js';
 import { fixedProperties, templateById, templateOfTarget } from './template.js';
 
 /** @typedef {import('./game.js').GameWithSaves} GameWithSaves */
@@ -16,7 +17,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 9;
+export const VERSION = 10;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -31,6 +32,7 @@ export const MIGRATIONS = {
   6: (file) => ({ ...file, saves: file.saves.map(addFollows) }),
   7: (file) => ({ ...file, game: addActorLogic(file.game), saves: file.saves.map(addRepeats) }),
   8: (file) => ({ ...file, saves: file.saves.map(addPartyValues) }),
+  9: (file) => ({ ...file, game: addStartFacing(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -67,6 +69,9 @@ export function addRepeats(save) {
 
 /** Version 8 to 9, also for stored saves: the player character has values. @returns {any} */
 export const addPartyValues = (save) => ({ ...save, party: save.party.map((member) => ({ ...member, values: {} })) });
+
+/** Version 9 to 10, also for stored games: the flag has a direction; until then that of the player character counted. @returns {any} */
+export const addStartFacing = (game) => ({ ...game, start: game.start && { ...game.start, facing: startFacing(game) } });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -479,7 +484,7 @@ function readStart(start, worlds) {
   if (start === null) return null;
   const world = worlds.find((entry) => entry.id === start.worldId);
   check(world);
-  return { worldId: world.id, x: readInt(start.x, 0, world.width - 1), y: readInt(start.y, 0, world.height - 1) };
+  return { worldId: world.id, x: readInt(start.x, 0, world.width - 1), y: readInt(start.y, 0, world.height - 1), facing: readDirection(start.facing) };
 }
 
 // Saves: ranges and types are checked, but not whether something still exists; that is up to resumePlay in save.js

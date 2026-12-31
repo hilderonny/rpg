@@ -4,7 +4,7 @@ import { limitView, zoomAt } from '../domain/camera.js';
 import { DEFAULT_DURATION, MAX_COUNT } from '../domain/game.js';
 import { beginThings } from '../domain/play.js';
 import { findBlock } from '../domain/logic.js';
-import { canStartAt, setStart } from '../domain/start.js';
+import { canStartAt, setStart, startFacing, turnStart } from '../domain/start.js';
 import {
   countPlacedUses, dropRules, editPlacedRules, movePlaced, placeTemplate, placedAt, removePlaced, renamePlaced, setValue, templateById,
 } from '../domain/template.js';
@@ -88,6 +88,11 @@ export function createWorldEditor(workspace) {
     change((now) => setStart(now, inWorld, cell));
     isPlacing.value = false;
   }
+
+  /** Where the player looks at the flag. */
+  const facing = computed(() => startFacing(game.value));
+  /** @param {import('../domain/game.js').Direction} next */
+  const turnFlag = (next) => change((now) => turnStart(now, next));
 
   // Objects and characters
 
@@ -276,7 +281,7 @@ export function createWorldEditor(workspace) {
     game, worlds, tilesets, palette, world, layer, fitting, tileset, tileIndex, brush, grid, fade, room, view,
     chooseWorld: (id) => (worldId.value = id),
     chooseLayer,
-    mode, showMode, isWalkability, isBlocking, isPlacing, canPlace, placeStart,
+    mode, showMode, isWalkability, isBlocking, isPlacing, canPlace, placeStart, facing, turnFlag,
     chooseTileset(id) {
       tilesetId.value = id;
       if (tileId.value !== NOTHING) tileId.value = '';

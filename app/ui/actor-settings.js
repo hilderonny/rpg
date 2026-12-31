@@ -23,7 +23,7 @@ export const ActorSettings = {
   template: `
     <aside class="panel side">
       <PropertyList v-if="editor.mode === 'logic'" :template="editor.actor" :actions="editor.properties" is-character>
-        <div class="property"><span>Blickrichtung</span>
+        <div v-if="!editor.isPlayer || !editor.game.start" class="property"><span>Blickrichtung</span>
           <PropertyValue :value="editor.actor.facing" label="Blickrichtung" @choose="(facing) => editor.edit({ facing })"/></div>
         <div v-if="editor.hasLogic" class="property"><span>sichtbar</span>
           <PropertyValue :value="editor.actor.isVisible" label="sichtbar" @choose="(isVisible) => editor.edit({ isVisible })"/></div>
@@ -42,7 +42,7 @@ export const ActorSettings = {
       </template>
       <section v-if="editor.mode === 'looks' || editor.isPlayer">
         <h3>Spielfigur</h3>
-        <p v-if="editor.isPlayer" class="muted start-note">Diese Figur spielst du selbst.</p>
+        <p v-if="editor.isPlayer" class="muted start-note">Diese Figur spielst du selbst.{{ editor.game.start ? ' Wohin sie am Anfang blickt, stellst du in der Welt am Startpunkt ein.' : '' }}</p>
         <template v-else>
           <p class="muted start-note">Zurzeit spielst du „{{ editor.player?.name }}“.</p>
           <RpgButton @click="editor.setPlayer(editor.actor.id)"><PixelIcon name="star"/>Als Spielfigur</RpgButton>

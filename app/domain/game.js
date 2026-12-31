@@ -8,7 +8,7 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
 /** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[], origin: { x: number, y: number } }} World  origin: the cell that was the upper left one when the world was created, maybe outside now; layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
-/** @typedef {{ worldId: string, x: number, y: number }} Start */
+/** facing: where the player looks at the beginning. @typedef {{ worldId: string, x: number, y: number, facing: Direction }} Start */
 /** @typedef {'up'|'right'|'down'|'left'} Direction */
 /** @typedef {{ id: string, name: string, looks: Record<Direction, Cell|null>, facing: Direction, isVisible: boolean, properties: Property[], rules: Rule[] }} Actor  a character, as a template (decisions 0020, 0067); looks show tiles of character tilesets; facing, isVisible: at the beginning */
 /** @typedef {{ id: string, name: string, initial: boolean|number }} Property  the type of initial is the type of the property */

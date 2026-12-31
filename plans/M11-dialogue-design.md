@@ -1,7 +1,7 @@
 # M11: Dialogue design per game
 
 ## 0. Read first
-1. `docs/status.md`, `docs/decisions/README.md`; open 0034, 0068, 0072, 0073.
+1. `docs/status.md`, `docs/decisions/README.md`; open 0034, 0068, 0073, 0074.
 2. `docs/architecture/`: `data-model.md`, `game-view.md`, `editor.md`, `actor-editor.md`.
 3. `plans/M11-mockups/`: `design.png`, `spiel.png` (approved, binding), `mockup.html` for sizes and the pixels of both frames.
 4. Affected files: `app/domain/{game,file,tileset,play,example}.js`, `app/storage/db.js`, `app/ui/{game-page,game-view,color-panel,editor,texts,tile-strip}.js`, `styles.css`. New: `app/domain/{design,pages}.js`, `app/art/frames.js`, `app/ui/{design-editor,speech-box}.js`.
@@ -10,8 +10,8 @@
 ## 1. Decisions (binding)
 | Topic | Decision |
 |---|---|
-| Frame, colours, font, two lines, no name | 0072 |
-| Details | 0073 |
+| Frame, colours, font, two lines, no name | 0073 |
+| Details | 0074 |
 | Look | As in the mockups |
 | Not in M11 | Design of cross, button A, "‹ Spiele"; several frames per game; animated frames; portraits; letters one by one; line breaks typed by the user |
 
@@ -26,7 +26,7 @@
 - `design.js`: `createDesign()` (all null, 'round'), `setFrameTile`, `clearFrame`, `editDesign`, `hasFrame`, `framesWithTile`, `emptyFrame(game, tilesetId, tileId)`, `readableOn(color)` (black or white).
 - Rules: exactly nine fields; tiles belong to a world tileset of 16x16; slots 0 to 63.
 - `emptyEverywhere` in `tileset.js` also empties the frame. `lossOf` and `lossText` say so before a tile or tileset is deleted.
-- File version 10, database version 9: `addDesign` as shared step. Saves stay as they are.
+- File version 11, database version 10: `addDesign` as shared step. Saves stay as they are.
 
 ### Splitting texts
 - `pages.js`: `pagesOf(text, fits)` is pure; `fits(part)` is injected and says whether the part needs at most two lines. It breaks at spaces, and a word that is too long alone inside the word. Joined parts give the text again, without the spaces at the breaks. An empty text gives one empty part. Search by halves, `MAX_TEXT` must not cost a frame.
@@ -64,7 +64,7 @@
 ## 4. Tests
 - `design`: nine fields, setting and emptying, deleting tile and tileset, `readableOn`.
 - `pages`: short, exact, long, one long word, many spaces, empty; joining gives the text; `pageAt`.
-- `file`: round trip, version 9 becomes 10, `breakages` for number of fields, dead tile, tile of another size or usage, slot, font.
+- `file`: round trip, version 10 becomes 11, `breakages` for number of fields, dead tile, tile of another size or usage, slot, font.
 - `play`, `save`, `example`: adapted to `speechOf` without name.
 
 ## 5. Docs

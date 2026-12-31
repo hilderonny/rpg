@@ -25,7 +25,7 @@ function gameWith(...blocks) {
   world.placed = world.placed.filter(({ thingId }) => !game.actors.some(({ id }) => id === thingId));
   const button = world.placed.find(({ id }) => id === 'knopf-1');
   button.rules = [{ id: 'wenn', trigger: { kind: 'talk' }, blocks: /** @type {any} */ (blocks) }];
-  game.start = { worldId: world.id, x: 9, y: 8 };
+  game.start = { worldId: world.id, x: 9, y: 8, facing: 'down' };
   return game;
 }
 const began = (game) => beginPlay(game, startOf(game));
@@ -181,7 +181,7 @@ test('the player stays where a character has been placed since', () => {
   const game = gameWith();
   const save = toSave(game, began(game), FIELDS);
   game.worlds[0].placed = [...game.worlds[0].placed, { id: 'f', thingId: 'fischer', name: 'Fischer', x: 9, y: 8, values: {}, rules: [] }];
-  const { mover } = resumePlay({ ...game, start: { worldId: 'quellental', x: 6, y: 8 } }, save);
+  const { mover } = resumePlay({ ...game, start: { worldId: 'quellental', x: 6, y: 8, facing: 'down' } }, save);
   assert.deepEqual([mover.x, mover.y], [9, 8]);
 });
 

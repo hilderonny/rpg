@@ -1,4 +1,4 @@
-# 0073 – Details of the dialogue design
+# 0074 – Details of the dialogue design
 
 - **Status:** assumption
 - **Date:** 2026-12-31
