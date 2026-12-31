@@ -1,6 +1,6 @@
 # 0072 – The flag has a direction
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context
