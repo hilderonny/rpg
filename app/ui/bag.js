@@ -28,21 +28,30 @@ export const BagWindow = {
       const perRow = getComputedStyle(list.value).gridTemplateColumns.split(' ').length;
       emit('choose', nextInBag(props.chosen, props.content.length, perRow, direction));
     }
-    const show = () => list.value?.children[props.chosen]?.scrollIntoView({ block: 'nearest' });
+    /** Whether items follow below the visible ones. */
+    const hasMore = ref(false);
+    const look = ({ scrollTop, clientHeight, scrollHeight }) => (hasMore.value = scrollTop + clientHeight < scrollHeight - 1);
+    function show() {
+      if (!list.value) return;
+      list.value.children[props.chosen]?.scrollIntoView({ block: 'nearest' });
+      look(list.value);
+    }
     // Turning a phone changes the rows
     watch(() => [props.chosen, props.columns], () => nextTick(show));
     onMounted(show);
-    return { list, entries, move, ROWS };
+    return { list, entries, move, hasMore, look, ROWS };
   },
   template: `
     <div class="bag" :class="{ panel: !isFramed }">
       <FrameCanvas v-if="isFramed" :game="game" :columns="columns" :rows="ROWS"/>
-      <div ref="list" class="bag-items" role="group" aria-label="Tasche">
+      <div ref="list" class="bag-items" role="group" aria-label="Tasche" @scroll.passive="look($event.target)">
         <button v-for="({ item, count, sign }, index) in entries" :key="item.id" type="button" :class="{ on: index === chosen }" :aria-pressed="index === chosen"
           :aria-label="count > 1 ? item.name + ', ' + count : item.name" @click="$emit('choose', index)">
           <TilePicture v-if="sign" v-bind="sign" :palette="game.palette"/>
+          <span v-else aria-hidden="true">{{ [...item.name][0] }}</span>
           <b v-if="count > 1">{{ count }}</b>
         </button>
       </div>
+      <i v-if="hasMore"></i>
     </div>`,
 };

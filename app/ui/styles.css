@@ -209,6 +209,11 @@ p { margin: 0; }
 
 /* World editor */
 .tabs { display: flex; gap: 4px; margin-left: 18px; }
+@media (max-width: 1240px) {
+  .desk > .bar { gap: 8px; }
+  .desk > .bar .button { padding-left: 8px; padding-right: 8px; }
+  .tabs { margin-left: 6px; }
+}
 .world-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" minmax(202px, 24vh) / 226px minmax(0, 1fr) 290px; }
 .tilesets > .button + h3 { margin-top: 30px; }
 .layer { cursor: default; }
@@ -360,7 +365,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .with-logic .bench-bar { flex-wrap: wrap; }
 .logic-panel { flex: 1; min-height: 0; margin: 4px; padding: 16px 20px; overflow: auto; scrollbar-width: thin; }
 .logic-panel > .muted { margin: 6px 0 14px; }
-.logic-panel .logic { width: 460px; min-height: calc(100% - 64px); }
+.logic-panel .logic { width: min(540px, 100%); min-height: calc(100% - 64px); }
 .logic-title { margin-bottom: 12px; }
 .logic { min-width: 0; }
 .block {
@@ -464,7 +469,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .picture-animation { margin-top: 18px; }
 .picture-tiles .nothing { width: 64px; height: 64px; }
 /* Room for a second row of blocks */
-@media (max-width: 1400px) { .thing-editor { grid-template-rows: minmax(0, 1fr) 212px; } }
+@media (max-width: 1500px) { .thing-editor { grid-template-rows: minmax(0, 1fr) 212px; } }
 @media (max-width: 1240px) {
   .world-editor.with-logic { grid-template-columns: 200px minmax(0, 1fr) 440px; }
 }
@@ -506,12 +511,12 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 /* Always two lines high, so that it does not jump */
 .say-text { min-height: calc(2 * var(--row)); white-space: pre-line; overflow-wrap: anywhere; }
 .say-text.probe { position: absolute; top: 0; left: 20px; right: 38px; min-height: 0; visibility: hidden; }
-.say i { position: absolute; right: 16px; bottom: 6px; border: 8px solid transparent; border-top-color: var(--speech); border-bottom-width: 0; }
+.say i, .bag i { position: absolute; right: 16px; bottom: 6px; border: 8px solid transparent; border-top-color: var(--speech); border-bottom-width: 0; }
 /* The bag above the text: two rows of items are visible, more scroll */
 .bag { position: relative; height: 128px; margin-bottom: -10px; padding: 16px 20px; }
 .speech-column:has(.bag) { gap: 24px; }
 .bag-items {
-  position: relative; display: grid; grid-template-columns: repeat(auto-fill, 56px); grid-auto-rows: 46px; gap: 2px; align-content: start; justify-content: center;
+  position: relative; display: grid; grid-template-columns: repeat(auto-fill, 56px); grid-auto-rows: 46px; gap: 2px; align-content: start; justify-content: start;
   height: 94px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--speech) transparent; touch-action: pan-y;
 }
 .bag-items button { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; touch-action: pan-y; }
@@ -539,6 +544,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .framed .say i { right: 32px; bottom: 24px; }
 .framed .choice-box { padding: 32px; }
 .framed .bag { padding: 17px 32px; margin-bottom: -8px; }
+.framed .bag i { right: 14px; bottom: 18px; }
 .framed .answers { width: max-content; padding: 0; gap: 0; }
 /* Each line is one tile high */
 .framed .answers button { min-height: 32px; padding: 0 10px; line-height: 32px; }

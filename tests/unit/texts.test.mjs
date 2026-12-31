@@ -66,5 +66,6 @@ test('what gets lost with a tile or a tileset', () => {
   assert.equal(lossText({ ...inFrame, fields: 1 }), 'Das Tile gehört zum Rahmen der Dialoge. Das Feld dort wird leer.');
   assert.equal(lossText({ ...inFrame, isTile: false, fields: 9 }), 'Seine Tiles gehören zum Rahmen der Dialoge. Die Felder dort werden leer.');
   assert.equal(blocksLossText(1, 'Ziel'), 'Ein Block hat danach kein Ziel mehr.');
+  assert.equal(blocksLossText(1, 'Gegenstand'), 'Ein Block hat danach keinen Gegenstand mehr.');
   assert.equal(blocksLossText(3, 'Eigenschaft'), 'Drei Blöcke haben danach keine Eigenschaft mehr.');
 });
