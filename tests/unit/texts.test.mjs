@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  animationText, blocksLossText, changeText, colorUseText, countText, exportText, listText, lossText, needsExport, replacedSaveText, saveText,
+  animationText, blocksLossText, changeText, colorUseText, countText, exportText, fileTime, listText, lossText, needsExport, replacedSaveText, saveText,
 } from '../../app/ui/texts.js';
 
 const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
@@ -68,4 +68,8 @@ test('what gets lost with a tile or a tileset', () => {
   assert.equal(blocksLossText(1, 'Ziel'), 'Ein Block hat danach kein Ziel mehr.');
   assert.equal(blocksLossText(1, 'Gegenstand'), 'Ein Block hat danach keinen Gegenstand mehr.');
   assert.equal(blocksLossText(3, 'Eigenschaft'), 'Drei Blöcke haben danach keine Eigenschaft mehr.');
+});
+
+test('time in the file name of an export', () => {
+  assert.equal(fileTime(new Date(2027, 0, 5, 9, 7).getTime()), '2027-01-05-09-07');
 });

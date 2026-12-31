@@ -6,6 +6,7 @@ import { copyGame, createGame, renameGame } from '../domain/game.js';
 import { latestSave } from '../domain/save.js';
 import { openDatabase } from '../storage/db.js';
 import { downloadText } from '../storage/files.js';
+import { fileTime } from './texts.js';
 
 /** @typedef {import('../storage/db.js').GameRecord} GameRecord */
 /** @typedef {import('../domain/game.js').Game} Game */
@@ -294,7 +295,7 @@ export async function exportGame(id, unsaved) {
   const record = findGame(id);
   const own = record && (await loadSaves(id));
   if (!own) return;
-  downloadText(fileName(record.game), encodeGame({ game: unsaved ?? record.game, saves: own }));
+  downloadText(`${fileTime(Date.now())} ${fileName(record.game)}`, encodeGame({ game: unsaved ?? record.game, saves: own }));
   if (unsaved) return;
   await update(id, (stored) => (stored?.modifiedAt === record.modifiedAt ? { ...stored, exportedAt: Date.now() } : null));
 }

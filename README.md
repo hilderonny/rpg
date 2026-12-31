@@ -90,7 +90,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 - **Animation** zeigt das gewählte Tile im Wechsel mit seinen Nachfolgern. Tiles lassen sich durch Ziehen sortieren.
 
 ## Exportieren und importieren
-- **Exportieren** unter **Mehr** auf der Karte eines Spiels speichert eine Datei `<Name>.rpg.json` mit dem ganzen Spiel und seinem Spielstand. Sie ist Sicherung und Weg auf ein anderes Gerät zugleich.
+- **Exportieren** unter **Mehr** auf der Karte eines Spiels speichert eine Datei `<Datum-Uhrzeit> <Name>.rpg.json` mit dem ganzen Spiel und seinem Spielstand. Sie ist Sicherung und Weg auf ein anderes Gerät zugleich.
 - **Spiel importieren** oben auf der Startseite liest sie wieder ein. Gibt es das Spiel schon, fragt die App: ersetzen oder als Kopie anlegen.
 - Browser können lokale Daten löschen. Ist der Export überfällig, hebt die Karte das hervor.
 
