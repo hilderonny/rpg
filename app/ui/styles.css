@@ -503,23 +503,22 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .framed { left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
 .framed .speech-column { gap: 14px; }
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Text and answers stay on the middle, whatever is painted on the edges; the arrow has its place beside the text */
-.framed .say { height: 128px; padding: calc(64px - var(--row)) 52px 0 40px; }
+/* Text and answers never reach the edges at the sides, whatever is painted there; the arrow has its place beside the text */
+.framed .say { height: 96px; padding: calc(48px - var(--row)) 52px 0 40px; }
 .framed .say-text { position: relative; }
 .framed .say-text.probe { position: absolute; left: 40px; right: 52px; }
-.framed .say i { right: 32px; bottom: 36px; }
+.framed .say i { right: 32px; bottom: 24px; }
 .framed .choice-box { padding: 32px; }
 .framed .answers { width: max-content; padding: 0; gap: 0; }
-.framed .answers button { padding: 7px 10px 8px; }
+/* Each line is one tile high */
+.framed .answers button { min-height: 32px; padding: 0 10px; line-height: 32px; }
 /* Low phones: two answers above each other, two beside them */
-@media (max-height: 440px) { .answers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; } }
 @media (max-height: 380px) {
   .speech { --size: 16px; --row: 22px; }
   .speech.pixel { --size: 20px; }
   .say { padding-top: 12px; padding-bottom: 12px; }
-  .answers { gap: 0; }
+  .answers { grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 0; }
   .answers button { padding: 4px 14px 5px; }
-  .framed .answers button { padding: 4px 10px 5px; }
 }
 @media (orientation: portrait) { .pad { bottom: max(44px, env(safe-area-inset-bottom)); } }
 @media (max-width: 1100px) { .game-head .keys { display: none; } }

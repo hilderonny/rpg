@@ -98,4 +98,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0074](0074-m11-details.md) | Details of the dialogue design | assumption |
 | [0075](0075-two-lines-per-text.md) | Texts have a field for each of their two lines | accepted |
 | [0076](0076-m11-assumptions.md) | Details found while building the dialogue design | assumption |
-| [0077](0077-text-inside-the-frame.md) | Texts and answers lie inside the frame | assumption |
+| [0077](0077-text-inside-the-frame.md) | Texts and answers lie inside the frame | superseded by 0078 |
+| [0078](0078-sizes-in-tiles.md) | Dialogues are three tiles high, each line of a choice one tile | accepted |

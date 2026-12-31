@@ -11,8 +11,8 @@ const READING = 200;
 const TILE = 2 * FRAME_TILE;
 /** Widest box and height of a text, in tiles. */
 const MAX_COLUMNS = 20;
-const TEXT_ROWS = 4;
-/** Left and right of the answers, and above and below: the tiles of the edge stay free, as in styles.css (0077). */
+const TEXT_ROWS = 3;
+/** Left and right of the answers, and above and below: the tiles of the edge stay free, as in styles.css (0078). */
 const AROUND = 2 * TILE;
 
 /** Nine tiles as a frame of any size in tiles; edges and middle repeat. */

@@ -1,6 +1,6 @@
 # 0077 – Texts and answers lie inside the frame
 
-- **Status:** assumption
+- **Status:** superseded by 0078
 - **Date:** 2026-12-31
 
 ## Context
