@@ -1,7 +1,8 @@
 # 0070 – Details found while building characters in worlds
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
+- **Note:** confirmed by the owner.
 
 ## Context
 Building M6a raised details that neither the plan nor 0069 names.

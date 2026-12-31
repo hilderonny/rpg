@@ -1,7 +1,8 @@
 # 0069 – Details of characters in worlds and dialogues
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
+- **Note:** confirmed by the owner.
 
 ## Context
 Planning M6 left these details, which the mockups do not show.

@@ -88,7 +88,8 @@ Editieren und Spielen sind getrennt:
 
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
-- Später lässt sich die Oberfläche des Spiels bearbeiten, sodass jedes Spiel ein eigenes Design haben kann. (V) Farben, Rahmen und Schrift der Spieloberfläche gehören deshalb von Anfang an zu den Daten des Spiels, mit einem Standarddesign.
+- Jedes Spiel kann ein eigenes Design für Dialoge haben: Der Rahmen besteht aus neun selbst gemalten Tiles (16x16) und gilt für Dialoge und Auswahl. Dazu kommen Schriftfarbe, Farbe der gewählten Antwort und Schriftart. Ohne Angaben gilt ein Standarddesign.
+- Ein Dialog ist höchstens zwei Zeilen hoch. Längere Texte erscheinen in Teilen, weiter geht es mit A, Leertaste, Enter oder Tippen. Keine Porträts, kein Namensschild, kein buchstabenweises Erscheinen.
 
 ### Daten
 - Alle Daten werden lokal gespeichert.
@@ -133,7 +134,9 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 | 7 | Inventar, Ausrüstung | Untergrundart, schwimmen, springen |
 | 8 | Spielerlevels, Erfolge | |
 
-Danach, Reihenfolge offen: Quests, Tageszeiten, eigenes Oberflächen-Design je Spiel, einfache KI für Figuren.
+Zwischen Stufe 6 und 7 kommt das Design der Dialoge (M11).
+
+Danach, Reihenfolge offen: Quests, Tageszeiten, einfache KI für Figuren.
 
 ## Folgen und Erweiterbarkeit
 
