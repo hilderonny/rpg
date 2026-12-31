@@ -43,11 +43,6 @@ Editieren und Spielen sind getrennt:
 - Beliebig viele Ebenen je Welt in einer geordneten Liste, von unten nach oben gezeichnet, zum Beispiel Boden, Objekte, Baumwipfel, Wolken. Je Ebene: Name, Deckkraft, Eigenbewegung. Damit gehen auch Nebel und die Wasseroberfläche beim Tauchen.
 - Eine Position besteht aus Welt, x und y. Figuren werden direkt nach ihrer Ebene gezeichnet, alles darüber verdeckt sie. Untereinander steht vorne, wer weiter unten steht; das sortiert das Spiel selbst.
 
-### Tageszeiten (später)
-- Eigene Spielzeit, die von selbst abläuft und sich pro Welt anhalten lässt, zum Beispiel in Dungeons.
-- Halbtransparente Farbschicht über dem Spielbild mit Aussparungen für Lichtquellen; einzelne Tiles können eine Nachtvariante haben.
-- Die Uhrzeit ist eine Bedingung im Ereignissystem: Läden schließen, NPCs gehen schlafen.
-
 ### Charaktere und NPCs
 - Tiles für Blickrichtungen und Bewegungsanimationen festlegen.
 - Figuren dürfen größer sein als ein Tile, in der Regel höher, und auch mehrere Felder belegen, zum Beispiel ein Drache mit 3 × 3. Maßgeblich für Position und Bewegungsmöglichkeiten ist ein Ankerfeld: unterste Reihe, Mitte (bei gerader Breite links der Mitte). Welche übrigen Felder andere Figuren blockieren, ist je Figur einstellbar. Hindernisse prüfen sie nicht, eine große Figur kann also in Wände ragen.
@@ -58,7 +53,6 @@ Editieren und Spielen sind getrennt:
 - Man kann mit NPCs interagieren.
 - Interaktionsmöglichkeiten und Dialoge werden im Editor bearbeitet.
 - (V) Ein Feld fasst höchstens eine Figur; das Zielfeld wird beim Losgehen belegt. Springen überquert Felder.
-- Später soll eine einfache KI einen NPC oder Charakter steuern können. (V) Eingabe, Bewegungsablauf und KI steuern Figuren deshalb über dieselben wenigen Aktionen: gehen, drehen, interagieren, warten.
 - Bewegungsabläufe wie Umherstreifen, Weg ablaufen und Folgen entstehen aus Logikblöcken, die sich immer wieder wiederholen. Feste Muster gibt es nicht.
 - Figuren setzt man wie Objekte in Welten. Sie laufen nicht durcheinander hindurch; wer einen festen Weg abläuft, wartet, bis das Feld frei ist.
 - Angesprochene Figuren drehen sich zur Spielfigur.
@@ -137,12 +131,12 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 
 Zwischen Stufe 6 und 7 kommt das Design der Dialoge (M11).
 
-Danach, Reihenfolge offen: Quests, Tageszeiten, einfache KI für Figuren.
+Danach: Quests. Tageszeiten und eine KI für Figuren sind gestrichen.
 
 ## Folgen und Erweiterbarkeit
 
 ### Folgen der Vorgaben
-- **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung, KI und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege. Risiko vom Auftraggeber akzeptiert.
+- **Feldweise Bewegung** passt gut zu Schieberätseln, Wegfindung und rundenbasierten Kämpfen. Echtzeitkampf wie in Zelda würde freie Bewegung voraussetzen; ihr Nachrüsten berührt Kollision, Auslöser und NPC-Wege. Risiko vom Auftraggeber akzeptiert.
 - **Rein lokale Daten** heißen: kein automatischer Abgleich. PC und Smartphone tauschen Dateien aus; wird auf beiden weitergespielt, gewinnt die zuletzt importierte. Vom Auftraggeber akzeptiert.
 
 ### Später ohne Umbau ergänzbar

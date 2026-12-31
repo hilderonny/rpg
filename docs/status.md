@@ -17,14 +17,10 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M6a | Characters in worlds | plans/M6a-characters-in-worlds.md | done |
 | M6b | Dialogues | plans/M6b-dialogues.md | done |
 | M11 | Dialogue design per game | plans/M11-dialogue-design.md | done |
-| M7a | Items, bag | plans/M7a-items.md | planned |
+| M7a | Items, bag | plans/M7a-items.md | in progress |
 | M7b | Bumping, jumping, looks | plans/M7b-bump-jump-looks.md | planned |
 | M8 | Player levels, achievements | – | idea |
 | M9 | Quests | – | idea |
-| M10 | Time of day | – | idea |
-| M12 | Simple AI steers characters | – | idea |
-| M13 | Link from hilderonny.github.io | – | idea |
-| M15 | Sync via Firebase (excluded by spec) | – | idea |
 | M16 | Online user manual: screenshots, tutorials, examples | – | idea |
 | LL | Lessons learned (agenda: `docs/lessons-learned.md`) | – | idea |
 

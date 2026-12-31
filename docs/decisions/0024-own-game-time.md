@@ -1,6 +1,6 @@
 # 0024 – Game time runs on its own and can pause per world
 
-- **Status:** accepted
+- **Status:** superseded by 0083
 - **Date:** 2026-12-28
 
 ## Context

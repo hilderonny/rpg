@@ -45,7 +45,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0021](0021-no-automatic-tile-borders.md) | No automatic tile borders | accepted |
 | [0022](0022-party-in-save.md) | The save holds a party | accepted |
 | [0023](0023-levels-in-positions.md) | Every position has a level | superseded by 0027 |
-| [0024](0024-own-game-time.md) | Game time runs on its own and can pause per world | accepted |
+| [0024](0024-own-game-time.md) | Game time runs on its own and can pause per world | superseded by 0083 |
 | [0025](0025-freely-stacked-layers.md) | Any number of layers per world decides what covers what | accepted |
 | [0026](0026-large-characters-anchor.md) | Characters may cover several cells, with one anchor cell | accepted |
 | [0027](0027-one-layer-list.md) | One layer list replaces height levels | superseded by 0044 |
@@ -104,3 +104,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0080](0080-obstacles-as-objects.md) | Water, gaps and cliffs are objects with logic | accepted |
 | [0081](0081-several-looks.md) | Characters have several looks with their own pace | accepted |
 | [0082](0082-m7-details.md) | Details of items, bumping and looks | assumption |
+| [0083](0083-four-milestones-dropped.md) | No times of day, no AI, no link page, no sync | accepted |
