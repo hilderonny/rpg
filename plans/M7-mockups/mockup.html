@@ -1,0 +1,235 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>M7 Mockups</title>
+<!-- Static mockup on top of the app's styles and art. Open with #<screen>, see render.cjs. World, objects and figures come from M2 to M4, blocks from M6, frame from M11. -->
+<link rel="stylesheet" href="../../app/ui/styles.css">
+<style>
+body{width:1440px;height:900px;overflow:hidden}
+.desk.fixed{height:900px}
+.i{width:24px;height:24px}.i.s{width:20px;height:20px}
+.editor{grid-template:"tilesets bench side" minmax(0,1fr) "tilesets strip side" var(--strip,158px) / 226px minmax(0,1fr) 290px}
+.logic{flex:1;margin:4px;padding:16px 20px}
+.block{position:relative;width:max-content;max-width:100%;padding:5px 10px 6px;background:var(--c);color:#fff;box-shadow:var(--frame);margin:3px;font-weight:800}
+.block>.line{display:flex;align-items:center;gap:5px;min-height:36px;white-space:nowrap}
+.block::after{content:"";position:absolute;z-index:1;left:22px;bottom:-9px;width:20px;height:6px;background:var(--c);box-shadow:0 3px 0 var(--ink),-3px 0 0 var(--ink),3px 0 0 var(--ink)}
+.block.wrap{width:auto;padding:5px 0 14px 14px}.block.wrap::after{display:none}
+.block.wrap.inner::after{display:block}
+.block.wrap>.line{padding-right:10px}
+.body{padding:3px 6px 6px 3px;background:var(--panel);box-shadow:-3px 0 0 var(--ink),0 -3px 0 var(--ink),0 3px 0 var(--ink);margin:4px 0}
+.body>.block{margin-bottom:6px}.body>.block:last-of-type::after{display:none}
+.when{--c:#c97f1c}.say-b{--c:#3f6fb5}.set{--c:#4a8a3a}.if{--c:#7a55a8}.move{--c:#b8503c}.go{--c:#1c7f86}.ask{--c:#a83f74}.wait{--c:#5d6480}
+.slot{display:inline-flex;align-items:center;gap:5px;padding:3px 6px 4px;background:#fff;color:var(--ink);box-shadow:0 0 0 2px var(--ink);font-weight:700}
+.slot.drop::after{content:"";border:5px solid transparent;border-top-color:var(--ink);margin-top:5px}
+.slot.aim{margin:0 5px;background:var(--gold);box-shadow:0 0 0 2px var(--ink),0 0 0 6px #fff,0 0 0 8px var(--ink)}
+.end{height:14px;margin:9px 3px 2px;outline:2px dashed var(--line)}
+.end.big{height:44px;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.drop-here{height:8px;margin:4px 3px 8px;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.supply{flex-shrink:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:12px 10px;padding:10px 0}
+.supply .block::after{display:none}
+.held{position:absolute;z-index:5;transform:rotate(-2deg);filter:drop-shadow(8px 10px 0 #10122a40)}
+.held .block::after{display:none}
+.hand{position:absolute;z-index:6}
+.prop{display:flex;align-items:center;gap:8px;margin:10px 0 0}
+.prop>span:first-child{flex:1}
+.map{box-shadow:var(--frame-wide)}
+.map .note{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:9px 16px;white-space:nowrap}
+.map canvas{inset:auto;width:auto;height:auto}
+.fact{display:flex;align-items:center;justify-content:space-between;margin:12px 3px 0}
+.objects{display:flex;gap:10px;padding:4px 0}
+.object{width:84px;text-align:center;font-size:14px;padding:5px 0 3px}
+.object canvas,.object .nothing{margin:0 auto 6px;width:48px;height:48px;background-color:var(--empty)}
+.object .nothing{display:grid;place-items:center;font-size:13px}
+.object.on{background:var(--gold);color:var(--gold-ink)}
+.link{display:flex;align-items:center;gap:10px;margin:8px 0;padding:6px 8px;background:var(--panel-deep)}
+.phone{position:absolute;border:14px solid var(--ink);border-radius:46px;overflow:hidden;box-shadow:0 0 0 4px #0d0f2b;background:var(--ink)}
+.phone>canvas{position:absolute}
+.phone .pad{left:24px;bottom:22px}
+.a{position:absolute;right:30px;bottom:52px;width:84px;height:84px;display:grid;place-items:center;background:var(--gold);color:var(--gold-ink);box-shadow:inset 0 -6px 0 var(--gold-deep),var(--frame-wide);font:400 40px/1 Pixel}
+.caption{position:absolute;padding:0 4px}
+.sign.fig{height:40px;overflow:hidden;align-items:end}.sign.fig canvas{margin:-24px auto 0}
+.figcut{display:inline-block;width:24px;height:26px;overflow:hidden}.figcut canvas{margin-top:-20px}
+.object .figcut{width:48px;height:48px;margin:0 auto 6px;background:var(--empty)}.object .figcut canvas{margin:-46px 0 0;width:48px;height:96px;background:none}
+.recipe{min-width:0;display:flex;flex-direction:column;gap:14px;padding:24px 22px;flex:1}
+.more{align-self:flex-start;font-weight:700;opacity:.9}
+.way{position:relative;height:250px;margin:3px;box-shadow:var(--frame);overflow:hidden}.way canvas{position:absolute}
+.win{position:absolute;color:var(--t);font:600 19px/26px var(--f)}
+.win>canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.win .txt{position:absolute;left:24px;right:44px;top:22px;white-space:pre-line}
+.win .more{position:absolute;right:22px;bottom:14px;border:8px solid transparent;border-top-color:var(--t);margin-bottom:-6px}
+.win .opts{position:absolute;inset:20px 18px}
+.win .opts span{display:block;height:44px;line-height:42px;padding:0 14px}
+.win .opts .on{background:var(--h);color:var(--ht)}
+.wood{--t:#3a2408;--h:#d9912a;--ht:#2a1804;--o:#3a2408;--f:Text}
+.night{--t:#eef4ff;--h:#6fd0e8;--ht:#10163a;--o:#10163a;--f:Pixel}
+.night.win{font-size:24px;font-weight:400}
+.pick{display:flex;align-items:center;gap:10px;margin:10px 0}
+.pick span:first-child{flex:1}
+.pick .swatch{width:38px;height:38px}
+.strip .tiles canvas{width:48px;height:48px;background:var(--empty);margin:4px}
+.strip .tiles canvas.on,.strip .tiles span.on canvas{box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--gold)}
+.form{flex:1;margin:4px;padding:26px 30px;display:flex;flex-direction:column;gap:22px;min-height:0}
+.form .field{display:block;margin:6px 3px 0}
+.big{background:var(--empty);box-shadow:0 0 0 3px var(--ink)}
+.choice{display:flex;align-items:center;gap:12px;padding:9px 12px;margin:8px 3px;background:var(--panel-deep);box-shadow:0 0 0 3px var(--line)}
+.choice.on{background:var(--chosen);box-shadow:0 0 0 3px var(--ink),0 0 0 7px var(--gold)}
+.preview{position:relative;height:96px;margin:6px 3px 0}
+.brushes .entry{gap:12px;padding:7px 10px;margin:6px 0 0}
+.bag{position:absolute;inset:16px;display:grid;grid-template-columns:repeat(9,56px);grid-auto-rows:46px;gap:2px;align-content:start;justify-content:center}
+.bag span{position:relative;display:grid;place-items:center}.bag .on{background:var(--h)}
+.bag b{position:absolute;right:4px;bottom:0;font-size:17px;line-height:20px}
+.game-bag{position:absolute;left:122px;top:18px;z-index:2}
+.cross6{flex:1;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:18px;margin:4px;min-height:0}
+.cross6 .l{display:flex;align-items:center;justify-content:center;gap:14px;min-height:0;overflow:hidden}.cross6 .l.on{background:var(--gold);color:var(--gold-ink)}
+</style>
+<div id="a"></div>
+<script type="module">
+import * as Z from '../M2-mockups/scene.js';
+import { hero, elder } from '../M3-mockups/figures.js';
+import { O } from '../M4-mockups/objects.js';
+import { I, crevice, swimmer } from './items.js';
+import { makeCanvas } from '../../app/ui/pictures.js';
+const { S } = Z, scr = location.hash.slice(1) || 'gegenstand';
+Object.assign(O, I, { hero: hero.down[0], crevice, grass: Z.T.grass[0] });
+const swim = Object.fromEntries(Object.entries(hero).map(([way, list]) => [way, [swimmer(list[0]), swimmer(list[0], 1)]]));
+for (const way in swim) { O['swim-' + way] = swim[way][0]; O['swim2-' + way] = swim[way][1]; }
+Z.ICONS.bag = ['....####....', '...#....#...', '..########..', '.#oooooooo#.', '#oooooooooo#', '#oooo++oooo#', '############', '#oooo++oooo#', '#oooooooooo#', '#oooooooooo#', '.##########.', '............'];
+Z.ICONS.star = ['.....##.....', '.....##.....', '....#++#....', '....#++#....', '#####++#####', '.#++++++++#.', '..#++++++#..', '...#++++#...', '..#++++++#..', '..#++##++#..', '.#+##..##+#.', '.##......##.'];
+/** Nine tiles of a frame as one picture of 48 x 48, painted by the distance to the edge; the pattern repeats every 16 pixels */
+const nine = (color) => makeCanvas(48, 48, (g) => {
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const dx = Math.min(x, 47 - x), dy = Math.min(y, 47 - y), c = color(Math.min(dx, dy), dx, dy, x % 16, y % 16, x < y);
+    if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); }
+  }
+});
+const FRAMES = {
+  wood: nine((d, dx, dy, x, y) => {
+    if (dx + dy < 2) return null;
+    if (dx < 7 && dy < 7) return d === 0 || dx === 6 || dy === 6 || dx + dy < 3 ? '#3a2408' : dx + dy < 5 ? '#ffe08a' : (dx === 3 && dy === 3) ? '#7a4a10' : '#e0a030';
+    if (d === 0 || d === 5) return '#3a2408';
+    if (d === 1) return '#c07a3e';
+    if (d < 5) return (dy < dx ? x : y) % 8 === 3 && d === 3 ? '#6b3a18' : '#94552a';
+    if (d === 6) return '#d9bd84';
+    return (x * 7 + y * 5) % 32 === 3 ? '#ead3a0' : '#f4e3b8';
+  }),
+  night: nine((d, dx, dy, x, y) => {
+    if (dx + dy < 3) return null;
+    if (d === 0 || dx + dy === 3) return '#10163a';
+    if (d === 1 || dx + dy === 4) return '#d8ecff';
+    if (d === 2) return '#7fa6e0';
+    if (d === 3) return '#10163a';
+    if (dx + dy === 11) return '#7fa6e0';
+    return (y + x) % 16 === 5 && x % 4 === 1 ? '#34458c' : '#243270';
+  }),
+};
+/** A window of cols x rows tiles, 2 css pixels per pixel */
+const paintWindow = (kind, cols, rows) => makeCanvas(cols * 16, rows * 16, (g) => {
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = c === 0 ? 0 : c === cols - 1 ? 2 : 1, b = r === 0 ? 0 : r === rows - 1 ? 2 : 1;
+    g.drawImage(FRAMES[kind], a * 16, b * 16, 16, 16, c * 16, r * 16, 16, 16);
+  }
+});
+const T = 32;
+const win = (kind, cols, rows, style, inner) => `<div class="win ${kind}" data-w="${kind},${cols},${rows}" style="width:${cols * T}px;height:${rows * T}px;${style}">${inner}</div>`;
+const talk = (kind, cols, left, bottom, text, more) => win(kind, cols, 3, `left:${left}px;bottom:${bottom}px`, `<span class="txt">${text}</span>${more ? '<i class="more"></i>' : ''}`);
+
+const button = (text, gold) => `<span class="button ${gold ? 'gold' : ''}">${text}</span>`;
+const mine = (name) => `<canvas width="12" height="12" class="i s" data-i="${name}"></canvas>`;
+const pic = (name, k, cls = '') => name === 'hero' && k < 2 ? `<span class="figcut"><canvas data-p="hero" data-k="1.5"></canvas></span>` : `<canvas data-p="${name}" data-k="${k}" class="${cls}"></canvas>`;
+const bar = (tab) => `<header class="panel row bar"><span class="button">‹ Spiele</span><h2>Beispielspiel</h2><span class="tabs">${['Welten', 'Objekte', 'Figuren', 'Gegenstände', 'Tilesets', 'Design'].map((x) => button(x, x === tab)).join('')}</span><span class="space"></span>${button('Speichern', 1)}${button('Exportieren')}${button(mine('play') + 'Testen')}</header>`;
+const slot = (text, art, cls = 'drop') => `<span class="slot ${cls}">${art ? pic(art, 1.5) : ''}${text}</span>`;
+const line = (...parts) => `<div class="line">${parts.join('')}</div>`;
+const body = (list) => `<div class="body">${list.join('')}<div class="end"></div></div>`;
+const when = (what, list) => `<div class="block wrap when">${line('Wenn', slot(what))}${body(list)}</div>`;
+const say = (text) => `<div class="block say-b">${line('Zeige', slot(text, null, ''))}</div>`;
+const set = (who, art, name, item, mode, v) => `<div class="block set">${line('Setze', slot(who, art), slot(name, item), slot(mode), slot(v, null, ''))}</div>`;
+const falls = (who, art, name, item, cmp, v, yes, no) => `<div class="block wrap inner if">${line('Falls', slot(who, art), slot(name, item), slot(cmp), slot(v, null, ''))}${body(yes)}${line('sonst')}${body(no)}</div>`;
+const prop = (name, v) => `<div class="prop"><span>${name}</span>${slot(v)}</div>`;
+const entry = (name, sign, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign">${pic(sign, 2)}</span><span class="entry-name">${name}</span></span>${on ? '<span class="dots-button"><i></i></span>' : ''}</div>`;
+const figure = (name, art, on) => `<div class="entry ${on ? 'on' : ''}"><span class="entry-button"><span class="sign fig"><canvas data-p="${art}" data-k="2"></canvas></span><span class="entry-name">${name}</span>${on ? mine('star') : ''}</span></div>`;
+const supply = `<div class="supply">${[['when', 'Wenn …'], ['if', 'Falls …'], ['set', 'Setze …'], ['say-b', 'Zeige …'], ['ask', 'Frage …'], ['move', 'Bewege …'], ['wait', 'Warte …'], ['go', 'Öffne …']].map(([c, t]) => `<div class="block ${c}">${line(t)}</div>`).join('')}</div>`;
+const NAMES = [['flossen', 'Flossen'], ['stiefel', 'Sprungstiefel'], ['schluessel', 'Schlüssel'], ['apfel', 'Apfel'], ['brief', 'Brief']];
+
+const gegenstand = () => `<main class="desk fixed">${bar('Gegenstände')}<div class="editor-room"><div class="editor" style="--strip:158px">
+  <nav class="panel tilesets"><h3>Gegenstände</h3>${NAMES.map(([a, n], i) => entry(n, a, !i)).join('')}<span class="button">+ Neuer Gegenstand</span></nav>
+  <section class="bench"><div class="panel form"><div class="row" style="gap:26px;align-items:center">${pic('flossen', 8, 'big')}<div style="flex:1"><h3>Name</h3><span class="field">Flossen</span></div></div>
+    <div><h3>Beschreibung</h3><span class="field">Flossen: Damit kannst du</span><span class="field" style="margin-top:12px">durch tiefes Wasser schwimmen.</span></div>
+    <div><h3>So steht es in der Tasche</h3><div class="preview">${talk('wood', 18, 0, 0, 'Flossen: Damit kannst du\ndurch tiefes Wasser schwimmen.')}</div></div></div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Dorf und Wald')}${button('Gegenstände', 1)}${button('Rahmen')}<span class="space"></span><span class="muted">Bild anklicken</span></div><div class="tiles">${[...NAMES.map(([a]) => a), 'doorShut', 'doorOpen', 'buttonOff', 'buttonOn', 'leverOff', 'leverOn', 'sign', 'chestShut', 'chestOpen'].map((a, i) => pic(a, 3, i ? '' : 'on')).join('')}</div></section>
+  <aside class="panel side"><div><h3>Fähigkeit</h3><div class="choice">Keine</div><div class="choice on">Schwimmen</div><div class="choice">Springen</div><p class="muted" style="margin-top:14px">Wer den Gegenstand in der Tasche hat, kann es. Anlegen muss man ihn nicht.</p></div><div><h3>Am Anfang</h3><div class="prop"><span>Anzahl in der Tasche</span>${slot('0', null, '')}</div><p class="muted" style="margin-top:12px">Praktisch zum Testen: 1 eintragen und sofort losschwimmen.</p></div></aside></div></div></main>`;
+
+const logik = () => `<main class="desk fixed" style="display:flex;flex-direction:row;gap:26px;padding:34px">${[
+  ['Truhe: Gegenstand bekommen', 'chestShut', 'Gegenstände stehen bei der Spielfigur neben ihren Eigenschaften. „um 1“ heißt: einer mehr.', when('angesprochen', [falls('Dieses', 'chestShut', 'leer', null, 'ist', 'ja', [say('Die Truhe ist leer.')], [set('Dieses', 'chestShut', 'leer', null, 'auf', 'ja'), set('Spielfigur', 'hero', 'Flossen', 'flossen', 'um', '1'), say('Du hast Flossen gefunden!')])])],
+  ['Tür: Gegenstand brauchen', 'doorShut', '„mindestens 1“ heißt: ist in der Tasche. „um −1“ verbraucht einen.', when('angesprochen', [falls('Spielfigur', 'hero', 'Schlüssel', 'schluessel', 'mindestens', '1', [set('Spielfigur', 'hero', 'Schlüssel', 'schluessel', 'um', '−1'), set('Dieses', 'doorShut', 'begehbar', null, 'auf', 'ja')], [say('Abgeschlossen. Irgendwo muss ein Schlüssel sein.')])])],
+].map(([t, a, text, blocks]) => `<section class="panel recipe"><div class="row" style="gap:14px">${pic(a, 3)}<h2>${t}</h2></div><p class="muted" style="margin:0;min-height:44px">${text}</p><div>${blocks}</div></section>`).join('')}</main>`;
+
+const KINDS = [['frei', 'Begehbar', 'gilt für jedes neue Feld'], ['zu', 'Gesperrt', 'niemand kommt hinein'], ['wasser', 'Wasser', 'nur wer schwimmen kann'], ['graben', 'Graben', 'nur wer springen kann']];
+const welt = () => `<main class="desk fixed">${bar('Welten')}<div class="editor-room"><div class="editor" style="grid-template:'tilesets bench side' minmax(0,1fr) / 226px minmax(0,1fr) 290px">
+  <nav class="panel tilesets"><h3>Welten</h3>${entry('Quellental', 'grass', 1)}<span class="button">+ Neue Welt</span></nav>
+  <section class="bench"><div class="row bench-bar">${button('Tiles')}${button('Begehbarkeit', 1)}${button('Objekte')}<span class="space"></span>${button('−')}<output class="count zoom">300 %</output>${button('+')}${button(mine('grid'), 1)}</div><div class="map" id="map"></div></section>
+  <aside class="panel side brushes"><section><h3>Begehbarkeit malen</h3>${KINDS.map(([k, n, t]) => `<div class="entry ${k === 'graben' ? 'on' : ''}"><canvas width="16" height="16" data-m="${k}" style="width:34px;height:34px;box-shadow:0 0 0 2px var(--ink);flex:none"></canvas><span>${n}<br><span class="muted">${t}</span></span></div>`).join('')}</section><p class="muted">Wie Wasser und Graben aussehen, malst du wie bisher mit Tiles.</p><p class="muted">Andere Figuren meiden Wasser und Gräben.</p></aside></div></div></main>`;
+
+const WAYS = [null, ['up', 'Nach oben'], null, ['left', 'Nach links'], 'mid', ['right', 'Nach rechts'], null, ['down', 'Nach unten'], null];
+const figur = () => `<main class="desk fixed">${bar('Figuren')}<div class="editor-room"><div class="editor" style="--strip:158px">
+  <nav class="panel tilesets"><h3>Figuren</h3>${figure('Held', 'hero', 1)}<span class="button">+ Neue Figur</span></nav>
+  <section class="bench"><div class="row bench-bar">${button('Gehen')}${button('Schwimmen', 1)}<span class="space"></span><span class="muted">Leer: sieht aus wie beim Gehen</span></div><div class="cross6">${WAYS.map((w) => !w ? '<span></span>' : w === 'mid' ? '<div class="map" id="mid" style="overflow:hidden;position:relative"></div>' : `<div class="panel l ${w[0] === 'down' ? 'on' : ''}">${pic('swim-' + w[0], 3, 'big')}<div><h3>${w[1]}</h3><span class="muted">2 Tiles</span></div></div>`).join('')}</div></section>
+  <section class="panel strip"><div class="row strip-head">${button('Dorfbewohner')}${button('Schwimmer', 1)}<span class="space"></span><span class="muted">8 Tiles, 16 × 32</span></div><div class="tiles" style="display:flex">${['down', 'up', 'left', 'right'].flatMap((w) => ['swim-', 'swim2-'].map((p) => `<span class="${p + w === 'swim-down' ? 'on' : ''}" style="display:block;margin:4px"><canvas data-p="${p + w}" data-k="2" style="margin:0"></canvas></span>`)).join('')}</div></section>
+  <aside class="panel side"><div><h3>Schwimmen nach unten</h3><div class="row" style="gap:14px;margin-top:10px">${pic('swim-down', 3, 'big')}<span>Schwimmer<br><span class="muted">Tile 1 von 8</span></span></div></div><div><div class="row"><h3>Animation</h3><span class="space"></span>${button('−')}<output class="count">2</output>${button('+')}</div><div class="row" style="gap:10px;margin-top:12px">${pic('swim-down', 2, 'big')}${pic('swim2-down', 2, 'big')}</div></div><p class="muted">Für das Springen gibt es kein eigenes Bild: Die Figur fliegt im Bogen über den Graben.</p></aside></div></div></main>`;
+
+const ARROWS = [null, '↑', null, '←', '', '→', null, '↓', null];
+const pad = `<div class="pad">${ARROWS.map((x) => (x === null ? '<span></span>' : `<b>${x}</b>`)).join('')}</div>`;
+const bagButton = (on) => `<span class="button game-bag ${on ? 'gold' : ''}">${mine('bag')} Tasche</span>`;
+const HAVE = [['flossen'], ['stiefel'], ['schluessel', 2], ['apfel', 5], ['brief']];
+const PHONES = [
+  ['1. Truhe öffnen: Gegenstand wandert in die Tasche', 70, 40, bagButton() + talk('wood', 18, 13, 12, 'Du hast Flossen gefunden!')],
+  ['2. Tasche: antippen, oder Pfeiltasten', 740, 40, bagButton(1) + win('wood', 18, 4, 'left:13px;bottom:112px', `<div class="bag">${HAVE.map(([a, n], i) => `<span class="${i ? '' : 'on'}">${pic(a, 2)}${n ? `<b>${n}</b>` : ''}</span>`).join('')}</div>`) + talk('wood', 18, 13, 12, 'Flossen: Damit kannst du\ndurch tiefes Wasser schwimmen.')],
+  ['3. Mit Flossen einfach ins Wasser gehen', 70, 470, bagButton() + pad + '<span class="a">A</span>'],
+  ['4. Mit Sprungstiefeln auf den Graben zugehen', 740, 470, bagButton() + pad + '<span class="a">A</span>'],
+];
+const spiel = () => `<main class="desk fixed">${PHONES.map(([text, x, y, extra], i) => `<div class="phone" id="p${i + 1}" style="left:${x}px;top:${y}px;width:630px;height:340px"><span class="button game-back">‹ Spiele</span>${extra}</div><div class="caption" style="left:${x + 20}px;top:${y + 356}px"><h3>${text}</h3></div>`).join('')}</main>`;
+
+await Promise.all([document.fonts.load('700 7px Text'), document.fonts.load('7px Pixel')]);
+document.getElementById('a').innerHTML = { gegenstand, logik, welt, figur, spiel }[scr]();
+const all = (q, f) => document.querySelectorAll(q).forEach(f);
+/** Mark of a kind of ground on one cell */
+const mark = (g, kind, x, y, solid) => {
+  const at = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(x + a, y + b, w, h); };
+  if (kind === 'frei') { if (solid) { at('#b7dcf4', 0, 0, 16, 16); for (let i = 0; i < 3; i++) at('#262a52', 4 + i, 7 + i, 2, 2); for (let i = 0; i < 5; i++) at('#262a52', 7 + i, 8 - i, 2, 2); } return; }
+  at({ zu: solid ? '#eda497' : '#d6432b78', wasser: solid ? '#7db4ee' : '#2f6fd690', graben: solid ? '#ffd27a' : '#ff9d2ea0' }[kind], 0, 0, 16, 16);
+  const ink = solid ? '#262a52' : '#ffffff';
+  if (kind === 'zu') for (let i = 0; i < 7; i++) { at(ink, 4 + i, 4 + i, 2, 2); at(ink, 10 - i, 4 + i, 2, 2); }
+  if (kind === 'wasser') for (const r of [4, 9]) for (let i = 0; i < 12; i++) at(ink, 2 + i, r + [0, 1, 2, 2, 1, 0][i % 6], 1, 2);
+  if (kind === 'graben') { for (const [a, b] of [[2, 9], [3, 7], [4, 5], [6, 4], [8, 4], [10, 5], [11, 7]]) at(ink, a, b, 2, 2); at(ink, 9, 9, 6, 2); at(ink, 11, 11, 2, 1); }
+};
+all('[data-i]', (e) => e.getContext('2d').drawImage(Z.icon(e.dataset.i), 0, 0));
+all('[data-p]', (e) => { const p = O[e.dataset.p]; e.width = p.width; e.height = p.height; e.style.width = p.width * e.dataset.k + 'px'; e.style.height = p.height * e.dataset.k + 'px'; e.getContext('2d').drawImage(p, 0, 0); });
+all('[data-m]', (e) => mark(e.getContext('2d'), e.dataset.m, 0, 0, true));
+all('[data-w]', (e) => { const [kind, c, r] = e.dataset.w.split(','); e.prepend(paintWindow(kind, +c, +r)); });
+const isGap = (x, y) => x === 14 && y >= 8 && y <= 13;
+function scene(id, k, cx, cy, placed, figures, extra) {
+  const box = document.getElementById(id), w = box.clientWidth, h = box.clientHeight;
+  const canvas = makeCanvas(w, h, (g) => {
+    g.imageSmoothingEnabled = false; g.scale(k, k); g.translate(-Math.round(cx * S - w / k / 2), -Math.round(cy * S - h / k / 2));
+    g.drawImage(Z.ground, 0, 0);
+    for (let y = 8; y <= 13; y++) g.drawImage(crevice, 14 * S, y * S);
+    g.drawImage(Z.objects, 0, 0);
+    for (const [n, x, y] of placed) g.drawImage(O[n], x * S, y * S);
+    for (const [who, x, y] of figures) g.drawImage(who, x * S, y * S - S);
+    g.drawImage(Z.tops, 0, 0);
+    extra?.(g);
+  });
+  canvas.style.cssText = 'position:absolute;left:0;top:0'; box.prepend(canvas);
+}
+if (scr === 'welt') scene('map', 3, 15, 8.4, [], [], (g) => {
+  for (let y = 0; y < Z.H; y++) for (let x = 0; x < Z.W; x++) { const kind = Z.isWater(x, y) ? 'wasser' : isGap(x, y) ? 'graben' : Z.blocked(x, y) ? 'zu' : null; if (kind) mark(g, kind, x * S, y * S); }
+  g.fillStyle = '#10122a30';
+  for (let x = 0; x <= Z.W; x++) g.fillRect(x * S, 0, .5, Z.H * S);
+  for (let y = 0; y <= Z.H; y++) g.fillRect(0, y * S, Z.W * S, .5);
+});
+if (scr === 'figur') scene('mid', 3, 18, 5.5, [], [[swim.down[1], 17.5, 5]]);
+if (scr === 'spiel') {
+  const near = [[elder, 5, 7]];
+  scene('p1', 3, 9, 9.6, [['chestOpen', 9, 8]], [...near, [hero.right[0], 8, 8]]);
+  scene('p2', 3, 9, 9.6, [['chestOpen', 9, 8]], [...near, [hero.right[0], 8, 8]]);
+  scene('p3', 3, 18, 6, [], [[swim.right[1], 17.5, 5]]);
+  scene('p4', 3, 14.5, 9.5, [], [[hero.right[1], 14, 8.2]], (g) => { g.fillStyle = '#ffffff'; for (let i = 0; i <= 8; i++) if (i < 3 || i > 5) g.fillRect((13.4 + i * .275) * S - 1, (9.4 - Math.sin(i / 8 * Math.PI) * .9) * S, 2, 2); });
+}
+document.fonts.ready.then(() => (document.title = 'ready'));
+</script></html>
