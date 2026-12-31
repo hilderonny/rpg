@@ -78,13 +78,14 @@ export function listText(names) {
 /** @param {{ name: string }[]} things */
 export const namesText = (things) => listText(things.map(({ name }) => name));
 
-/** Blocks that lose something when another thing is deleted. @param {number} count @param {string} what for example "Ziel" */
+const NONE = { Ziel: 'kein', Eigenschaft: 'keine', Gegenstand: 'keinen' };
+/** Blocks that lose something when another thing is deleted. @param {number} count @param {keyof typeof NONE} what */
 export const blocksLossText = (count, what) =>
-  count === 1 ? `Ein Block hat danach kein${what === 'Ziel' ? '' : 'e'} ${what} mehr.` : `${numberText(count)} Blöcke haben danach kein${what === 'Ziel' ? '' : 'e'} ${what} mehr.`;
+  `${count === 1 ? 'Ein Block hat' : `${numberText(count)} Blöcke haben`} danach ${NONE[what]} ${what} mehr.`;
 
 /**
  * What gets empty when a tile or a whole tileset is deleted; an empty text if nothing does.
- * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number, fields?: number }} use looks: directions of the characters; pictures: of the objects and in their blocks; fields: of the frame of the dialogues
+ * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number, fields?: number }} use looks: directions of the characters; things: objects and items; pictures: theirs and in blocks; fields: of the frame of the dialogues
  */
 export function lossText({ isTile, worlds, actors, looks, things, pictures, fields = 0 }) {
   const cells = `${isTile ? 'Das Tile liegt' : 'Seine Tiles liegen'} in ${namesText(worlds)}. Die Felder dort werden leer.`;

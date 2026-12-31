@@ -1,6 +1,6 @@
 // The white fields inside the blocks.
 import { computed, ref } from '../vendor/vue.esm-browser.prod.js';
-import { MAX_ANSWER, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, linesOf, typeFor, withLine } from '../domain/logic.js';
+import { MAX_ANSWER, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, itemOf, itemProperty, linesOf, typeFor, withLine } from '../domain/logic.js';
 import { TilePicture } from './base.js';
 import { useLogic } from './logic-state.js';
 
@@ -12,7 +12,7 @@ const TO_PLAYER = ['toPlayer', 'zur Spielfigur'];
 /** Of properties that are not made by the user. */
 export const FIXED_NAMES = { picture: 'Bild', walkable: 'begehbar', facing: 'Blickrichtung', visible: 'sichtbar' };
 
-/** A menu that is as wide as its choice: the real one lies invisibly on top. options: [value, text][]. Emits: choose(value) */
+/** A menu that is as wide as its choice: the real one lies invisibly on top. options: [value, text, group?][], those with a group stand together under its name. Emits: choose(value) */
 export const SlotMenu = {
   components: { TilePicture },
   props: {
@@ -24,19 +24,27 @@ export const SlotMenu = {
   emits: ['choose'],
   setup(props, { emit }) {
     const at = computed(() => props.options.findIndex(([value]) => value === props.value));
+    /** Options with their index, those of a group in a list of their own. */
+    const parts = computed(() => {
+      const all = props.options.map(([, text, group = ''], index) => ({ text, group, index }));
+      return [...new Set(all.map(({ group }) => group))].map((group) => ({ group, options: all.filter((option) => option.group === group) }));
+    });
     function choose(event) {
       const [value] = props.options[event.target.value];
       event.target.value = String(at.value); // the stored value decides what is shown
       emit('choose', value);
     }
-    return { at, choose };
+    return { at, parts, choose };
   },
   template: `
     <span class="slot menu-slot" :class="{ missing: at < 0 }">
       <TilePicture v-if="sign" v-bind="sign" :palette="palette"/>{{ options[at]?.[1] ?? empty }}
       <select :aria-label="label" :value="String(at)" @change="choose">
         <option v-if="at < 0" value="-1" disabled>{{ empty }}</option>
-        <option v-for="([, text], index) in options" :key="index" :value="String(index)">{{ text }}</option>
+        <template v-for="{ group, options: own } in parts" :key="group">
+          <optgroup v-if="group" :label="group"><option v-for="{ text, index } in own" :key="index" :value="String(index)">{{ text }}</option></optgroup>
+          <template v-else><option v-for="{ text, index } in own" :key="index" :value="String(index)">{{ text }}</option></template>
+        </template>
       </select>
     </span>`,
 };
@@ -89,11 +97,14 @@ export const PropertySlot = {
     const logic = useLogic();
     const options = computed(() => {
       const template = logic.meantBy(props.block.target);
-      return template ? [...fixedIdsFor(props.block.target, template).map((id) => [id, FIXED_NAMES[id]]), ...template.properties.map(({ id, name }) => [id, name])] : [];
+      const properties = template ? [...fixedIdsFor(props.block.target, template).map((id) => [id, FIXED_NAMES[id]]), ...template.properties.map(({ id, name }) => [id, name])] : [];
+      const hasItems = props.block.kind === 'if' && props.block.target === 'player';
+      return hasItems ? [...properties, ...logic.items.map(({ id, name }) => [itemProperty(id), name, 'Gegenstände'])] : properties;
     });
-    return { logic, options };
+    const sign = computed(() => logic.signOfItem(itemOf(props.block.property)));
+    return { logic, options, sign };
   },
-  template: `<SlotMenu label="Eigenschaft" :options="options" :value="block.property" @choose="(property) => logic.setProperty(block, property)"/>`,
+  template: `<SlotMenu label="Eigenschaft" :options="options" :value="block.property" :sign="sign" :palette="logic.palette" @choose="(property) => logic.setProperty(block, property)"/>`,
 };
 
 /** The type of the chosen property. */
@@ -114,6 +125,36 @@ const wordSlot = (key, word, options, label) => ({
 export const CompareSlot = wordSlot('compare', 'ist', [['is', 'ist'], ['atLeast', 'mindestens'], ['atMost', 'höchstens']], 'Vergleich');
 export const ModeSlot = wordSlot('mode', 'auf', [['to', 'auf'], ['by', 'um']], 'Auf einen Wert oder um einen Wert');
 
+/** A number is changed "um" a value, everything else is set. */
+export const SetWord = { props: BLOCK, template: `<span>{{ block.mode === 'by' ? 'Ändere' : 'Setze' }}</span>` };
+
+/** Giving or taking. */
+export const GiveSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), options: [['give', 'Gib'], ['take', 'Nimm']] }),
+  template: `<SlotMenu label="Geben oder nehmen" :options="options" :value="block.mode" @choose="(mode) => logic.change(block.id, { mode })"/>`,
+};
+export const AmountSlot = {
+  components: { SlotNumber },
+  props: BLOCK,
+  setup: () => ({ logic: useLogic(), MAX_ITEM_COUNT }),
+  template: `<SlotNumber label="Anzahl" :value="block.count" :min="1" :max="MAX_ITEM_COUNT" @choose="(count) => logic.change(block.id, { count })"/>`,
+};
+export const ItemSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup(props) {
+    const logic = useLogic();
+    const options = computed(() => logic.items.map(({ id, name }) => [id, name]));
+    const sign = computed(() => logic.signOfItem(props.block.itemId));
+    return { logic, options, sign };
+  },
+  template: `
+    <SlotMenu label="Gegenstand" :options="options" :value="block.itemId" :sign="sign" :palette="logic.palette"
+      :empty="options.length ? 'Welcher Gegenstand?' : 'Lege zuerst einen Gegenstand an'" @choose="(itemId) => logic.change(block.id, { itemId })"/>`,
+};
+
 export const ValueSlot = {
   components: { SlotMenu, SlotNumber, TilePicture },
   props: BLOCK,
@@ -123,7 +164,8 @@ export const ValueSlot = {
     const pick = (event) => logic.wasDragged(event) || logic.pick(props.block.id);
     const set = (value) => logic.change(props.block.id, { value });
     const directions = computed(() => (props.block.kind === 'set' && props.block.target !== 'player' ? [...DIRECTIONS, TO_PLAYER] : DIRECTIONS));
-    return { logic, type: useType(props, logic), sign, pick, set, directions, YES_NO, EMPTY, MAX_NUMBER };
+    const limits = computed(() => (itemOf(props.block.property) === null ? { min: -MAX_NUMBER, max: MAX_NUMBER } : { min: 0, max: MAX_ITEM_COUNT }));
+    return { logic, type: useType(props, logic), sign, pick, set, directions, limits, YES_NO, EMPTY };
   },
   template: `
     <button v-if="type === 'picture'" type="button" class="slot menu-slot" title="Bild wählen" @click="pick">
@@ -132,7 +174,7 @@ export const ValueSlot = {
     </button>
     <SlotMenu v-else-if="type === 'boolean'" label="Wert" :options="YES_NO" :value="block.value" @choose="set"/>
     <SlotMenu v-else-if="type === 'direction'" label="Wert" :options="directions" :value="block.value" @choose="set"/>
-    <SlotNumber v-else-if="type === 'number'" label="Wert" :value="block.value" :min="-MAX_NUMBER" :max="MAX_NUMBER" @choose="set"/>
+    <SlotNumber v-else-if="type === 'number'" label="Wert" :value="block.value" v-bind="limits" @choose="set"/>
     <span v-else class="slot missing">{{ EMPTY }}</span>`,
 };
 

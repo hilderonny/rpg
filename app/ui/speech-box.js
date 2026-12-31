@@ -16,7 +16,7 @@ const TEXT_ROWS = 3;
 const AROUND = 2 * TILE;
 
 /** Nine tiles as a frame of any size in tiles; edges and middle repeat. */
-const FrameCanvas = {
+export const FrameCanvas = {
   props: { game: { type: Object, required: true }, columns: { type: Number, required: true }, rows: { type: Number, required: true } },
   setup(props) {
     const canvas = ref(null);
@@ -49,6 +49,7 @@ const FrameCanvas = {
 
 /**
  * Shows a speech in parts of at most two lines, the answers with the last one. Emits: done(answerId) after the last part.
+ * Slot: a window above it, gets columns and isFramed.
  * For its parent: press() is the button A, choose(way) moves the choice, take(index) answers, asks tells whether answers are shown.
  */
 export const SpeechBox = {
@@ -193,6 +194,7 @@ export const SpeechBox = {
               @focus="chosen = index" @click="onAnswerClick($event, index)">{{ text }}</button>
           </div>
         </div>
+        <slot :columns="columns" :is-framed="isFramed"/>
         <div class="say" :class="{ panel: !isFramed }">
           <FrameCanvas v-if="isFramed" :game="game" :columns="columns" :rows="TEXT_ROWS"/>
           <div class="say-text" role="status">{{ pages[at].text }}</div>

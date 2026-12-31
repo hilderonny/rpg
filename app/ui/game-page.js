@@ -1,4 +1,4 @@
-// Page of a game: head line and the editors for worlds, objects, characters, tilesets and the design. They need the width of a PC.
+// Page of a game: head line and the editors for worlds, objects, characters, items, tilesets and the design. They need the width of a PC.
 import { onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { startOf } from '../domain/start.js';
 import { ActorEditor } from './actor-editor.js';
@@ -7,6 +7,7 @@ import { DesignEditor } from './design-editor.js';
 import { GameView } from './game-view.js';
 import { PixelIcon } from './icons.js';
 import { SaveQuestion } from './save-question.js';
+import { ItemEditor } from './item-editor.js';
 import { exportGame } from './store.js';
 import { ThingEditor } from './thing-editor.js';
 import { TilesetEditor } from './tileset-editor.js';
@@ -16,16 +17,16 @@ import { WorldEditor } from './world-editor.js';
 const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { ActorEditor, DesignEditor, GameView, PixelIcon, RpgButton, SaveQuestion, ThingEditor, TilesetEditor, WorldEditor },
+  components: { ActorEditor, DesignEditor, GameView, ItemEditor, PixelIcon, RpgButton, SaveQuestion, ThingEditor, TilesetEditor, WorldEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const workspace = createWorkspace(props.id);
     provide(WORKSPACE, workspace);
     const isWide = ref(WIDE.matches);
-    /** @type {import('vue').Ref<'worlds'|'things'|'actors'|'tilesets'|'design'>} */
+    /** @type {import('vue').Ref<'worlds'|'things'|'actors'|'items'|'tilesets'|'design'>} */
     const place = ref('worlds');
     /** Editors that were shown once stay, so that choice and view are kept. */
-    const opened = ref({ worlds: false, things: false, actors: false, tilesets: false, design: false });
+    const opened = ref({ worlds: false, things: false, actors: false, items: false, tilesets: false, design: false });
     watch([isWide, place], () => isWide.value && (opened.value[place.value] = true), { immediate: true });
 
     /** Beginning of the running test run. It shows the working copy and changes nothing in it. */
@@ -69,6 +70,7 @@ export const GamePage = {
           <RpgButton :gold="place === 'worlds'" :aria-pressed="place === 'worlds'" @click="place = 'worlds'">Welten</RpgButton>
           <RpgButton :gold="place === 'things'" :aria-pressed="place === 'things'" @click="place = 'things'">Objekte</RpgButton>
           <RpgButton :gold="place === 'actors'" :aria-pressed="place === 'actors'" @click="place = 'actors'">Figuren</RpgButton>
+          <RpgButton :gold="place === 'items'" :aria-pressed="place === 'items'" @click="place = 'items'">Gegenstände</RpgButton>
           <RpgButton :gold="place === 'tilesets'" :aria-pressed="place === 'tilesets'" @click="place = 'tilesets'">Tilesets</RpgButton>
           <RpgButton :gold="place === 'design'" :aria-pressed="place === 'design'" @click="place = 'design'">Design</RpgButton>
         </nav>
@@ -91,6 +93,9 @@ export const GamePage = {
         </div>
         <div v-if="opened.actors" v-show="isWide && place === 'actors'" class="editor-room">
           <ActorEditor :active="isWide && !test && place === 'actors'" @tilesets="place = 'tilesets'"/>
+        </div>
+        <div v-if="opened.items" v-show="isWide && place === 'items'" class="editor-room">
+          <ItemEditor @tilesets="place = 'tilesets'"/>
         </div>
         <div v-if="opened.tilesets" v-show="isWide && place === 'tilesets'" class="editor-room">
           <TilesetEditor :active="isWide && !test && place === 'tilesets'"/>

@@ -11,6 +11,7 @@ import {
 import { picturesWithTile, thingsWithChangedAnimation } from '../domain/thing.js';
 import { worldsWithChangedAnimation, worldsWithTile } from '../domain/world.js';
 import { newId } from './store.js';
+import { itemsWithTile } from '../domain/item.js';
 import { lossText, namesText } from './texts.js';
 
 /** @typedef {import('../domain/paint.js').Image} Image */
@@ -184,13 +185,14 @@ export function createEditor(workspace) {
   /** What gets empty without a tile, or without the whole tileset; an empty text if nothing does. @param {string} setId @param {string} [id] */
   function lossOf(setId, id) {
     const { owners, count } = picturesWithTile(game.value, setId, id);
+    const items = itemsWithTile(game.value, setId, id);
     return lossText({
       isTile: id !== undefined,
       worlds: worldsWithTile(game.value.worlds, setId, id),
       actors: actorsWithTile(game.value.actors, setId, id),
       looks: countLooks(game.value.actors, setId, id),
-      things: owners,
-      pictures: count,
+      things: [...owners, ...items],
+      pictures: count + items.length,
       fields: framesWithTile(game.value, setId, id),
     });
   }

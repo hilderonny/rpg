@@ -340,6 +340,20 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .fonts button.on { background: var(--chosen); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold); }
 .dialog .palette button { height: 48px; }
 
+/* Items */
+.item-panel { grid-area: bench; display: flex; flex-direction: column; gap: 24px; margin: 4px; padding: 26px 28px; overflow-y: auto; scrollbar-width: thin; user-select: text; }
+.item-head { display: flex; align-items: center; gap: 26px; }
+.item-head label { flex: 1; min-width: 0; }
+.item-picture { flex: none; display: grid; place-items: center; width: 134px; height: 134px; background: var(--empty); box-shadow: 0 0 0 3px var(--ink); text-align: center; }
+.item-picture .tile { background: none; }
+.item-preview { position: relative; height: 112px; margin-top: 12px; }
+.item-preview .speech { left: 3px; right: 3px; bottom: auto; top: 4px; margin: 0; }
+.item-preview .speech-column { margin: 0; }
+.grants .check { gap: 12px; margin-top: 12px; }
+.grants .check span { min-width: 0; overflow-wrap: anywhere; }
+.grants .check input:checked::before { width: 20px; height: 16px; clip-path: polygon(0 50%, 20% 50%, 20% 62%, 40% 62%, 40% 50%, 60% 50%, 60% 25%, 80% 25%, 80% 0, 100% 0, 100% 37%, 80% 37%, 80% 62%, 60% 62%, 60% 87%, 40% 87%, 40% 100%, 20% 100%, 20% 87%, 0 87%); }
+.grants .muted { margin-top: 14px; }
+
 /* Objects and their logic */
 .thing-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 164px / 226px minmax(0, 1fr) 290px; }
 .world-editor.with-logic { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 212px / 226px minmax(0, 1fr) 452px; }
@@ -358,6 +372,8 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .block.is-say { --color: #3f6fb5; }
 .block.is-ask { --color: #a83f74; }
 .block.is-set { --color: #4a8a3a; }
+/* As brown as wood */
+.block.is-give { --color: #8a6a1f; }
 .block.is-if { --color: #7a55a8; }
 .block.is-move { --color: #b8503c; }
 .block.is-wait { --color: #5d6480; }
@@ -464,7 +480,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 }
 .game > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .game-head { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right)); }
-.game-back { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
+.game-buttons { position: absolute; display: flex; gap: 14px; top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); }
 .pad {
   position: absolute; left: max(26px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
   display: grid; grid-template: repeat(3, 56px) / repeat(3, 56px); touch-action: none; cursor: pointer;
@@ -491,6 +507,19 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .say-text { min-height: calc(2 * var(--row)); white-space: pre-line; overflow-wrap: anywhere; }
 .say-text.probe { position: absolute; top: 0; left: 20px; right: 38px; min-height: 0; visibility: hidden; }
 .say i { position: absolute; right: 16px; bottom: 6px; border: 8px solid transparent; border-top-color: var(--speech); border-bottom-width: 0; }
+/* The bag above the text: two rows of items are visible, more scroll */
+.bag { position: relative; height: 128px; margin-bottom: -10px; padding: 16px 20px; }
+.speech-column:has(.bag) { gap: 24px; }
+.bag-items {
+  position: relative; display: grid; grid-template-columns: repeat(auto-fill, 56px); grid-auto-rows: 46px; gap: 2px; align-content: start; justify-content: center;
+  height: 94px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--speech) transparent; touch-action: pan-y;
+}
+.bag-items button { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; touch-action: pan-y; }
+.bag-items button.on { background: var(--mark); color: var(--on-mark); }
+.bag-items button:focus-visible { outline-offset: -3px; }
+.bag-items .tile { background: none; }
+.bag-items b { position: absolute; right: 4px; bottom: 0; font: 800 17px/20px Text, system-ui, sans-serif; }
+@media (hover: hover) { .bag-items button:not(.on):hover { background: color-mix(in srgb, var(--speech) 14%, transparent); } }
 .choice-box { position: relative; align-self: flex-end; max-width: 100%; }
 .answers { position: relative; display: grid; gap: 4px; padding: 8px; }
 .answers button {
@@ -509,6 +538,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .framed .say-text.probe { position: absolute; left: 40px; right: 52px; }
 .framed .say i { right: 32px; bottom: 24px; }
 .framed .choice-box { padding: 32px; }
+.framed .bag { padding: 17px 32px; margin-bottom: -8px; }
 .framed .answers { width: max-content; padding: 0; gap: 0; }
 /* Each line is one tile high */
 .framed .answers button { min-height: 32px; padding: 0 10px; line-height: 32px; }

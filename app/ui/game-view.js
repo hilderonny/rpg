@@ -1,11 +1,14 @@
 // The running game over the whole window: test run and playing. Mechanisms: docs/architecture/game-view.md
-import { onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
+import { bagOf, textOf } from '../domain/item.js';
 import { cellsOf, hasSetOff, isStanding, placeOf } from '../domain/movement.js';
 import { advancePlay, beginPlay, darknessOf, interact, speechOf } from '../domain/play.js';
+import { BagWindow } from './bag.js';
 import { RpgButton } from './base.js';
 import { darken, drawScene, shownOf } from './game-scene.js';
+import { PixelIcon } from './icons.js';
 import { newSeed } from './store.js';
 import { SpeechBox } from './speech-box.js';
 import { drawBlocked } from './world-canvas.js';
@@ -22,6 +25,7 @@ const KEYS = {
 };
 /** The same as the button A. */
 const SPEAK = ['Space', 'Enter', 'NumpadEnter'];
+const BAG_HINT = 'Tasche öffnen oder schließen (I)';
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
 /** Cells of the cross, row by row. */
@@ -29,7 +33,7 @@ const ARROWS = [null, ['up', '↑'], null, ['left', '←'], ['middle', ''], ['ri
 
 /** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
 export const GameView = {
-  components: { RpgButton, SpeechBox },
+  components: { BagWindow, PixelIcon, RpgButton, SpeechBox },
   props: {
     game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
   },
@@ -46,7 +50,7 @@ export const GameView = {
     const worldOf = ({ worldId }) => game.worlds.find(({ id }) => id === worldId);
     /** Of the player; a portal changes it. Shallow as everything of the game. */
     const shownWorld = shallowRef(worldOf(play));
-    /** What the text box shows; null: it is closed. */
+    /** What the game says; null: nothing. */
     const speech = shallowRef(speechOf(play));
     /** The text box; it turns the parts of a long text. */
     const box = ref(null);
@@ -57,13 +61,33 @@ export const GameView = {
       play = next;
       emit('progress', play);
     }
+    /** What is in the open bag, see bagOf; null: it is closed. The game stands still meanwhile, so nothing in it changes. */
+    const bag = shallowRef(null);
+    const bagWindow = ref(null);
+    const chosen = ref(0);
+    /** What the text box shows; null: it is closed. */
+    const shown = computed(() => {
+      if (!bag.value) return speech.value;
+      const entry = bag.value[chosen.value];
+      return { text: entry ? textOf(entry.item) : 'Die Tasche ist leer.', answers: [] };
+    });
+    function toggleBag() {
+      if (bag.value) bag.value = null;
+      else if (game.items.length && play.text === null && play.passage === null) {
+        chosen.value = 0;
+        bag.value = bagOf(game, play.items);
+      }
+    }
     /** The button A. */
     function speak() {
-      if (speech.value) box.value.press();
+      if (shown.value) box.value.press();
       else set(interact(game, play));
     }
     /** The text was read to its end. @param {string} [answerId] */
-    const onDone = (answerId) => set(interact(game, play, answerId));
+    function onDone(answerId) {
+      if (bag.value) bag.value = null;
+      else set(interact(game, play, answerId));
+    }
     /** Milliseconds of the game; stands still with it. */
     let time = 0;
 
@@ -77,11 +101,17 @@ export const GameView = {
     function onKey(event) {
       if (event.key === 'Meta') letGo(); // macOS does not report keys released meanwhile
       if (document.querySelector('dialog[open]')) return;
-      if (event.key === 'Escape' && props.isTest) {
-        if (!event.repeat) emit('leave');
+      if (event.key === 'Escape' && (bag.value || props.isTest)) {
+        if (event.repeat) return;
+        if (bag.value) toggleBag();
+        else emit('leave');
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.code === 'KeyI') {
+        if (!event.repeat) toggleBag();
+        return;
+      }
       if (SPEAK.includes(event.code) && (!event.target.closest?.('button') || event.target.closest('.answers'))) {
         event.preventDefault();
         if (!event.repeat) speak();
@@ -91,6 +121,11 @@ export const GameView = {
       if (!direction) return;
       event.preventDefault();
       if (finger === null) usesTouch.value = false;
+      if (bag.value) {
+        // A direction still held from walking does not choose
+        if (!event.repeat || !controls.held.some(({ source }) => source === event.code)) bagWindow.value.move(direction);
+        return;
+      }
       if (box.value.asks) {
         // Such a press must not steer afterwards
         if (!event.repeat && (direction === 'up' || direction === 'down')) box.value.choose(direction === 'up' ? -1 : 1);
@@ -106,7 +141,7 @@ export const GameView = {
     /** The cross stays as long as it is in use, also by a mouse. */
     function onPointer(event) {
       if (finger === null && !event.target.closest('.pad, .speak')) usesTouch.value = event.pointerType !== 'mouse';
-      if (!speech.value || event.button !== 0) return;
+      if (!shown.value || event.button !== 0 || event.target.closest('.bag')) return;
       const button = event.target.closest('button');
       if (button && !button.closest('.answers')) return;
       event.stopPropagation(); // the press that turns or closes the text or chooses does nothing else
@@ -156,9 +191,9 @@ export const GameView = {
       last = now;
       time += seconds * 1000;
       const before = play.mover;
-      set(advancePlay(game, play, wantedOf(controls), seconds));
+      if (!bag.value) set(advancePlay(game, play, wantedOf(controls), seconds));
       // A press during a text or a movement that nobody steers has no effect
-      if (play.text !== null || !play.mover.step || hasSetOff(before, play.mover)) controls = settle(controls);
+      if (shown.value || !play.mover.step || hasSetOff(before, play.mover)) controls = settle(controls);
       draw();
     }
     function onVisibility() {
@@ -221,8 +256,12 @@ export const GameView = {
 
     return {
       canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
-      game, speech, box, onDone, speak,
-      restart: () => set(beginPlay(game, start, newSeed())),
+      shown, box, onDone, speak, bag, bagWindow, chosen, toggleBag, BAG_HINT,
+      hasBag: game.items.length > 0,
+      restart() {
+        bag.value = null;
+        set(beginPlay(game, start, newSeed()));
+      },
     };
   },
   template: `
@@ -233,18 +272,24 @@ export const GameView = {
         <h2>{{ world.name }}</h2>
         <span class="muted">Testlauf</span>
         <span class="space"></span>
-        <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Leertaste: ansprechen &nbsp; Esc: zurück</span>
+        <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Leertaste: ansprechen<template v-if="hasBag"> &nbsp; I: Tasche</template> &nbsp; Esc: zurück</span>
+        <RpgButton v-if="hasBag" :gold="Boolean(bag)" :aria-pressed="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"><PixelIcon name="bag"/>Tasche</RpgButton>
         <RpgButton :gold="showsBlocked" :aria-pressed="showsBlocked" @click="showsBlocked = !showsBlocked">Begehbarkeit zeigen</RpgButton>
         <RpgButton title="Zurück zum Startpunkt" @click="restart">Von vorn</RpgButton>
       </header>
-      <RpgButton v-else class="game-back" @click="$emit('leave')">‹ Spiele</RpgButton>
-      <div v-if="usesTouch" class="pad" :class="{ away: speech }" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
+      <div v-else class="game-buttons">
+        <RpgButton @click="$emit('leave')">‹ Spiele</RpgButton>
+        <RpgButton v-if="hasBag" :gold="Boolean(bag)" :aria-pressed="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"><PixelIcon name="bag"/>Tasche</RpgButton>
+      </div>
+      <div v-if="usesTouch" class="pad" :class="{ away: shown }" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
         @pointercancel="onPadEnd" @lostpointercapture="onPadEnd">
         <template v-for="(arrow, index) in ARROWS" :key="index">
           <b v-if="arrow" :class="{ on: arrow[0] === steered }">{{ arrow[1] }}</b><span v-else></span>
         </template>
       </div>
-      <b v-if="usesTouch" class="speak" :class="{ away: speech }" aria-hidden="true" @pointerdown="speak">A</b>
-      <SpeechBox ref="box" :game="game" :speech="speech" @done="onDone"/>
+      <b v-if="usesTouch" class="speak" :class="{ away: shown }" aria-hidden="true" @pointerdown="speak">A</b>
+      <SpeechBox ref="box" :game="game" :speech="shown" @done="onDone">
+        <template #default="size"><BagWindow v-if="bag" ref="bagWindow" :game="game" :content="bag" :chosen="chosen" v-bind="size" @choose="chosen = $event"/></template>
+      </SpeechBox>
     </main>`,
 };

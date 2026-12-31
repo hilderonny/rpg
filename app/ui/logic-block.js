@@ -2,14 +2,16 @@
 import { computed, nextTick } from '../vendor/vue.esm-browser.prod.js';
 import { MAX_ANSWERS, blocksIn, branchesOf } from '../domain/logic.js';
 import {
-  AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GoalSlot, ModeSlot, PropertySlot, SlotMenu, TargetSlot, TextSlot, ValueSlot,
+  AmountSlot, AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GiveSlot, GoalSlot, ItemSlot, ModeSlot, PropertySlot, SetWord, SlotMenu, TargetSlot,
+  TextSlot, ValueSlot,
 } from './logic-slots.js';
 import { useLogic } from './logic-state.js';
 
 /** Look of each kind of block: name in the supply, lines with words and slots. */
 export const KINDS = {
   if: { label: 'Falls …', lines: [['Falls', TargetSlot, PropertySlot, CompareSlot, ValueSlot]] },
-  set: { label: 'Setze …', lines: [['Setze', TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
+  set: { label: 'Setze …', lines: [[SetWord, TargetSlot, PropertySlot, ModeSlot, ValueSlot]] },
+  give: { label: 'Gib …', lines: [[GiveSlot, 'der Spielfigur', AmountSlot, ItemSlot]] },
   say: { label: 'Zeige …', lines: [['Zeige', TextSlot]] },
   ask: { label: 'Frage …', lines: [['Frage', TextSlot]] },
   move: { label: 'Bewege …', lines: [['Bewege', TargetSlot, DirectionSlot], [CountSlot, DurationSlot]] },

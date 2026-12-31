@@ -73,11 +73,11 @@ export const PropertyList = {
     /** Asks only if something else is lost with it. */
     function remove(property) {
       const uses = props.actions.usesOf(props.template.id, property.id);
-      if (uses.blocks || uses.placed) open('delete', { property, uses });
+      if (uses.blocks || uses.placed || uses.items) open('delete', { property, uses });
       else props.actions.remove(props.template.id, property.id);
     }
     const placedText = (count) => (props.isCharacter ? countText(count, 'gesetzten Figur', 'gesetzten Figuren') : countText(count, 'gesetzten Objekt', 'gesetzten Objekten'));
-    return { dialog, close, open, remove, placedText, blocksLossText };
+    return { dialog, close, open, remove, placedText, blocksLossText, countText };
   },
   template: `
     <section>
@@ -99,6 +99,7 @@ export const PropertyList = {
     <RpgDialog v-if="dialog?.kind === 'delete'" title="Eigenschaft löschen?" @close="close">
       <p>„{{ dialog.property.name }}“ wird gelöscht<template v-if="dialog.uses.placed">, auch der eigene Wert von {{ placedText(dialog.uses.placed) }}</template>.</p>
       <p v-if="dialog.uses.blocks">{{ blocksLossText(dialog.uses.blocks, 'Eigenschaft') }}</p>
+      <p v-if="dialog.uses.items">{{ countText(dialog.uses.items, 'Gegenstand setzt', 'Gegenstände setzen') }} sie dann nicht mehr auf „ja“.</p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>
         <RpgButton gold @click="actions.remove(dialog.id, dialog.property.id); close()">Löschen</RpgButton>

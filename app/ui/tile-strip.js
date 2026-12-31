@@ -16,6 +16,8 @@ export const TileStrip = {
     /** Tiles of its animation. */
     count: { type: Number, required: true },
     isEmpty: Boolean,
+    /** Instead of the size of the tileset. */
+    hint: { type: String, default: '' },
     emptyTitle: { type: String, required: true },
   },
   emits: ['tileset', 'tile', 'empty'],
@@ -38,7 +40,7 @@ export const TileStrip = {
               @click="$emit('tileset', set.id)">{{ set.name }}</RpgButton>
           </div>
           <span class="space"></span>
-          <span class="muted">{{ countText(tileset.tiles.length, 'Tile', 'Tiles') }}, {{ tileset.tileWidth }} × {{ tileset.tileHeight }}</span>
+          <span class="muted">{{ hint || countText(tileset.tiles.length, 'Tile', 'Tiles') + ', ' + tileset.tileWidth + ' × ' + tileset.tileHeight }}</span>
         </div>
         <div class="tiles">
           <button type="button" class="tile-button nothing" :class="{ chosen: isEmpty }" :style="emptySize"

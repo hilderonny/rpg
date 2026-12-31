@@ -51,6 +51,9 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   const signOf = (cell) => signOfCell(cell, game.value.tilesets, SIGN);
   /** Of a template. @param {import('../domain/game.js').Template|null|undefined} template */
   const signFor = (template) => signOfTemplate(template, game.value.tilesets, SIGN);
+  const items = computed(() => game.value?.items ?? []);
+  /** @param {string|null} id of an item */
+  const signOfItem = (id) => signOf(items.value.find((item) => item.id === id)?.picture);
   /** What the owner is called in its own logic. */
   const selfName = computed(() => (owner.value && isActor(owner.value.template) ? 'Diese Figur' : 'Dieses'));
   /** @param {string|null} target @returns {{ name: string, sign: object|null }|null} null: nothing chosen */
@@ -90,7 +93,7 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   /** @param {Block & { target: string|null }} block @param {string} property */
   function setProperty(block, property) {
     const template = meantBy(block.target);
-    if (template) change(block.id, chooseProperty(block, template, property));
+    if (template || block.target === 'player') change(block.id, chooseProperty(block, template, property));
   }
 
   /** Focus by position, because the first edit gives every block of a placed object a new id. @param {string} id of a block or rule */
@@ -293,7 +296,7 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   const blockOf = (/** @type {string} */ id) => (id ? findBlock(rules.value, id)?.block : undefined);
 
   return reactive({
-    owner, rules, isFull, root, drag, meantBy, selfName, signOf, describe, groups, aim, focus,
+    owner, rules, isFull, root, drag, meantBy, selfName, signOf, items, signOfItem, describe, groups, aim, focus,
     palette: computed(() => game.value.palette),
     tilesets: computed(() => game.value.tilesets),
     change, setTarget, setProperty, append, remove, onKey, onPress, cancel,
