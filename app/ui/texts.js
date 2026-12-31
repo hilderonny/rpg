@@ -19,6 +19,13 @@ export function changeText(time, now) {
   return date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** Start of an export's file name in local time, so that several exports sort by age. @param {number} time */
+export function fileTime(time) {
+  const date = new Date(time);
+  const parts = [date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()];
+  return [date.getFullYear(), ...parts.map((part) => String(part).padStart(2, '0'))].join('-');
+}
+
 /** @param {number} time @param {number} now */
 export function saveText(time, now) {
   const text = changeText(time, now);
