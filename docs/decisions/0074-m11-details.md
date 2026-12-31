@@ -1,6 +1,6 @@
 # 0074 – Details of the dialogue design
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context

@@ -1,6 +1,6 @@
 # 0076 – Details found while building the dialogue design
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context
