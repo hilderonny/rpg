@@ -123,4 +123,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0099](0099-chiptune-from-midi.md) | Music from MIDI files, sounds from recipes, both made by an own synthesizer | accepted |
 | [0100](0100-m19-assumptions.md) | Assumptions in sounds and music | assumption |
 | [0101](0101-test-run-shares-the-save.md) | Test run shares the save, bookmarks | accepted |
-| [0102](0102-bookmark-details.md) | Details of bookmarks | assumption |
+| [0102](0102-bookmark-details.md) | Details of bookmarks | accepted |
