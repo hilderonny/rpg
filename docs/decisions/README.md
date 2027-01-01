@@ -119,6 +119,6 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0095](0095-manual-as-static-pages.md) | The user manual is a set of static pages beside the app | accepted |
 | [0096](0096-worlds-up-to-2000.md) | Worlds have up to 2000 x 2000 cells | accepted |
 | [0097](0097-m16a-assumptions.md) | Details found while building the manual | accepted |
-| [0098](0098-m16b-assumptions.md) | Assumptions in the reference of the manual | assumption |
+| [0098](0098-m16b-assumptions.md) | Assumptions in the reference of the manual | accepted |
 | [0099](0099-chiptune-from-midi.md) | Music from MIDI files, sounds from recipes, both made by an own synthesizer | accepted |
 | [0100](0100-m19-assumptions.md) | Assumptions in sounds and music | assumption |

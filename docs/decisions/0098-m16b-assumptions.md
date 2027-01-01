@@ -1,6 +1,6 @@
 # 0098 – Assumptions in the reference of the manual
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2027-01-01
 
 ## Context
