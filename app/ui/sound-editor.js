@@ -11,10 +11,14 @@ import { blocksLossText, namesText } from './texts.js';
 import { useWorkspace } from './workspace.js';
 
 const WORDS = { sounds: { title: 'Geräusche', one: 'Geräusch', icon: 'sound' }, songs: { title: 'Musik', one: 'Musik', icon: 'music' } };
-const COLORS = { melody: ['#ffc64a', '#7fd0ff', '#d79bff', '#ffa3c4'], bass: '#ef6b5c', drum: '#8fe08a', head: '#ffffff' };
-/** Of the pictures, in canvas pixels. */
+const COLORS = { melody: ['#ffc64a', '#7fd0ff', '#d79bff', '#ffa3c4'], bass: '#ef6b5c', drum: '#8fe08a', head: '#ffffff', outside: '#262a52c8' };
+/** Of the pictures: at the sides in points, a bar in canvas pixels. */
 const MARGIN = 16;
 const BAR = 12;
+const EDGES = { from: 'Anfang des Bereichs', to: 'Ende des Bereichs' };
+
+/** @param {number} seconds */
+const timeText = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, '0')}`;
 
 const SoundList = {
   components: { MoreMenu, PixelIcon },
@@ -41,7 +45,7 @@ const SoundList = {
     </div>`,
 };
 
-/** How a sound runs, or the notes of a song with the place that is being heard. */
+/** How a sound runs, or the notes of a song with the place that is being heard and the edges of the part that is played. */
 const SoundPicture = {
   setup() {
     const editor = useSoundEditor();
@@ -67,18 +71,25 @@ const SoundPicture = {
     function drawSong(song) {
       const { context, width, height } = clear();
       const { notes, length } = scoreOf(song);
-      const scale = (width - 2 * MARGIN) / length;
+      const margin = MARGIN * devicePixelRatio;
+      const scale = (width - 2 * margin) / length;
       const pitches = notes.filter((note) => !isDrum(note)).map(({ pitch }) => pitch);
       const [low, high] = [pitches.reduce((a, b) => Math.min(a, b), 127), pitches.reduce((a, b) => Math.max(a, b), 0)];
       for (const note of notes) {
         const drum = isDrum(note);
         context.fillStyle = drum ? COLORS.drum : isBass(note) ? COLORS.bass : COLORS.melody[note.channel % COLORS.melody.length];
         const y = drum ? height - 40 : height - 80 - ((note.pitch - low) / Math.max(1, high - low)) * (height - 120);
-        context.fillRect(MARGIN + note.at * scale, Math.round(y), drum ? 6 : Math.max(3, note.length * scale - 2), 14);
+        context.fillRect(margin + note.at * scale, Math.round(y), drum ? 6 : Math.max(3, note.length * scale - 2), 14);
+      }
+      if (song.range) {
+        const [from, to] = [song.range.from, song.range.to].map((time) => Math.round(margin + (time / 1000) * scale));
+        context.fillStyle = COLORS.outside;
+        context.fillRect(0, 0, from, height);
+        context.fillRect(to, 0, width - to, height);
       }
       if (!editor.tune) return;
       context.fillStyle = COLORS.head;
-      context.fillRect(MARGIN + editor.tune.position() * scale, 0, 5, height);
+      context.fillRect(margin + editor.tune.position() * scale, 0, 5, height);
     }
     function draw() {
       cancelAnimationFrame(frame);
@@ -97,9 +108,44 @@ const SoundPicture = {
       observer.disconnect();
       cancelAnimationFrame(frame);
     });
-    return { canvas };
+
+    /** Both edges with their place in the picture. */
+    const edges = computed(() => {
+      if (editor.kind !== 'songs') return [];
+      const { length } = scoreOf(editor.entry);
+      const { from, to } = editor.entry.range ?? { from: 0, to: length * 1000 };
+      return Object.entries({ from, to }).map(([edge, time]) => {
+        const share = Math.min(1, time / 1000 / length);
+        return { edge, label: EDGES[edge], now: Math.round(time / 1000), max: Math.ceil(length), text: timeText(time / 1000), left: `calc(${MARGIN}px + ${share} * (100% - ${2 * MARGIN}px))` };
+      });
+    });
+    /** Distance of the pointer from the edge that it holds. */
+    let grip = 0;
+    const placeOf = ({ clientX }) => {
+      const { left, width } = canvas.value.getBoundingClientRect();
+      return { x: clientX - left - MARGIN, scale: (width - 2 * MARGIN) / scoreOf(editor.entry).length };
+    };
+    function onDown(event, edge) {
+      if (event.button !== 0) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const { x, scale } = placeOf(event);
+      const { from, to } = editor.entry.range ?? { from: 0, to: scoreOf(editor.entry).length * 1000 };
+      grip = x - ((edge === 'from' ? from : to) / 1000) * scale;
+    }
+    function onMove(event, edge) {
+      if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+      const { x, scale } = placeOf(event);
+      editor.moveEdge(edge, (x - grip) / scale, event.altKey);
+    }
+    return { canvas, editor, edges, onDown, onMove };
   },
-  template: '<canvas ref="canvas" class="sound-picture" aria-hidden="true"></canvas>',
+  template: `
+    <div class="sound-view">
+      <canvas ref="canvas" class="sound-picture" aria-hidden="true"></canvas>
+      <div v-for="{ edge, label, now, max, text, left } in edges" :key="edge" class="edge" :class="edge" :style="{ left }" role="slider" tabindex="0"
+        :aria-label="label" :title="label + ' (ziehen, mit Alt frei)'" aria-valuemin="0" :aria-valuemax="max" :aria-valuenow="now" :aria-valuetext="text"
+        @pointerdown="onDown($event, edge)" @pointermove="onMove($event, edge)" @keydown.left.prevent="editor.stepEdge(edge, -1)" @keydown.right.prevent="editor.stepEdge(edge, 1)"></div>
+    </div>`,
 };
 
 const numberText = (value, digits) => value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -129,8 +175,9 @@ export const SoundEditor = {
       return { key, name, min, max, value, step: key === 'length' ? 10 : 1, hint: hint(value), at: `${((value - min) / (max - min)) * 100}%` };
     }));
     const facts = computed(() => {
-      const seconds = Math.round(scoreOf(editor.entry).length);
-      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} Minuten, ${Math.max(1, Math.round(editor.entry.midi.length / 1000))} KB. Läuft im Spiel in Schleife.`;
+      const { midi, range } = editor.entry;
+      const played = range ? `Im Spiel läuft ${timeText(range.from / 1000)} bis ${timeText(range.to / 1000)} in Schleife.` : 'Läuft im Spiel in Schleife.';
+      return `${timeText(scoreOf(editor.entry).length)} Minuten, ${Math.max(1, Math.round(midi.length / 1000))} KB. ${played}`;
     });
     const preset = computed(() => PRESETS.find(({ recipe }) => isSameRecipe(recipe, editor.entry))?.name);
     function take(recipe) {
@@ -174,7 +221,10 @@ export const SoundEditor = {
             <input type="range" class="slider" :min="min" :max="max" :step="step" :value="value" :style="{ '--at': at }"
               @input="editor.edit({ [key]: Number($event.target.value) })" @change="heard"><span class="muted">{{ hint }}</span></label>
         </div>
-        <p v-if="editor.kind === 'songs'" class="muted">{{ facts }}</p>
+        <template v-if="editor.kind === 'songs'">
+          <p class="muted">{{ facts }}<br>Ziehe die gelben Griffe, um nur einen Teil zu spielen. Sie rasten auf den Schlägen ein, mit Alt nicht.</p>
+          <RpgButton class="play-all" :disabled="!editor.entry.range" @click="editor.playAll()">Ganzes Stück</RpgButton>
+        </template>
       </section>
       <section v-if="editor.kind === 'sounds'" class="panel presets" aria-label="Vorlagen">
         <div class="row"><h3>Vorlagen</h3><span class="muted">Anklicken ersetzt die Einstellungen</span></div>

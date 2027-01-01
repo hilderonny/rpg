@@ -81,7 +81,7 @@ Editieren und Spielen sind getrennt:
 - Ausrüstung verleiht Fähigkeiten: Ein Gegenstand setzt frei wählbare Ja/Nein-Eigenschaften der Spielfigur auf Ja, solange er in der Tasche ist, zum Beispiel Flossen „kann schwimmen“. Der Besitz genügt, Anlegen gibt es nicht.
 
 ### Klänge
-- Geräusche entstehen in der App aus Vorlagen und wenigen Reglern. Musik wird als MIDI-Datei importiert. Beides klingt nach 8-Bit und braucht kaum Platz; MP3 gibt es nicht.
+- Geräusche entstehen in der App aus Vorlagen und wenigen Reglern. Musik wird als MIDI-Datei importiert. Beides klingt nach 8-Bit und braucht kaum Platz; MP3 gibt es nicht. Von einem Stück lässt sich ein Teil wählen, der in Schleife läuft.
 - Jede Welt kann eine Musik haben. Logikblöcke spielen Geräusche und wechseln die Musik, bis die Spielfigur die Welt verlässt. Von selbst erklingt sonst nichts, auch keine Schritte.
 - Ein Knopf im Spiel schaltet den Ton aus und an.
 

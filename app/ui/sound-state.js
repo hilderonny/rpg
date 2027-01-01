@@ -1,10 +1,10 @@
 // State of the editor of sounds and songs and everything that changes it.
 import { computed, inject, reactive, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
-import { MidiError, readMidi } from '../domain/midi.js';
-import { MAX_SONG_SIZE, addSound, createSong, createSound, duplicateSound, editSound, moveSound, removeSound, soundUses } from '../domain/sound.js';
+import { MidiError, nearestBeat, readMidi } from '../domain/midi.js';
+import { MAX_SONG_SIZE, addSound, createSong, createSound, duplicateSound, editSound, moveEdge, moveSound, removeSound, soundUses } from '../domain/sound.js';
 import { pickFile } from '../storage/files.js';
 import { newId } from './store.js';
-import { playSong, tryOut } from './synth.js';
+import { playSong, scoreOf, tryOut } from './synth.js';
 
 /** @typedef {import('../domain/sound.js').SoundKind} SoundKind */
 
@@ -49,11 +49,34 @@ export function createSoundEditor(workspace) {
     change((now) => addSound(now, of, created));
     choose(created.id);
   }
+  /** What is being heard goes on, now with the new part. @param {import('../domain/game.js').SongRange|null} range */
+  function setRange(range) {
+    const { id } = entry.value;
+    if (range === entry.value.range) return;
+    change((now) => editSound(now, 'songs', id, { range }));
+    if (!tune.value) return;
+    const since = tune.value.position();
+    stop();
+    tune.value = playSong(entry.value, since);
+  }
   /** Why a file could not be imported. */
   const problem = ref('');
 
   return reactive({
     lists, entry, kind, tune, listen, stop, choose, problem,
+    /** @param {'from'|'to'} edge @param {number} seconds @param {boolean} isFree not only on beats */
+    moveEdge(edge, seconds, isFree) {
+      const score = scoreOf(entry.value);
+      setRange(moveEdge(score, entry.value.range, edge, isFree ? seconds : nearestBeat(score, seconds)));
+    },
+    /** To the next beat. @param {'from'|'to'} edge @param {-1|1} way */
+    stepEdge(edge, way) {
+      const score = scoreOf(entry.value);
+      const now = (entry.value.range?.[edge] ?? (edge === 'from' ? 0 : score.length * 1000)) / 1000;
+      const goals = [...score.beats, score.length].filter((beat) => (beat - now) * way > 0.005);
+      if (goals.length) setRange(moveEdge(score, entry.value.range, edge, way > 0 ? Math.min(...goals) : Math.max(...goals)));
+    },
+    playAll: () => setRange(null),
     /** @param {Parameters<typeof editSound>[3]} fields */
     edit(fields) {
       const { id } = entry.value;

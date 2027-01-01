@@ -153,9 +153,17 @@ test('a file of version 15 opens without sounds and music', () => {
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 15 })), { game: silent(game), saves });
 });
 
+test('a file of version 17 opens, its music is played as a whole', () => {
+  const original = content();
+  const file = JSON.parse(encodeGame(original));
+  file.game.songs.forEach((song) => delete song.range);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 17 })), original);
+});
+
 test('sounds, music and their blocks survive, also in a save', () => {
   const { game, saves: [known] } = content();
   game.worlds[1].songId = null;
+  game.songs[0].range = { from: 1000, to: 1200 };
   game.worlds[0].placed[1].rules = [{ id: 'r', trigger: { kind: 'talk' }, blocks: [
     createBlock('sound', 'a'), createBlock('music', 'b'), { id: 'c', kind: 'music', songId: NO_SONG }, { id: 'd', kind: 'music', songId: 'wiesenweg' },
   ] }];
@@ -413,6 +421,10 @@ const breakages = {
   'music that is no MIDI file': (file) => (file.game.songs[0].midi = btoa('abcdefgh')),
   'music that is too large': (file) => (file.game.songs[0].midi = btoa(atob(file.game.songs[0].midi) + ' '.repeat(MAX_SONG_SIZE))),
   'music with the id of silence': (file) => (file.game.songs[1].id = NO_SONG),
+  'music without a word about its part': (file) => delete file.game.songs[0].range,
+  'part behind the end of the music': (file) => (file.game.songs[0].range = { from: 0, to: 99_000 }),
+  'part that is too short': (file) => (file.game.songs[0].range = { from: 1000, to: 1199 }),
+  'part without an end': (file) => (file.game.songs[0].range = { from: 1000 }),
   'music too loud': (file) => (file.game.songs[0].volume = 101),
   'world with unknown music': (file) => (file.game.worlds[0].songId = 'gone'),
   'world that says nothing about music': (file) => delete file.game.worlds[0].songId,

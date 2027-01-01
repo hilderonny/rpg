@@ -19,6 +19,8 @@ export const MAX_STEPS = 8;
 /** Bytes of a song; a file of this size plays for hours. */
 export const MAX_SONG_SIZE = 500_000;
 const DEFAULT_VOLUME = 70;
+/** Milliseconds of the shortest part of a song. */
+export const MIN_RANGE = 200;
 
 /** @param {Partial<Recipe>} fields @returns {Recipe} */
 const recipe = (fields) => ({ pitch: 60, length: 200, slide: 0, noise: 0, steps: [0], duty: 50, ...fields });
@@ -49,7 +51,26 @@ export const isSameRecipe = (a, b) =>
 /** @param {string} name @param {import('./game.js').NewId} newId @returns {Sound} */
 export const createSound = (name, newId) => ({ id: newId(), name: cleanName(name), volume: DEFAULT_VOLUME, ...PRESETS[0].recipe });
 /** @param {string} name @param {Uint8Array} midi @param {import('./game.js').NewId} newId @returns {Song} */
-export const createSong = (name, midi, newId) => ({ id: newId(), name: cleanName(name) || 'Musik', volume: DEFAULT_VOLUME, midi });
+export const createSong = (name, midi, newId) => ({ id: newId(), name: cleanName(name) || 'Musik', volume: DEFAULT_VOLUME, midi, range: null });
+
+/** Milliseconds of a whole song. @param {{ length: number }} score */
+export const lengthOf = ({ length }) => Math.ceil(length * 1000);
+
+/**
+ * Moves one edge of the part that is played; the other one stays.
+ * @param {{ length: number }} score @param {import('./game.js').SongRange|null} range @param {keyof import('./game.js').SongRange} edge @param {number} seconds
+ * @returns {import('./game.js').SongRange|null} the same if nothing changes, null for the whole song
+ */
+export function moveEdge(score, range, edge, seconds) {
+  const all = { from: 0, to: lengthOf(score) };
+  const now = range ?? all;
+  const wanted = Math.round(seconds * 1000);
+  const next = edge !== 'to'
+    ? { from: Math.max(0, Math.min(now.to - MIN_RANGE, wanted)), to: now.to }
+    : { from: now.from, to: Math.min(all.to, Math.max(now.from + MIN_RANGE, wanted)) };
+  if (next.from < 0 || (next.from === now.from && next.to === now.to)) return range;
+  return next.from === 0 && next.to >= Math.floor(score.length * 1000) ? null : next;
+}
 
 /** @param {Game} game @param {SoundKind} kind @param {Sound|Song} entry @returns {Game} */
 export const addSound = (game, kind, entry) => ({ ...game, [kind]: [...game[kind], entry] });
@@ -57,7 +78,7 @@ export const addSound = (game, kind, entry) => ({ ...game, [kind]: [...game[kind
 /** @param {Game} game @param {SoundKind} kind @param {string} id @param {(entry: any) => any} change null drops it */
 const changeSound = (game, kind, id, change) => withFields(game, { [kind]: mapSame(/** @type {any[]} */ (game[kind]), (entry) => (entry.id === id ? change(entry) : entry)) });
 
-/** An empty name changes nothing. @param {Game} game @param {SoundKind} kind @param {string} id @param {Partial<Omit<Sound, 'id'>>} fields */
+/** An empty name changes nothing. @param {Game} game @param {SoundKind} kind @param {string} id @param {Partial<Omit<Sound & Song, 'id'|'midi'>>} fields */
 export const editSound = (game, kind, id, { name, ...fields }) =>
   changeSound(game, kind, id, (entry) => withFields(entry, name === undefined ? fields : { ...fields, name: cleanName(name) || entry.name }));
 

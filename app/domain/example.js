@@ -170,7 +170,7 @@ export function createExample() {
 /** Sounds by id, each made from the preset of that name. @type {Record<string, string>} */
 const SOUNDS = { knopf: 'Knopf', tuer: 'Tür', sprung: 'Sprung', fundstueck: 'Fundstück', fehler: 'Fehler', platschen: 'Platschen' };
 /** @param {string} id @param {string} name @param {Uint8Array} midi @returns {import('./game.js').Song} */
-const song = (id, name, midi) => ({ id, name, volume: 70, midi });
+const song = (id, name, midi) => ({ id, name, volume: 70, midi, range: null });
 
 /** @typedef {{ id: string, x: number, y: number, pixels: Uint8Array }} Part  x and y in tiles */
 

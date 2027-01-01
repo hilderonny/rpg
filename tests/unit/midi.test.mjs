@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createExample } from '../../app/domain/example.js';
-import { MIDI_MESSAGES, MidiError, readMidi } from '../../app/domain/midi.js';
+import { MIDI_MESSAGES, MidiError, nearestBeat, partOf, readMidi } from '../../app/domain/midi.js';
 
 const u16 = (value) => [value >> 8, value & 255];
 const chunk = (name, bytes) => [...Buffer.from(name), 0, 0, ...u16(bytes.length), ...bytes];
@@ -77,4 +77,31 @@ test('a file that is cut off anywhere is read or refused, but never hangs', () =
 
 test('the songs of the example game last some seconds', () => {
   for (const { midi: bytes } of createExample().songs) assert.ok(readMidi(bytes).length > 10);
+});
+
+test('beats follow the tempo, the nearest one is found, also the end', () => {
+  const slow = [100, 0xff, 0x51, 3, 0x0f, 0x42, 0x40, ...END];
+  const score = readMidi(midi([slow, [0, 0x90, 60, 127, 0x82, 0x2c, 0x80, 60, 0, ...END]])); // three beats
+  assert.deepEqual(score.beats, [0, 0.5, 1.5, 2.5]);
+  assert.deepEqual([-1, 0.9, 1.1, 99].map((seconds) => nearestBeat(score, seconds)), [0, 0.5, 1.5, 2.5]);
+  assert.equal(nearestBeat({ ...score, length: 3 }, 2.9), 3);
+});
+
+const note = (at, length, channel = 0) => ({ at, length, pitch: 60, volume: 1, channel, program: 0 });
+const timesOf = ({ notes }) => notes.map(({ at, length }) => [at, length]);
+
+test('a part begins at 0, tones at its edges are cut, drums before it are not heard', () => {
+  const score = { notes: [note(3, 2), note(0, 1), note(1, 2), note(1.5, 2, 9), note(2.5, 0.5), note(4, 1)], length: 5, beats: [] };
+  const part = partOf(score, { from: 2000, to: 4000 });
+  assert.deepEqual([timesOf(part), part.length], [[[0, 1], [0.5, 0.5], [1, 1]], 2]);
+  assert.deepEqual([partOf(score, null).length, timesOf(partOf(score, null))[0]], [5, [0, 1]]);
+  assert.deepEqual(timesOf(partOf({ ...score, notes: [note(0, 1)] }, { from: 2000, to: 4000 })), []);
+});
+
+test('whole milliseconds neither lose the first note of a part nor add one behind it', () => {
+  const beat = 0.46875;
+  const score = { notes: [0, 1, 2, 3].map((at) => note(at * beat, beat)), length: 4 * beat, beats: [] };
+  const part = partOf(score, { from: 469, to: 1407 });
+  assert.equal(part.notes.length, 2);
+  assert.equal(part.notes[0].at, 0);
 });

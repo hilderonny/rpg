@@ -124,3 +124,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0100](0100-m19-assumptions.md) | Assumptions in sounds and music | assumption |
 | [0101](0101-test-run-shares-the-save.md) | Test run shares the save, bookmarks | accepted |
 | [0102](0102-bookmark-details.md) | Details of bookmarks | assumption |
+| [0103](0103-part-of-a-song.md) | A part of a song can be chosen, the file stays whole | accepted |

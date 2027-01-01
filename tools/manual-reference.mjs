@@ -216,6 +216,13 @@ export const REFERENCE = {
     await r.shoot(r.AREAS.screen, [
       [r.button('MIDI importieren'), 1], [r.page.locator('.sound-picture'), 2, 'inside'], [r.button('Anhören'), 3, 'below'], [r.page.getByRole('slider', { name: 'Lautstärke' }), 4, 'below'],
     ]);
+    for (const [name, steps, key] of /** @type {const} */ ([['Anfang des Bereichs', 16, 'ArrowRight'], ['Ende des Bereichs', 16, 'ArrowLeft']])) {
+      for (let count = 0; count < steps; count++) await r.page.getByRole('slider', { name }).press(key);
+    }
+    await r.pointAway();
+    await r.page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());
+    const panel = /** @type {import('./manual-reader.mjs').Box} */ (await r.page.locator('.sound-editor .item-panel').boundingBox());
+    await r.shoot({ ...panel, height: 670 }, [[r.page.getByRole('slider', { name: 'Anfang des Bereichs' }), 1, 'left'], [r.button('Ganzes Stück'), 2, 'right']]);
   },
 
   async design(r) {

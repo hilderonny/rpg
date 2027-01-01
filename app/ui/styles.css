@@ -389,6 +389,19 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .sound-editor.with-song { grid-template: "tilesets bench" minmax(0, 1fr) / 226px minmax(0, 1fr); }
 .sound-picture { flex: none; width: 100%; height: 150px; box-shadow: 0 0 0 3px var(--ink); background: var(--ink); }
 .with-song .sound-picture { height: 300px; }
+.sound-view { position: relative; flex: none; }
+.with-song .sound-view { margin-bottom: 20px; }
+.sound-view canvas { display: block; }
+/* The edges of a part: a line in the picture, a grip below; the grips lie outside of the part and never cover each other */
+.edge { position: absolute; top: 0; height: 322px; width: 28px; cursor: ew-resize; touch-action: none; }
+.edge.from { transform: translateX(-100%); }
+.edge::before { content: ""; position: absolute; top: 0; height: 300px; width: 4px; background: var(--gold); }
+.edge::after { content: ""; position: absolute; bottom: 0; left: 0; width: 28px; height: 34px; background: var(--gold); box-shadow: inset 0 0 0 3px var(--ink), inset 0 -7px 0 var(--gold-deep); }
+.edge.from::before { right: 0; }
+.edge.to::before { left: 0; }
+.edge:focus { outline: 0; }
+.edge:focus-visible::after { outline: 3px solid var(--ink); outline-offset: 3px; }
+.play-all { align-self: start; }
 .sound-settings { display: grid; gap: 24px; padding: 3px; }
 .sound-settings label { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; align-items: center; gap: 20px; }
 .sound-settings .slider { --at: 50%; background: linear-gradient(90deg, var(--line) var(--at), var(--panel-deep) var(--at)); }

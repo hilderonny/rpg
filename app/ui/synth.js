@@ -1,5 +1,5 @@
 // Plays sounds and songs in 8-bit style from simple waves, without samples (decision 0099). Mechanisms: docs/architecture/sound.md
-import { isBass, isDrum, readMidi } from '../domain/midi.js';
+import { isBass, isDrum, partOf, readMidi } from '../domain/midi.js';
 
 /** @typedef {import('../domain/game.js').Sound} Sound */
 /** @typedef {import('../domain/game.js').Song} Song */
@@ -148,26 +148,27 @@ export function scoreOf({ midi }) {
   return score;
 }
 
-/** Plays a song in a loop until stop is called. @param {Song} song */
-export function playSong(song) {
+/** Plays a song, or its chosen part, in a loop until stop is called. @param {Song} song @param {number} [since] where to begin, in seconds of the whole song; outside of the part: at its beginning */
+export function playSong(song, since = 0) {
   const desk = theSpeaker();
   const { context } = desk;
-  const { notes, length } = scoreOf(song);
-  const sorted = [...notes].sort((a, b) => a.at - b.at);
+  const { notes, length } = partOf(scoreOf(song), song.range);
+  const first = (song.range?.from ?? 0) / 1000;
+  const skipped = since > first && since < first + length ? since - first : 0;
   const bus = context.createGain();
   bus.gain.value = (song.volume / 100) * GAIN;
   bus.connect(desk.out);
-  const start = context.currentTime + START;
+  const start = context.currentTime + START - skipped;
   let index = 0;
   let round = 0;
   function plan() {
     const now = context.currentTime;
-    for (;;) {
-      const at = start + round * length + sorted[index].at;
+    while (notes.length) { // a part can be silent
+      const at = start + round * length + notes[index].at;
       if (at > now + AHEAD) return;
-      if (at > now - PAUSE) strikeNote(desk, sorted[index], Math.max(at, now), bus);
+      if (at > now - PAUSE) strikeNote(desk, notes[index], Math.max(at, now), bus);
       index++;
-      if (index === sorted.length) {
+      if (index === notes.length) {
         index = 0;
         round++;
       }
@@ -176,8 +177,8 @@ export function playSong(song) {
   const timer = setInterval(plan, PAUSE * 1000);
   plan();
   return {
-    /** Seconds in the song. */
-    position: () => Math.max(0, context.currentTime - start) % length,
+    /** Seconds in the whole song. */
+    position: () => first + (Math.max(0, context.currentTime - start) % length),
     /** @param {number} volume percent */
     setVolume: (volume) => bus.gain.setTargetAtTime((volume / 100) * GAIN, context.currentTime, 0.02),
     stop() {

@@ -1,7 +1,7 @@
 // Reads a standard MIDI file: bytes in, notes in seconds out (decision 0099).
 
 /** at, length: seconds. volume: 0 to 1. channel: 0 to 15, 9 = drums. program: instrument, 0 to 127. @typedef {{ at: number, length: number, pitch: number, volume: number, channel: number, program: number }} Note */
-/** length: seconds until the loop begins again. @typedef {{ notes: Note[], length: number }} Score */
+/** length: seconds until the loop begins again. beats: seconds of each quarter note. @typedef {{ notes: Note[], length: number, beats: number[] }} Score */
 
 export const MIDI_MESSAGES = Object.freeze({
   notMidi: 'Das ist keine MIDI-Datei.',
@@ -14,6 +14,10 @@ export class MidiError extends Error {}
 const DRUMS = 9;
 const SHORTEST = 0.03;
 const DEFAULT_TEMPO = 500_000;
+/** More beats than any song has; a broken file must not fill the memory. */
+const MAX_BEATS = 20_000;
+/** Seconds that a note may begin beside an edge of a part: edges are whole milliseconds. */
+const NEAR = 0.005;
 /** Kinds of messages. */
 const [OFF, ON, PROGRAM, PRESSURE] = [8, 9, 12, 13];
 /** At the same time a note ends before the next one begins. */
@@ -111,7 +115,8 @@ export function readMidi(bytes) {
   if (!notes.length) throw new MidiError(MIDI_MESSAGES.empty);
   const last = secondsAt(lastTick);
   for (const note of [...open.values()].flat()) finish(note, last);
-  return { notes, length: notes.reduce((longest, note) => Math.max(longest, note.at + note.length), last) };
+  const beats = Array.from({ length: Math.min(MAX_BEATS, Math.floor(lastTick / division) + 1) }, (_, beat) => secondsAt(beat * division));
+  return { notes, length: notes.reduce((longest, note) => Math.max(longest, note.at + note.length), last), beats };
 }
 
 /** Seconds of a tick; asked with rising ticks it never looks back. @param {{ tick: number, tempo: number }[]} tempos @param {number} division ticks per quarter */
@@ -127,6 +132,27 @@ function clockOf(tempos, division) {
     return within(parts[index], tick);
   };
 }
+
+/**
+ * The part that is played, beginning at 0. A tone that already sounds at its beginning is heard from there on.
+ * @param {Score} score @param {import('./game.js').SongRange|null} range @returns {{ notes: Note[], length: number }} the earliest note first
+ */
+export function partOf({ notes, length }, range) {
+  const from = range ? range.from / 1000 : 0;
+  const to = range ? range.to / 1000 : length;
+  const part = notes.flatMap((note) => {
+    const begun = Math.max(note.at, from);
+    const isLate = note.at < from - NEAR;
+    const end = Math.min(to, note.at + note.length);
+    if (note.at >= to - NEAR || (isLate && (isDrum(note) || end < from + SHORTEST))) return [];
+    return [{ ...note, at: begun - from, length: Math.max(SHORTEST, end - begun) }];
+  });
+  return { notes: part.sort((a, b) => a.at - b.at), length: to - from };
+}
+
+/** The nearest beat, beginning or end. @param {Score} score @param {number} seconds */
+export const nearestBeat = ({ beats, length }, seconds) =>
+  [...beats, length].reduce((best, beat) => (Math.abs(beat - seconds) < Math.abs(best - seconds) ? beat : best), 0);
 
 /** Basses sound deeper and softer than melodies. @param {Note} note */
 export const isBass = ({ program }) => program >= 32 && program < 40;

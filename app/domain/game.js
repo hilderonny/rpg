@@ -50,7 +50,8 @@ import { DEFAULT_PALETTE } from './palette.js';
  * pitch, one after the other, the first 0. duty: 25 or 50, how sharp the tone is.
  * @typedef {{ id: string, name: string, pitch: number, length: number, slide: number, noise: number, volume: number, steps: number[], duty: number }} Sound
  */
-/** midi: the file as it was imported. volume: percent. @typedef {{ id: string, name: string, volume: number, midi: Uint8Array }} Song */
+/** midi: the file as it was imported. volume: percent. range: the part that is played, null = all. @typedef {{ id: string, name: string, volume: number, midi: Uint8Array, range: SongRange|null }} Song */
+/** Milliseconds. @typedef {{ from: number, to: number }} SongRange */
 /** Of a world tileset with tiles of 16 x 16. @typedef {{ tilesetId: string, tileId: string }} FrameTile */
 /** Directions of the cross, button A, button of the bag. @typedef {Direction|'a'|'bag'} ButtonName */
 /** Of the dialogues and the buttons on the screen. frame: nine fields, row by row, all null = standard frame. Colours: slot of the palette, null = standard. buttons: null = standard look. @typedef {{ frame: (FrameTile|null)[], textSlot: number|null, markSlot: number|null, font: 'round'|'pixel', buttons: Record<ButtonName, FrameTile|null> }} Design */

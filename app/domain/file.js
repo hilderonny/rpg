@@ -12,7 +12,7 @@ import { ticksOf } from './movement.js';
 import { grantable } from './item.js';
 import { contains } from './paint.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
-import { DUTIES, LIMITS, MAX_SONG_SIZE, MAX_STEPS } from './sound.js';
+import { DUTIES, LIMITS, MAX_SONG_SIZE, MAX_STEPS, MIN_RANGE, lengthOf } from './sound.js';
 import { startFacing } from './start.js';
 import { fixedProperties, templateById, templateOfTarget } from './template.js';
 
@@ -21,7 +21,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 17;
+export const VERSION = 18;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -44,6 +44,7 @@ export const MIGRATIONS = {
   14: (file) => ({ ...file, game: addButtons(file.game) }),
   15: (file) => ({ ...file, game: addSounds(file.game), saves: file.saves.map(addSavedSong) }),
   16: (file) => ({ ...file, saves: file.saves.map(addMark) }),
+  17: (file) => ({ ...file, game: addRanges(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -130,6 +131,9 @@ export const addSounds = (game) => ({ ...game, sounds: [], songs: [], worlds: ga
 
 /** Version 15 to 16, also for stored saves: a block can have changed the music. @returns {any} */
 export const addSavedSong = (save) => ({ ...save, song: null });
+
+/** Version 17 to 18, also for stored games: a part of a song can be chosen. @returns {any} */
+export const addRanges = (game) => ({ ...game, songs: game.songs.map((song) => ({ ...song, range: null })) });
 
 /** Version 16 to 17, also for stored saves: a save can be a bookmark. @returns {any} */
 export const addMark = (save) => ({ ...save, mark: null });
@@ -301,11 +305,12 @@ function readSound({ id, name, steps, duty, ...fields }) {
 }
 
 /** @returns {import('./game.js').Song} */
-function readSong({ id, name, volume, midi: text }) {
+function readSong({ id, name, volume, midi: text, range }) {
   const midi = fromBase64(readText(text));
   check(id !== NO_SONG && midi.length <= MAX_SONG_SIZE);
-  readMidi(midi); // throws if nothing can be played
-  return { id: readId(id), name: readText(name), volume: readInt(volume, LIMITS.volume.min, LIMITS.volume.max), midi };
+  const length = lengthOf(readMidi(midi)); // throws if nothing can be played
+  check(range === null || (typeof range === 'object' && readInt(range.to, MIN_RANGE, length) - readInt(range.from, 0, length) >= MIN_RANGE));
+  return { id: readId(id), name: readText(name), volume: readInt(volume, LIMITS.volume.min, LIMITS.volume.max), midi, range: range && { from: range.from, to: range.to } };
 }
 
 /** @returns {import('./game.js').Design} */

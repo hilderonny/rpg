@@ -6,7 +6,7 @@ import { NO_SONG, allBlocks, createBlock } from '../../app/domain/logic.js';
 import { advancePlay, beginPlay, interact } from '../../app/domain/play.js';
 import { resumePlay, toSave } from '../../app/domain/save.js';
 import {
-  LIMITS, MAX_STEPS, PRESETS, addSound, createSong, createSound, duplicateSound, editSound, isSameRecipe, moveSound, randomRecipe, removeSound, setWorldSong, songOf, soundUses,
+  LIMITS, MAX_STEPS, PRESETS, addSound, createSong, createSound, duplicateSound, editSound, isSameRecipe, moveEdge, moveSound, randomRecipe, removeSound, setWorldSong, songOf, soundUses,
 } from '../../app/domain/sound.js';
 import { begin, goto, on, say } from './stage.mjs';
 
@@ -104,4 +104,17 @@ test('a save keeps the music of a block, unless the song is gone', () => {
   assert.equal(resumePlay(game, save)?.song, 'tropfsteinhoehle');
   assert.equal(resumePlay(removeSound(game, 'songs', 'tropfsteinhoehle'), save)?.song, null);
   assert.equal(resumePlay(game, { ...save, song: NO_SONG })?.song, NO_SONG);
+});
+
+test('the edges of a part stay in order and inside the song, all of it is no part', () => {
+  const song = { length: 10.0004 };
+  const part = moveEdge(song, null, 'from', 4);
+  assert.deepEqual(part, { from: 4000, to: 10001 });
+  assert.equal(moveEdge(song, part, 'from', 4), part);
+  assert.deepEqual(moveEdge(song, part, 'to', 1), { from: 4000, to: 4200 });
+  assert.deepEqual(moveEdge(song, { from: 4000, to: 6000 }, 'from', 9), { from: 5800, to: 6000 });
+  assert.equal(moveEdge(song, part, 'from', -3), null);
+  assert.equal(moveEdge(song, { from: 0, to: 6000 }, 'to', 10.0004), null);
+  assert.equal(moveEdge({ length: 0.1 }, null, 'from', 0.05), null);
+  assert.equal(moveEdge({ length: 0.1 }, null, 'to', 0.05), null);
 });
