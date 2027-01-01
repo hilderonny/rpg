@@ -34,7 +34,7 @@ export const TileSettings = {
       </section>
       <section>
         <h3>Startpunkt</h3>
-        <p class="muted start-note">{{ editor.isPlacing ? 'Klicke auf ein freies Feld. Esc bricht ab.' : 'Hier beginnen Spiel und Testlauf.' }}</p>
+        <p class="muted start-note">{{ editor.isPlacing ? 'Klicke auf ein freies Feld. Esc bricht ab.' : 'Hier beginnt das Spiel, auch mit „Von vorn“ im Testlauf.' }}</p>
         <RpgButton :gold="editor.isPlacing" :aria-pressed="editor.isPlacing" @click="editor.isPlacing = !editor.isPlacing">
           <PixelIcon name="flag"/>Fahne setzen</RpgButton>
         <div v-if="editor.game.start" class="row start-facing" role="group" aria-label="Blickrichtung am Startpunkt">

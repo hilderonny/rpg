@@ -5,7 +5,7 @@ import { createExample } from '../../app/domain/example.js';
 import { decodeGame, encodeGame } from '../../app/domain/file.js';
 import { allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import { PASSAGE_TICKS, advancePlay, beginPlay, interact, speechOf } from '../../app/domain/play.js';
-import { isSameProgress, latestSave, resumePlay, toSave } from '../../app/domain/save.js';
+import { MAX_AUTO_MARKS, hasPlayed, isSameProgress, latestSave, marksOf, resumePlay, surplusMarks, toSave } from '../../app/domain/save.js';
 import { startOf } from '../../app/domain/start.js';
 import { removeWorld, resizeWorld } from '../../app/domain/world.js';
 import { emptyPictures } from '../../app/domain/thing.js';
@@ -241,6 +241,26 @@ test('the latest save counts, and the time alone is no progress', () => {
   assert.equal(latestSave([]), undefined);
   assert.equal(isSameProgress(first, second), true);
   assert.equal(isSameProgress(first, toSave(game, pressed(game), FIELDS)), false);
+});
+
+test('bookmarks are not the progress, and only automatic ones make room', () => {
+  const game = gameWith();
+  const save = (savedAt, mark) => toSave(game, began(game), { id: `s${savedAt}`, savedAt, mark });
+  const own = [save(1, 'own'), save(9, 'own')];
+  const autos = Array.from({ length: MAX_AUTO_MARKS + 1 }, (_, at) => save(at + 3, 'auto'));
+  const all = [save(2, null), ...own, ...autos];
+  assert.equal(latestSave(all)?.id, 's2');
+  assert.deepEqual(marksOf(all).map(({ savedAt }) => savedAt), [9, 6, 5, 4, 3, 1]);
+  assert.deepEqual(surplusMarks(all), ['s3']);
+});
+
+test('only what the player does counts as played', () => {
+  const game = gameWith();
+  const play = began(game);
+  const save = toSave(game, play, FIELDS);
+  assert.equal(hasPlayed(save, toSave(game, { ...play, worlds: { ...play.worlds, quellental: { ...things(play), 'truhe-1': { ...things(play)['truhe-1'], isWalkable: true } } } }, FIELDS)), false);
+  assert.equal(hasPlayed(save, toSave(game, wait(game, play, 0.1, 'up'), FIELDS)), true);
+  assert.equal(hasPlayed(save, { ...save, party: [{ ...save.party[0], items: { laterne: 1 } }] }), true);
 });
 
 test('a save during a passage has arrived, whenever it is made', () => {

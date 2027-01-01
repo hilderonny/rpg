@@ -1,6 +1,6 @@
 # 0059 – One save per game, written automatically
 
-- **Status:** accepted
+- **Status:** superseded by 0101
 - **Date:** 2026-12-30
 
 ## Context

@@ -5,7 +5,8 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | German term | Identifier | UI label | Meaning |
 |---|---|---|---|
 | Spiel | `Game` | Spiel | Everything built in the editor; exported with its saves |
-| Spielstand | `Save` | Spielstand, Weiterspielen | Progress of a game, one per game, stored while playing |
+| Spielstand | `Save` | Spielstand, Weiterspielen | Progress of a game, one per game, stored while playing and testing |
+| Merkpunkt | `Save.mark` | Merken, Merkpunkte, Zurückholen | Kept state to which the test run can return, made by the user or automatically |
 | Tileset | `Tileset` | Tileset | Ordered list of painted tiles for worlds or characters |
 | Welt | `World` | Welt | One map of tiles; connected by portals |
 | Feld | `Cell` | Feld | One grid position in a world; in a layer: its tile and animation |
@@ -37,7 +38,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
-| Testlauf | `isTest` | Testen, Testlauf | Playing the working copy from the editor |
+| Testlauf | `isTest` | Testen, Testlauf | Playing the working copy from the editor, with the save |
 | Startpunkt | `start` | Startpunkt, Fahne | World, cell and facing where game and test run begin |
 | Geräusch | `Sound` | Geräusch, Spiele Geräusch | Short sound made from a few numbers |
 | Musik | `Song` | Musik, Musik dieser Welt, Spiele Musik | Imported MIDI file, played in a loop |

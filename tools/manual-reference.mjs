@@ -8,6 +8,16 @@ const BESIDE = /** @type {const} */ ([7, 8]);
 
 /** Starts again in the example game as it was. @param {Reader} r */
 async function fresh(r) {
+  await r.page.goto(`${r.address}#/`); // a running game stores its progress now
+  await r.page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('hilderonny-rpg');
+    request.onerror = reject;
+    request.onsuccess = () => {
+      const transaction = request.result.transaction('saves', 'readwrite');
+      transaction.objectStore('saves').clear();
+      transaction.oncomplete = () => resolve(request.result.close());
+    };
+  }));
   await r.page.reload();
   await r.openExample();
 }
@@ -224,7 +234,16 @@ export const REFERENCE = {
     await r.openExample();
     await r.test();
     await r.button('Begehbarkeit zeigen').click();
-    await r.shoot(r.AREAS.screen, [[r.button('‹ Editor'), 1, 'below'], [r.button('Tasche'), 2, 'below'], [r.button('Begehbarkeit zeigen'), 3, 'below'], [r.button('Von vorn'), 4, 'below']]);
+    await r.shoot(r.AREAS.screen, [[r.button('‹ Editor'), 1, 'below'], [r.button('Tasche'), 2, 'below'], [r.button('Begehbarkeit zeigen'), 3, 'below'], [r.button('Merken'), 4, 'below'], [r.button('Merkpunkte'), 5, 'below'], [r.button('Von vorn'), 6, 'below']]);
+    await r.button('Begehbarkeit zeigen').click();
+    await r.press('left', 'left');
+    await r.button('Merken').click();
+    await r.press('left');
+    await r.button('Von vorn').click();
+    await r.button('Merkpunkte (2)').click();
+    await r.button('Zurückholen', r.dialog()).nth(1).waitFor();
+    await r.shoot(r.dialog().locator('.dialog-panel'));
+    await r.button('Zurückholen', r.dialog()).nth(1).click();
 
     await r.page.goto(`${r.address}#/`);
     const more = async (entry) => {

@@ -80,7 +80,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0056](0056-logic-as-blocks.md) | Logic is built from own blocks | accepted |
 | [0057](0057-properties-instead-of-states.md) | Objects have properties, not states | accepted |
 | [0058](0058-own-logic-replaces-template.md) | Own logic of a placed object replaces that of its template | accepted |
-| [0059](0059-one-automatic-save.md) | One save per game, written automatically | accepted |
+| [0059](0059-one-automatic-save.md) | One save per game, written automatically | superseded by 0101 |
 | [0060](0060-m4a-assumptions.md) | Details of objects and logic blocks | accepted |
 | [0061](0061-all-objects-of-a-template.md) | One block changes all objects of a template | accepted |
 | [0062](0062-m4b-assumptions.md) | Details of the save | accepted |
@@ -122,3 +122,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0098](0098-m16b-assumptions.md) | Assumptions in the reference of the manual | accepted |
 | [0099](0099-chiptune-from-midi.md) | Music from MIDI files, sounds from recipes, both made by an own synthesizer | accepted |
 | [0100](0100-m19-assumptions.md) | Assumptions in sounds and music | assumption |
+| [0101](0101-test-run-shares-the-save.md) | Test run shares the save, bookmarks | accepted |
+| [0102](0102-bookmark-details.md) | Details of bookmarks | assumption |

@@ -1,4 +1,4 @@
-// From the running game to a save and back (decisions 0014, 0059). A save holds only what differs from the beginning of the game, so
+// From the running game to a save and back (decisions 0014, 0101). A save holds only what differs from the beginning of the game, so
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
 import { DIRECTIONS, isActor } from './game.js';
 import { beginItems } from './item.js';
@@ -21,8 +21,23 @@ import { isSamePicture } from './thing.js';
 /** @typedef {import('./play.js').Run} Run */
 /** @typedef {import('./play.js').ThingState} ThingState */
 
-/** The one that counts, as a game has one save. @param {Save[]} saves @returns {Save|undefined} */
-export const latestSave = (saves) => saves.toSorted((a, b) => b.savedAt - a.savedAt)[0];
+const newestFirst = (/** @type {Save[]} */ saves) => saves.toSorted((a, b) => b.savedAt - a.savedAt);
+
+/** The progress of a game; it goes on by itself. @param {Save[]} saves @returns {Save|undefined} */
+export const latestSave = (saves) => newestFirst(saves.filter(({ mark }) => mark === null))[0];
+
+/** The bookmarks, newest first. @param {Save[]} saves */
+export const marksOf = (saves) => newestFirst(saves.filter(({ mark }) => mark !== null));
+
+/** Automatic bookmarks that a game keeps. */
+export const MAX_AUTO_MARKS = 3;
+
+/** Automatic bookmarks that are too many, once the new one is there. @param {Save[]} saves @returns {string[]} ids */
+export const surplusMarks = (saves) => marksOf(saves).filter(({ mark }) => mark === 'auto').slice(MAX_AUTO_MARKS).map(({ id }) => id);
+
+/** The player did something between the two. Characters move by themselves, so what differs only in the worlds does not count. @param {Save} a @param {Save} b */
+export const hasPlayed = (a, b) =>
+  a.worldId !== b.worldId || a.x !== b.x || a.y !== b.y || a.facing !== b.facing || JSON.stringify(a.party) !== JSON.stringify(b.party);
 
 /** Nothing has happened between the two, whenever they were stored. @param {Save} a @param {Save} b */
 export const isSameProgress = (a, b) => JSON.stringify({ ...a, savedAt: 0 }) === JSON.stringify({ ...b, savedAt: 0 });
@@ -61,10 +76,10 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
 /**
  * @param {Game} game
  * @param {Play} play
- * @param {{ id: string, savedAt: number }} fields
+ * @param {{ id: string, savedAt: number, mark?: Save['mark'] }} fields
  * @returns {Save}
  */
-export function toSave(game, play, { id, savedAt }) {
+export function toSave(game, play, { id, savedAt, mark = null }) {
   const { worldId, mover, look, worlds, runs, values, items, song } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
   const member = { actorId: game.playerId, values: changedOf(values, beginValues(game)), items: changedOf(items, beginItems(game)), ...(look !== null && look !== beginLook(game) && { look }) };
@@ -84,6 +99,7 @@ export function toSave(game, play, { id, savedAt }) {
     worlds: filled(/** @type {[string, Record<string, SavedThing>|null][]} */ (changes)) ?? {},
     runs: withOpenFirst(runs),
     song,
+    mark,
   };
 }
 

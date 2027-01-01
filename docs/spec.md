@@ -96,7 +96,7 @@ Editieren und Spielen sind getrennt:
 - Der Editor speichert nicht von selbst: Der Knopf „Speichern“ wird bei Änderungen hervorgehoben. Vor dem Verlassen mit ungespeicherten Änderungen fragt die App. Rückgängig und Wiederholen gibt es nicht.
 - Von Anfang an lässt sich alles exportieren und importieren: Spielstand samt gesamtem Spiel und Tilesets.
 - Spiel und Spielstand sind intern getrennt, werden aber gemeinsam exportiert, damit ein geändertes Spiel den Spielstand nicht zerstört.
-- Mehrere Spiele nebeneinander, je Spiel eine Datei und ein Spielstand, der sich beim Spielen von selbst speichert.
+- Mehrere Spiele nebeneinander, je Spiel eine Datei und ein Spielstand, der sich beim Spielen und Testen von selbst speichert. Im Testlauf lassen sich Stände merken und zurückholen.
 - (V) Alles hat feste Kennungen statt Listenpositionen, damit Umsortieren im Editor keine Spielstände beschädigt.
 - Die Datei ist zugleich der Weg vom PC auf Smartphone und Tablet.
 

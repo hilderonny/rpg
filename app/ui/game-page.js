@@ -1,12 +1,11 @@
 // Page of a game: head line and the editors for worlds, objects, characters, items, sounds, tilesets and the design. They need the width of a PC.
 import { onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
-import { startOf } from '../domain/start.js';
 import { ActorEditor } from './actor-editor.js';
 import { RpgButton } from './base.js';
 import { DesignEditor } from './design-editor.js';
-import { GameView } from './game-view.js';
 import { PixelIcon } from './icons.js';
 import { SaveQuestion } from './save-question.js';
+import { SavedPlay } from './saved-play.js';
 import { ItemEditor } from './item-editor.js';
 import { SoundEditor } from './sound-editor.js';
 import { exportGame } from './store.js';
@@ -18,7 +17,7 @@ import { WorldEditor } from './world-editor.js';
 const WIDE = matchMedia('(min-width: 1100px)');
 
 export const GamePage = {
-  components: { ActorEditor, DesignEditor, GameView, ItemEditor, PixelIcon, RpgButton, SaveQuestion, SoundEditor, ThingEditor, TilesetEditor, WorldEditor },
+  components: { ActorEditor, DesignEditor, ItemEditor, PixelIcon, RpgButton, SavedPlay, SaveQuestion, SoundEditor, ThingEditor, TilesetEditor, WorldEditor },
   props: { id: { type: String, required: true } },
   setup(props) {
     const workspace = createWorkspace(props.id);
@@ -30,9 +29,9 @@ export const GamePage = {
     const opened = ref({ worlds: false, things: false, actors: false, items: false, sounds: false, tilesets: false, design: false });
     watch([isWide, place], () => isWide.value && (opened.value[place.value] = true), { immediate: true });
 
-    /** Beginning of the running test run. It shows the working copy and changes nothing in it. */
+    /** Game of the running test run: the working copy, which it does not change. */
     const test = shallowRef(null);
-    const startTest = () => (test.value = startOf(workspace.game, workspace.worldId));
+    const startTest = () => (test.value = workspace.game);
 
     /** When storing fails, the file is the only way to keep the changes. */
     function download() {
@@ -120,6 +119,6 @@ export const GamePage = {
       </template>
       <p v-else class="panel hint">Dieses Spiel liegt nicht auf diesem Gerät.</p>
     </main>
-    <GameView v-if="test" :game="workspace.game" :start="test" is-test @leave="test = null"/>
+    <SavedPlay v-if="test" :game="test" :world-id="workspace.worldId" is-test @leave="test = null"/>
     <SaveQuestion/>`,
 };

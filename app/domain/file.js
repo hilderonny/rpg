@@ -21,7 +21,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 16;
+export const VERSION = 17;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -43,6 +43,7 @@ export const MIGRATIONS = {
   13: (file) => ({ ...file, game: addStanding(file.game) }),
   14: (file) => ({ ...file, game: addButtons(file.game) }),
   15: (file) => ({ ...file, game: addSounds(file.game), saves: file.saves.map(addSavedSong) }),
+  16: (file) => ({ ...file, saves: file.saves.map(addMark) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -129,6 +130,9 @@ export const addSounds = (game) => ({ ...game, sounds: [], songs: [], worlds: ga
 
 /** Version 15 to 16, also for stored saves: a block can have changed the music. @returns {any} */
 export const addSavedSong = (save) => ({ ...save, song: null });
+
+/** Version 16 to 17, also for stored saves: a save can be a bookmark. @returns {any} */
+export const addMark = (save) => ({ ...save, mark: null });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -718,7 +722,8 @@ function readRun({ worldId, placedId, ruleId, follows, repeats, waitsFor, mover,
 const MAX_TIME = 8.64e15;
 
 /** @returns {import('./game.js').Save} */
-function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, worlds, runs, song }) {
+function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, worlds, runs, song, mark }) {
+  check(mark === null || mark === 'own' || mark === 'auto');
   return {
     id: readId(id),
     gameId: readId(gameId),
@@ -734,6 +739,7 @@ function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, w
     worlds: readRecord(worlds, (things) => readRecord(things, readSavedThing)),
     runs: readList(runs, readRun, (run) => [run.worldId, run.placedId, run.ruleId].join()),
     song: song === null ? null : readId(song),
+    mark,
   };
 }
 

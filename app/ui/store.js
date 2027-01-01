@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from '../vendor/vue.esm-browser.prod.js';
 import { EXAMPLE_ID, createExample } from '../domain/example.js';
 import { decodeGame, encodeGame, fileName } from '../domain/file.js';
 import { copyGame, createGame, renameGame } from '../domain/game.js';
-import { latestSave } from '../domain/save.js';
+import { latestSave, marksOf, surplusMarks } from '../domain/save.js';
 import { openDatabase } from '../storage/db.js';
 import { downloadText } from '../storage/files.js';
 import { fileTime } from './texts.js';
@@ -18,7 +18,7 @@ const SAVE_FAILED =
 
 /** @type {import('../vendor/vue.esm-browser.prod.js').ShallowRef<GameRecord[]>} */
 const records = shallowRef([]);
-/** The save of each game, by its id. @type {import('../vendor/vue.esm-browser.prod.js').ShallowRef<Map<string, Save>>} */
+/** The saves of each game with its bookmarks, by its id. @type {import('../vendor/vue.esm-browser.prod.js').ShallowRef<Map<string, Save[]>>} */
 const saves = shallowRef(new Map());
 /** Counts changes of `records` and `saves`, to notice one made while reading the database. */
 let revision = 0;
@@ -44,7 +44,11 @@ export const newSeed = () => Math.floor(Math.random() * 2 ** 32);
 /** @param {string} id */
 export const findGame = (id) => records.value.find((record) => record.id === id);
 /** @param {string} gameId */
-export const findSave = (gameId) => saves.value.get(gameId);
+const savesOf = (gameId) => saves.value.get(gameId) ?? [];
+/** The progress. @param {string} gameId */
+export const findSave = (gameId) => latestSave(savesOf(gameId));
+/** The bookmarks, newest first. @param {string} gameId */
+export const findMarks = (gameId) => marksOf(savesOf(gameId));
 
 /** @param {unknown} error */
 function reportSaving(error) {
@@ -108,22 +112,25 @@ async function reloadSaves() {
 
 /** Unchanged ones stay the same objects. @param {Save[]} loaded */
 function receiveSaves(loaded) {
-  const next = new Map(loaded.map(({ gameId }) => [gameId, /** @type {Save} */ (latestSave(loaded.filter((save) => save.gameId === gameId)))]));
-  for (const [gameId, save] of next) {
-    const known = findSave(gameId);
-    if (known?.id === save.id && known.savedAt === save.savedAt) next.set(gameId, known);
-  }
+  const known = new Map([...saves.value.values()].flat().map((save) => [save.id, save]));
+  const same = (/** @type {Save} */ save) => (known.get(save.id)?.savedAt === save.savedAt ? /** @type {Save} */ (known.get(save.id)) : save);
+  /** @type {Map<string, Save[]>} */
+  const next = new Map();
+  for (const save of loaded) next.set(save.gameId, [...(next.get(save.gameId) ?? []), same(save)]);
   saves.value = next;
 }
 
-/** @param {string} gameId @param {Save|undefined} save */
-function showSave(gameId, save) {
+/** @param {string} gameId @param {Save[]} list all of the game */
+function showSaves(gameId, list) {
   revision++;
-  const next = new Map(saves.value);
-  if (save) next.set(gameId, save);
-  else next.delete(gameId);
-  saves.value = next;
+  saves.value = new Map(saves.value).set(gameId, list);
 }
+
+/** @param {string} gameId @param {Save[]} added @param {string[]} [removed] ids */
+const changedSaves = (gameId, added, removed = []) => [
+  ...savesOf(gameId).filter(({ id }) => !removed.includes(id) && !added.some((save) => save.id === id)),
+  ...added,
+];
 
 /** An unchanged game stays the same object, so that nothing is drawn again. @param {GameRecord} loaded */
 function keepKnown(loaded) {
@@ -159,7 +166,7 @@ async function add({ game, saves: added }, fields) {
   const record = { id: game.id, game, modifiedAt: Date.now(), exportedAt: null, ...fields };
   try {
     await db.putGameWithSaves(record, added);
-    showSave(game.id, latestSave(added));
+    showSaves(game.id, added);
     show(record);
     channel.postMessage('changed');
     askForPersistence();
@@ -224,8 +231,8 @@ export const rename = (id, name) =>
 export async function storeSave(save, isQuiet) {
   const { gameId } = save;
   if (!findGame(gameId)) return true;
-  const before = findSave(gameId);
-  showSave(gameId, save);
+  const before = savesOf(gameId).filter(({ id }) => id === save.id);
+  showSaves(gameId, changedSaves(gameId, [save]));
   try {
     await db.putSave(save);
     channel.postMessage('saves');
@@ -233,24 +240,39 @@ export async function storeSave(save, isQuiet) {
     if (!findGame(gameId)) await db.deleteSaves(gameId); // deleted meanwhile
     return true;
   } catch (error) {
-    if (findSave(gameId) === save) showSave(gameId, before);
+    if (savesOf(gameId).includes(save)) showSaves(gameId, changedSaves(gameId, before, [save.id]));
     if (isQuiet) console.error(error);
     else reportSaving(error);
     return false;
   }
 }
 
-/** @param {string} gameId @returns {Promise<boolean>} false: failed, the user knows */
-export async function deleteSave(gameId) {
+/** @param {string} gameId @param {Save[]} added @param {string[]} [removed] ids @returns {Promise<boolean>} false: failed, the user knows */
+async function changeSaves(gameId, added, removed = []) {
+  if (!findGame(gameId)) return true;
   try {
-    await db.deleteSaves(gameId);
-    showSave(gameId, undefined);
+    await db.changeSaves(added, removed);
+    showSaves(gameId, changedSaves(gameId, added, removed));
     channel.postMessage('saves');
     return true;
   } catch (error) {
     reportSaving(error);
     return false;
   }
+}
+
+/** Keeps a bookmark; the oldest automatic ones make room. @param {Save} mark @param {string[]} [replaced] ids of saves that it replaces @returns {Promise<boolean>} false: failed, the user knows */
+export const addMark = (mark, replaced = []) =>
+  changeSaves(mark.gameId, [mark], [...replaced, ...surplusMarks(changedSaves(mark.gameId, [mark]))]);
+
+/** @param {Save} mark @returns {Promise<boolean>} false: failed, the user knows */
+export const removeMark = ({ gameId, id }) => changeSaves(gameId, [], [id]);
+
+/** The game begins again; its progress stays as an automatic bookmark. @param {string} gameId @returns {Promise<boolean>} false: failed, the user knows */
+export async function endSave(gameId) {
+  const save = findSave(gameId);
+  // A new id: another window may still be playing with the old one
+  return !save || addMark({ ...save, id: newId(), mark: 'auto' }, [save.id]);
 }
 
 /** @param {string} id @returns {Promise<Save[]|null>} null: failed, the user knows */

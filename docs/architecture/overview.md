@@ -17,7 +17,7 @@ The first two rows are tested (`tests/unit/structure.test.mjs`).
 - `app/ui/store.js` owns all records and every action on them. Components never call `db.js`.
 - Records are replaced, never modified. Whatever goes into a game is held in a `shallowRef`: `ref` makes proxies of objects, which IndexedDB refuses to store.
 - Every action of the store writes at once. `updateGame` in `db.js` reads and writes in one transaction, and calls `commit()`: without it Chrome drops a write when the page closes right after.
-- The store keeps the save of each game beside the records (`findSave`), without touching `modifiedAt`.
+- The store keeps the saves of each game beside the records (`findSave`, `findMarks`), without touching `modifiedAt`.
 - Windows inform each other through a `BroadcastChannel` and reload (0039); 'saves' reloads only those, as games are large. `modifiedAt` tells versions of a game apart.
 
 ## Working copy (0046)

@@ -19,16 +19,30 @@
 
   <section>
     <h2>Testen</h2>
-    <p><b>Testen</b> im Editor spielt dein Spiel sofort, auch ohne zu speichern. Du beginnst an der Fahne. Gibt es noch keine, geht es in der Mitte der offenen Welt los.</p>
+    <p><b>Testen</b> im Editor spielt dein Spiel sofort, auch ohne zu speichern. Beim ersten Mal beginnst du an der Fahne. Gibt es noch keine, geht es in der Mitte der offenen Welt los. Danach spielst du dort weiter, wo du aufgehört hast, auch wenn du dazwischen etwas geändert hast.</p>
     <figure><img src="bilder/testen-und-sichern-1.png" width="1440" height="900" alt="Der Testlauf mit eingeblendeter Begehbarkeit"></figure>
     <ol class="steps">
       <li>Zurück zum Editor, auch mit <b>Esc</b>.</li>
       <li><b>Tasche</b> öffnet die Tasche.</li>
       <li><b>Begehbarkeit zeigen</b> markiert jedes Feld, das gerade gesperrt ist.</li>
-      <li><b>Von vorn</b> beginnt den Testlauf neu.</li>
+      <li><b>Merken</b> legt deinen jetzigen Stand als Merkpunkt ab.</li>
+      <li><b>Merkpunkte</b> zeigt alle gemerkten Stände.</li>
+      <li><b>Von vorn</b> beginnt wieder an der Fahne.</li>
     </ol>
     <p>Der Lautsprecher daneben schaltet den Ton aus und an.</p>
-    <p>Der Testlauf lässt den Spielstand in Ruhe.</p>
+    <p>Der Testlauf benutzt denselben Spielstand wie <b>Weiterspielen</b> auf der Startseite.</p>
+  </section>
+
+  <section>
+    <h2>Zurückspulen mit Merkpunkten</h2>
+    <p>Eine geöffnete Tür bleibt offen. Willst du sie noch einmal testen, klicke vorher auf <b>Merken</b>. Später öffnest du <b>Merkpunkte</b> und klickst auf <b>Zurückholen</b>.</p>
+    <figure><img src="bilder/testen-und-sichern-2.png" width="768" height="359" loading="lazy" alt="Die Liste der Merkpunkte mit zwei gemerkten Ständen"></figure>
+    <ul>
+      <li>Zurückgeholt wird nur der Spielstand. Deine Änderungen im Editor bleiben.</li>
+      <li>Was du nach dem Merken neu gebaut hast, ist sofort da. Was du gelöscht hast, fehlt.</li>
+      <li>Gibt es deine Welt nicht mehr oder ist dein Feld jetzt gesperrt, stehst du wieder an der Fahne.</li>
+      <li>Vor <b>Zurückholen</b> und <b>Von vorn</b> entsteht ein automatischer Merkpunkt, damit nichts verloren geht. Die letzten drei davon bleiben.</li>
+    </ul>
   </section>
 
   <section>
@@ -42,7 +56,7 @@
 
   <section>
     <h2>Auf Smartphone und Tablet</h2>
-    <figure><img src="bilder/testen-und-sichern-3.png" width="780" height="390" loading="lazy" alt="Das Spiel auf einem Smartphone im Querformat"></figure>
+    <figure><img src="bilder/testen-und-sichern-4.png" width="780" height="390" loading="lazy" alt="Das Spiel auf einem Smartphone im Querformat"></figure>
     <ol class="steps">
       <li>Das Steuerkreuz zum Laufen.</li>
       <li><b>A</b> zum Ansprechen und Weitertippen.</li>
@@ -53,7 +67,7 @@
 
   <section>
     <h2>Spielstand</h2>
-    <p><b>Spielen</b> auf der Startseite startet das gespeicherte Spiel. Der Spielstand speichert sich dabei von selbst, einer je Spiel. Danach heißt der Knopf <b>Weiterspielen</b>. <b>Von vorn beginnen</b> steht auf der Karte des Spiels unter <b>Mehr</b>. Änderst du das Spiel im Editor, bleibt der Spielstand erhalten.</p>
+    <p><b>Spielen</b> auf der Startseite startet das gespeicherte Spiel. Der Spielstand speichert sich dabei von selbst. Danach heißt der Knopf <b>Weiterspielen</b>. <b>Von vorn beginnen</b> steht auf der Karte des Spiels unter <b>Mehr</b>, dein bisheriger Stand bleibt als Merkpunkt. Änderst du das Spiel im Editor, bleibt der Spielstand erhalten.</p>
   </section>
 
   <section>
@@ -63,11 +77,11 @@
 
   <section>
     <h2>Exportieren und importieren</h2>
-    <p>Alle Spiele liegen nur im Browser auf diesem Gerät, und Browser können solche Daten löschen. <b>Exportieren</b> macht aus dem ganzen Spiel samt Tilesets und Spielstand eine Datei, die auf <b>.rpg.json</b> endet. Der Knopf steht im Editor und auf der Karte unter <b>Mehr</b>. Liegt der letzte Export zu lange zurück, erinnert dich die Karte daran.</p>
+    <p>Alle Spiele liegen nur im Browser auf diesem Gerät, und Browser können solche Daten löschen. <b>Exportieren</b> macht aus dem ganzen Spiel samt Tilesets, Spielstand und Merkpunkten eine Datei, die auf <b>.rpg.json</b> endet. Der Knopf steht im Editor und auf der Karte unter <b>Mehr</b>. Liegt der letzte Export zu lange zurück, erinnert dich die Karte daran.</p>
     <p><b>Spiel importieren</b> auf der Startseite liest die Datei wieder ein. Gibt es das Spiel schon, fragt die App:</p>
-    <figure><img src="bilder/testen-und-sichern-2.png" width="556" height="229" loading="lazy" alt="Die Frage beim Import: Abbrechen, Als Kopie oder Ersetzen"></figure>
+    <figure><img src="bilder/testen-und-sichern-3.png" width="556" height="229" loading="lazy" alt="Die Frage beim Import: Abbrechen, Als Kopie oder Ersetzen"></figure>
     <ul>
-      <li><b>Ersetzen</b> überschreibt Spiel und Spielstand auf diesem Gerät.</li>
+      <li><b>Ersetzen</b> überschreibt Spiel, Spielstand und Merkpunkte auf diesem Gerät.</li>
       <li><b>Als Kopie</b> legt das Spiel ein zweites Mal an.</li>
     </ul>
   </section>

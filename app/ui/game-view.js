@@ -5,13 +5,12 @@ import { RELEASED, directionAt, press, release, settle, wantedOf } from '../doma
 import { bagOf, textOf } from '../domain/item.js';
 import { movesStanding } from '../domain/actor.js';
 import { cellsOf, hasSetOff, isJumping, isStanding, placeOf } from '../domain/movement.js';
-import { advancePlay, beginPlay, darknessOf, interact, speechOf } from '../domain/play.js';
+import { advancePlay, darknessOf, interact, speechOf } from '../domain/play.js';
 import { BagWindow } from './bag.js';
 import { RpgButton } from './base.js';
 import { darken, drawScene, shownOf } from './game-scene.js';
 import { PixelIcon } from './icons.js';
 import { createGameSound } from './game-sound.js';
-import { newSeed } from './store.js';
 import { SpeechBox } from './speech-box.js';
 import { BagButton, SoundButton, TouchCross, TouchSpeak } from './touch-buttons.js';
 import { drawBlocked } from './world-canvas.js';
@@ -34,22 +33,27 @@ const BAG_HINT = 'Tasche öffnen oder schließen (I)';
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
 
-/** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
+/** Emits: leave, progress(play) and in the test run mark, marks, restart. It keeps the game it began with. For its parent: replace(play) goes on elsewhere. */
 export const GameView = {
   components: { BagButton, BagWindow, PixelIcon, RpgButton, SoundButton, SpeechBox, TouchCross, TouchSpeak },
   props: {
-    game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
+    game: { type: Object, required: true },
+    /** Where it begins or goes on. */
+    initial: { type: Object, required: true },
+    isTest: Boolean, isPaused: Boolean,
+    /** Number of bookmarks. */
+    marks: { type: Number, default: 0 },
   },
-  emits: ['leave', 'progress'],
+  emits: ['leave', 'progress', 'mark', 'marks', 'restart'],
   setup(props, { emit }) {
-    const { game, start } = props;
+    const { game } = props;
     const canvas = ref(null);
     const head = ref(null);
     const showsBlocked = ref(false);
     const usesTouch = ref(matchMedia('(pointer: coarse)').matches);
 
     /** @type {import('../domain/play.js').Play} */
-    let play = props.resumed ?? beginPlay(game, start, newSeed());
+    let play = props.initial;
     const worldOf = ({ worldId }) => game.worlds.find(({ id }) => id === worldId);
     /** Of the player; a portal changes it. Shallow as everything of the game. */
     const shownWorld = shallowRef(worldOf(play));
@@ -199,7 +203,7 @@ export const GameView = {
       last = now;
       time += seconds * 1000;
       const before = play.mover;
-      if (!bag.value) set(advancePlay(game, play, wantedOf(controls), seconds));
+      if (!bag.value && !props.isPaused) set(advancePlay(game, play, wantedOf(controls), seconds));
       // A press during a text or a movement that nobody steers has no effect
       if (shown.value || !play.mover.step || hasSetOff(before, play.mover)) controls = settle(controls);
       draw();
@@ -269,9 +273,9 @@ export const GameView = {
       shown, box, onDone, speak, bag, bagWindow, chosen, toggleBag, BAG_HINT, isSoundOn: sound.isOn, toggleSound: sound.toggle,
       hasSound: sound.hasSound,
       hasBag: game.items.length > 0,
-      restart() {
+      replace(next) {
         bag.value = null;
-        set(beginPlay(game, start, newSeed()));
+        set(next);
       },
     };
   },
@@ -281,13 +285,14 @@ export const GameView = {
       <header v-if="isTest" ref="head" class="panel row bar game-head">
         <RpgButton title="Zurück zum Editor (Esc)" @click="$emit('leave')">‹ Editor</RpgButton>
         <h2>{{ world.name }}</h2>
-        <span class="muted">Testlauf</span>
         <span class="space"></span>
         <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Leertaste: ansprechen<template v-if="hasBag"> &nbsp; I: Tasche</template> &nbsp; Esc: zurück</span>
         <RpgButton v-if="hasBag" :gold="Boolean(bag)" :aria-pressed="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"><PixelIcon name="bag"/>Tasche</RpgButton>
         <SoundButton v-if="hasSound" :is-on="isSoundOn" @click="toggleSound"/>
         <RpgButton :gold="showsBlocked" :aria-pressed="showsBlocked" @click="showsBlocked = !showsBlocked">Begehbarkeit zeigen</RpgButton>
-        <RpgButton title="Zurück zum Startpunkt" @click="restart">Von vorn</RpgButton>
+        <RpgButton title="Diesen Stand merken, um später hierher zurückzukehren" @click="$emit('mark')">Merken</RpgButton>
+        <RpgButton :disabled="!marks" :title="marks ? 'Zu einem gemerkten Stand zurückkehren' : 'Noch nichts gemerkt'" @click="$emit('marks')">Merkpunkte<template v-if="marks"> ({{ marks }})</template></RpgButton>
+        <RpgButton title="Zurück zum Startpunkt" @click="$emit('restart')">Von vorn</RpgButton>
       </header>
       <div v-else class="game-buttons">
         <RpgButton @click="$emit('leave')">‹ Spiele</RpgButton>

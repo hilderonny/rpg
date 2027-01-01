@@ -23,6 +23,7 @@ const save = (game) => {
       { ...run, ruleId: 'other', follows: true, waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }, { ...createBlock('goto', 'c'), worldId: 'haus', x: 4, y: 6 }, createBlock('ask', 'd'), { ...createBlock('sound', 'e'), soundId: 'tuer' }] },
     ],
     song: null,
+    mark: null,
   };
 };
 /** Before version 16 there were no sounds. */
@@ -130,6 +131,16 @@ test('a file of version 13 opens, nobody is animated while standing', () => {
   const broken = JSON.parse(encodeGame(original));
   broken.game.actors[0].looks[1].movesStanding = 'ja';
   fails(JSON.stringify(broken), MESSAGES.damaged);
+});
+
+test('bookmarks survive the file, before version 17 there were none', () => {
+  const { game, saves: [save] } = content();
+  const marked = { game, saves: [save, { ...save, id: 's2', mark: /** @type {const} */ ('own') }] };
+  assert.deepEqual(decodeGame(encodeGame(marked)), marked);
+  const file = JSON.parse(encodeGame({ game, saves: [save] }));
+  delete file.saves[0].mark;
+  fails(JSON.stringify(file), MESSAGES.damaged);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 16 })), { game, saves: [save] });
 });
 
 test('a file of version 15 opens without sounds and music', () => {

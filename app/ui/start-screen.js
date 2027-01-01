@@ -6,7 +6,7 @@ import { MoreMenu, NameDialog, RpgButton, RpgDialog } from './base.js';
 import { GameCard } from './game-card.js';
 import { replacedSaveText } from './texts.js';
 import {
-  addGame, deleteSave, exportGame, findGame, findSave, games, importCopy, importGame, now, problem, readGameFile, ready, remove, rename,
+  addGame, endSave, exportGame, findGame, findSave, games, importCopy, importGame, now, problem, readGameFile, ready, remove, rename,
   restoreExample,
 } from './store.js';
 
@@ -31,7 +31,7 @@ export const StartScreen = {
     }
 
     async function restart(id) {
-      if (await deleteSave(id)) location.hash = `#/spielen/${encodeURIComponent(id)}`;
+      if (await endSave(id)) location.hash = `#/spielen/${encodeURIComponent(id)}`;
     }
     /** Of the game on this device and that in the file. */
     const savesText = ({ record, content }) =>
@@ -71,7 +71,7 @@ export const StartScreen = {
     <NameDialog v-if="dialog?.kind === 'rename'" title="Umbenennen" action="Übernehmen" :start="dialog.record.game.name"
       @close="close" @done="(name) => { rename(dialog.record.id, name); close(); }"/>
     <RpgDialog v-if="dialog?.kind === 'restart'" title="Von vorn beginnen?" @close="close">
-      <p>Dein Spielstand geht dabei verloren.</p>
+      <p>Dein bisheriger Spielstand bleibt als Merkpunkt erhalten. Du findest ihn im Editor unter „Testen“.</p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>
         <RpgButton gold @click="restart(dialog.record.id); close()">Von vorn beginnen</RpgButton>
@@ -86,7 +86,7 @@ export const StartScreen = {
       </template>
     </RpgDialog>
     <RpgDialog v-if="dialog?.kind === 'known'" title="Schon vorhanden" @close="close">
-      <p>„{{ dialog.record.game.name }}“ gibt es auf diesem Gerät schon. Ersetzen überschreibt das Spiel samt Spielstand mit der Datei.</p>
+      <p>„{{ dialog.record.game.name }}“ gibt es auf diesem Gerät schon. Ersetzen überschreibt das Spiel samt Spielstand und Merkpunkten mit der Datei.</p>
       <p v-if="savesText(dialog)">{{ savesText(dialog) }}</p>
       <template #buttons>
         <RpgButton @click="close">Abbrechen</RpgButton>

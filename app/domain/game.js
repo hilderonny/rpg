@@ -62,7 +62,7 @@ import { DEFAULT_PALETTE } from './palette.js';
  * song: as Play.song.
  * runs: rules at work, never waiting for a text; one whose text was open comes first and begins with it.
  * @typedef {{ id: string, gameId: string, savedAt: number, party: { actorId: string|null, values: Record<string, boolean|number>, items: Record<string, number>, look?: string }[], worldId: string, x: number, y: number, facing: Direction,
- *   motion: import('./movement.js').Motion|null, worlds: Record<string, Record<string, SavedThing>>, runs: import('./play.js').Run[], song: string|null }} Save
+ *   motion: import('./movement.js').Motion|null, worlds: Record<string, Record<string, SavedThing>>, runs: import('./play.js').Run[], song: string|null, mark: 'own'|'auto'|null }} Save  mark: null for the progress that goes on by itself, else a bookmark of the user or an automatic one (decision 0101)
  */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
