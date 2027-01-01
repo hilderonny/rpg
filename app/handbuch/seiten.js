@@ -20,6 +20,25 @@ export const GROUPS = [
       { file: 'schwimmen-und-springen.html', title: 'Schwimmen und springen' },
     ],
   },
+  {
+    name: 'Nachschlagen',
+    pages: [
+      { file: 'tilesets.html', title: 'Tilesets malen' },
+      { file: 'welten.html', title: 'Welten' },
+      { file: 'objekte.html', title: 'Objekte' },
+      { file: 'figuren.html', title: 'Figuren' },
+      { file: 'logik.html', title: 'Alle Logikblöcke' },
+      { file: 'gegenstaende.html', title: 'Gegenstände' },
+      { file: 'design.html', title: 'Design' },
+      { file: 'testen-und-sichern.html', title: 'Testen, spielen, sichern' },
+    ],
+  },
+  {
+    name: 'Beispiele',
+    pages: [
+      { file: 'beispiele.html', title: 'Fertige Logik zum Nachbauen' },
+    ],
+  },
 ];
 
 if (globalThis.document) {

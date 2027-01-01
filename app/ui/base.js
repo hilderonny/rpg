@@ -121,7 +121,8 @@ export const TilePicture = {
   },
   setup(props) {
     const canvas = ref(null);
-    onMounted(() => watchEffect(() => putPicture(canvas.value.getContext('2d'), props, props.palette)));
+    // after the canvas has its new size, because that empties it
+    onMounted(() => watchEffect(() => putPicture(canvas.value.getContext('2d'), props, props.palette), { flush: 'post' }));
     return { canvas };
   },
   template: `<canvas ref="canvas" class="tile" :width="width" :height="height"

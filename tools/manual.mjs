@@ -6,9 +6,11 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PAGES } from './manual-pages.mjs';
+import { PAGES as TUTORIALS } from './manual-pages.mjs';
 import { createReader } from './manual-reader.mjs';
+import { REFERENCE } from './manual-reference.mjs';
 
+const PAGES = { ...TUTORIALS, ...REFERENCE };
 const PORT = 8123;
 /** Pages in work at the same time. More would make the test runs stutter. */
 const AT_ONCE = 4;

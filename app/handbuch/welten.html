@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welten</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Welten</h1>
+  <p>Eine Welt ist eine Karte aus Feldern. Du malst sie in Ebenen übereinander, legst fest, wo man laufen kann, und setzt Objekte und Figuren hinein.</p>
+  <p class="facts">Schritt für Schritt: <a href="erstes-spiel.html">Dein erstes Spiel</a> und <a href="haus-betreten.html">Ein Haus betreten</a>.</p>
+
+  <section>
+    <h2>Der Bereich auf einen Blick</h2>
+    <figure><img src="bilder/welten-1.png" width="1440" height="900" alt="Der Bereich „Welten“ mit der Welt „Quellental“, gewählt ist das Wasser"></figure>
+    <ol class="steps">
+      <li><b>Neue Welt</b> fragt nach Name und Größe. Die drei Punkte neben der gewählten Welt führen zu Umbenennen, Größe ändern, Duplizieren und Löschen.</li>
+      <li>Die Ebenen. <b>Ebene</b> legt eine neue über der gewählten an.</li>
+      <li><b>Tiles</b> malt, <b>Begehbarkeit</b> sperrt Felder, <b>Objekte</b> setzt Objekte und Figuren.</li>
+      <li>Die Ansicht verkleinern und vergrößern, von 100 bis 400 %. Rechts daneben schaltest du das Raster ein und aus.</li>
+      <li>Blendet die anderen Ebenen ab, damit du die gewählte besser siehst.</li>
+      <li>Das Tile, mit dem du malst. <b>Leer</b> macht Felder wieder frei.</li>
+      <li>Die Animation des Tiles.</li>
+      <li><b>Fahne setzen</b> bestimmt, wo das Spiel beginnt. Die Pfeile darunter sagen, wohin die Spielfigur dabei blickt.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Größe</h2>
+    <ul>
+      <li>Eine Welt hat höchstens 2000 × 2000 Felder. Vorgeschlagen sind 40 × 30.</li>
+      <li><b>Größe ändern</b> fügt an jeder Seite Felder an. Eine Zahl mit Minus nimmt welche weg.</li>
+      <li>Ein Feld ist 16 × 16 Pixel groß, wenn du beim Anlegen nichts anderes einträgst. Danach steht das fest.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Ebenen</h2>
+    <p>Was in der Liste oben steht, verdeckt alles darunter. Ziehen sortiert die Ebenen, das Auge blendet eine Ebene nur im Editor aus. Eine neue Welt beginnt mit „Boden“, „Objekte“ und „Wipfel“.</p>
+    <p>Die Ebene mit den Fußspuren trägt die Figuren. Was darüber liegt, zum Beispiel Baumwipfel, verdeckt sie.</p>
+    <figure><img src="bilder/welten-2.png" width="556" height="618" loading="lazy" alt="Die Einstellungen der Ebene „Wolken“"></figure>
+    <p>Über die drei Punkte einer Ebene und <b>Bearbeiten</b> stellst du ein:</p>
+    <ul>
+      <li><b>Figuren bewegen sich auf dieser Ebene:</b> Genau eine Ebene je Welt trägt sie.</li>
+      <li><b>Deckkraft:</b> 100 % ist undurchsichtig, 0 % unsichtbar.</li>
+      <li><b>Zieht von selbst:</b> Die Ebene wandert, zum Beispiel Wolken oder Nebel, mit bis zu 200 Punkten pro Sekunde. Die Ebene der Figuren steht immer still.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Animierte Tiles</h2>
+    <p>Steht <b>Animation</b> auf 4, wechselt sich das gewählte Tile mit seinen drei Nachfolgern im Tileset ab. Bis zu 16 Tiles sind möglich, jedes ist 50 bis 5000 Millisekunden zu sehen, zu Beginn 250. Die Einstellung gehört zu den Feldern, die du danach malst. Dasselbe Tile kann also an anderer Stelle stillstehen.</p>
+  </section>
+
+  <section>
+    <h2>Begehbarkeit</h2>
+    <p>Alle Felder sind zuerst begehbar. Unter <b>Begehbarkeit</b> sperrst du Felder mit <b>Gesperrt</b> und gibst sie mit <b>Begehbar</b> wieder frei. Das gilt für das Feld, gleich welches Tile darauf liegt. Hindernisse, die sich im Spiel ändern, baust du besser als <a href="objekte.html">Objekte</a>.</p>
+  </section>
+
+  <section>
+    <h2>Die Ansicht bewegen</h2>
+    <ul>
+      <li><b>Mausrad</b> verschiebt die Karte.</li>
+      <li><b>Mittlere Maustaste</b> oder <b>Leertaste und Ziehen</b> verschieben sie in jede Richtung.</li>
+      <li><b>Strg und Mausrad</b> ändern die Größe der Ansicht.</li>
+    </ul>
+  </section>
+</main>
+</div>
+</body>
+</html>

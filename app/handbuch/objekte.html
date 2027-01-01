@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objekte</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Objekte</h1>
+  <p>Türen, Hebel, Truhen, Schilder und Wasser sind Objekte. Ein Objekt hat ein Bild, Eigenschaften und eine Logik. Du baust es einmal als Vorlage und setzt es beliebig oft.</p>
+  <p class="facts">Schritt für Schritt: <a href="wegweiser.html">Einen Wegweiser aufstellen</a> und <a href="hebel-und-tuer.html">Ein Hebel öffnet eine Tür</a>.</p>
+
+  <section>
+    <h2>Die Vorlage</h2>
+    <figure><img src="bilder/objekte-1.png" width="1440" height="900" alt="Der Bereich „Objekte“ mit der Vorlage „Tür“"></figure>
+    <ol class="steps">
+      <li><b>Neues Objekt</b> legt eine Vorlage an. Die drei Punkte neben der gewählten führen zu Umbenennen, Duplizieren und Löschen.</li>
+      <li><b>Bild wählen</b> nimmt ein Tile aus einem Tileset für Welten.</li>
+      <li><b>Animation</b> lässt das Bild mit den folgenden Tiles wechseln.</li>
+      <li><b>+ Eigenschaft</b> gibt dem Objekt ein Gedächtnis.</li>
+      <li>Die Logik sagt, was wann passiert.</li>
+      <li>Die Blöcke, aus denen du sie baust. Alle stehen unter <a href="logik.html">Alle Logikblöcke</a>.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Eigenschaften</h2>
+    <ul>
+      <li><b>begehbar</b> hat jedes Objekt. Steht es auf „nein“, hält das Objekt alle auf.</li>
+      <li>Eigene Eigenschaften sind <b>Ja/Nein</b> oder eine <b>Zahl</b> bis 999 999, auch mit Minus, zum Beispiel „offen“ oder „Münzen“.</li>
+      <li>Der Wert, der hier steht, gilt am Anfang des Spiels. Blöcke ändern ihn.</li>
+      <li>Ein Klick auf den Namen benennt die Eigenschaft um, das Kreuz löscht sie.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Objekte in die Welt setzen</h2>
+    <p>Unter <b>Welten</b>, <b>Objekte</b> wählst du unten ein Objekt und klickst auf ein Feld. Gesetzte Objekte lassen sich verschieben, indem du sie ziehst. Zum Löschen wählst du unten <b>Entfernen</b> und klickst sie an.</p>
+    <p>Klickst du ein gesetztes Objekt an, stehen rechts seine eigenen Einstellungen:</p>
+    <figure><img src="bilder/objekte-2.png" width="452" height="1180" loading="lazy" alt="Die Einstellungen einer gesetzten Tür mit eigener Logik"></figure>
+    <ol class="steps">
+      <li>Der Name. Blöcke anderer Objekte meinen dieses hier mit seinem Namen.</li>
+      <li>Eigenschaften dürfen von der Vorlage abweichen. So ist eine von vielen Türen schon offen.</li>
+      <li>Die Logik. Änderst du hier etwas, bekommt dieses Objekt seine eigene. Alle anderen folgen weiter der Vorlage.</li>
+      <li><b>Zurück zur Vorlage</b> verwirft die eigene Logik.</li>
+    </ol>
+    <div class="tip"><h3>Tipp</h3><p>Ändere am besten die Vorlage, solange alle gleich sein sollen. Eigene Logik brauchst du, wenn zum Beispiel jeder Hebel eine andere Tür öffnet.</p></div>
+  </section>
+
+  <section>
+    <h2>Ein Ziel in der Welt anklicken</h2>
+    <p>In der Logik eines gesetzten Objekts klickst du auf das Feld „Dieses“ und danach in der Welt auf das Objekt oder die Figur, die gemeint ist. Esc bricht ab. Die Vorlage kennt die Welt nicht, dort stehen nur „Dieses“, die Spielfigur und „Alle …“ zur Wahl.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

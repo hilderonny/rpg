@@ -7,6 +7,9 @@ const CELL = 16;
 const ZOOM = 2;
 /** Milliseconds until a step, a turn or a text has come, also on a slow computer. */
 const STEP = 800;
+/** Side of a cell in the test run, and where the row of the flag of the example game begins. */
+const PLAY_CELL = 80;
+const FLAG_TOP = 447;
 
 /** @typedef {import('playwright').Locator} Locator */
 /** @typedef {{ x: number, y: number, width: number, height: number }} Box */
@@ -24,10 +27,11 @@ export function createReader(page, { address, pathOf }) {
    * Takes the next picture.
    * @param {Locator|Box} area
    * @param {[Locator|Box, number, ('left'|'right'|'inside'|'above'|'below')?][]} [marks] number at the upper right corner, or at another place
+   * @param {import('playwright').Page} [screen] another page than that of the reader
    */
-  async function shoot(area, marks = []) {
+  async function shoot(area, marks = [], screen = page) {
     await settle();
-    await page.evaluate(() => document.fonts.ready);
+    await screen.evaluate(() => document.fonts.ready);
     const boxOf = async (target) => {
       const box = 'boundingBox' in target ? await target.boundingBox() : target;
       assert.ok(box, `not visible: ${target}`);
@@ -44,7 +48,7 @@ export function createReader(page, { address, pathOf }) {
         above: { left: middle.x, top: box.y - MARK + 2 },
         below: { left: middle.x, top: box.y + box.height + 2 },
       }[side];
-      await page.evaluate(({ left, top, number, size }) => {
+      await screen.evaluate(({ left, top, number, size }) => {
         const mark = document.createElement('b');
         mark.className = 'manual-mark';
         mark.textContent = String(number);
@@ -53,8 +57,8 @@ export function createReader(page, { address, pathOf }) {
       }, { left, top, number, size: MARK });
     }
     count++;
-    await page.screenshot({ path: pathOf(count), clip: await boxOf(area) });
-    await page.evaluate(() => document.querySelectorAll('.manual-mark').forEach((mark) => mark.remove()));
+    await screen.screenshot({ path: pathOf(count), clip: await boxOf(area) });
+    await screen.evaluate(() => document.querySelectorAll('.manual-mark').forEach((mark) => mark.remove()));
   }
 
   /** Around several things, with a margin. @param {Locator[]} targets @returns {Promise<Box>} */
@@ -264,11 +268,24 @@ export function createReader(page, { address, pathOf }) {
     assert.equal(await page.locator('.game-head h2').textContent(), name);
   }
 
+  /** Waits until a cell near the flag of the example game looks different, because somebody came or went. @param {number} x @param {number} y @param {() => Promise<void>} [act] @param {number} [reach] cells around it that count too */
+  async function expectChange(x, y, act = async () => {}, reach = 0) {
+    const side = (1 + 2 * reach) * PLAY_CELL - 20;
+    const clip = { x: (x - reach) * PLAY_CELL + 10, y: FLAG_TOP + (y - 8 - reach) * PLAY_CELL + 10, width: side, height: side };
+    const before = await page.screenshot({ clip });
+    await act();
+    for (let tries = 0; tries < 40; tries++) {
+      if (!before.equals(await page.screenshot({ clip }))) return;
+      await settle();
+    }
+    assert.fail(`nothing changed on ${x}, ${y}`);
+  }
+
   return {
     page, address, button, dialog, settle, shoot, around, openExample, openArea, view, enterName, newThing, choosePicture, setPicture, newProperty,
     cellBox, clickOn, pointAway, dragThrough, fillCells, entry, place, goalBox, supply, logic, block, inside, drag, choose, write, shootLogic, pictureSlot,
     slot, strip, tile, layer, listed, property, amount, color, tool, canvas, paint,
-    test, press, leaveTest, expectText, expectNoText, expectWorld,
+    test, press, leaveTest, expectText, expectNoText, expectWorld, expectChange,
     /** Areas of the screen that pages show. */
     AREAS: {
       screen: { x: 0, y: 0, width: 1440, height: 900 },

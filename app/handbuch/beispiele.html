@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fertige Logik zum Nachbauen</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Fertige Logik zum Nachbauen</h1>
+  <p>Acht Bausteine, die in vielen Spielen vorkommen. Baue sie nach und ändere sie, bis sie zu deiner Geschichte passen.</p>
+  <p class="facts">Was die einzelnen Blöcke können, steht unter <a href="logik.html">Alle Logikblöcke</a>.</p>
+
+  <section>
+    <h2>Umherstreifen</h2>
+    <p>Die Figur geht ein Feld in irgendeine Richtung, macht eine Pause und geht weiter.</p>
+    <figure><img src="bilder/beispiele-figuren-1.png" width="558" height="260" alt="Immer wieder: Bewege diese Figur zufällig, warte 1000 Millisekunden"></figure>
+    <p><b>Ändern:</b> Eine längere Pause bei <b>Warte</b> macht sie gemütlicher, mehr Millisekunden bei <b>Bewege</b> langsamer.</p>
+  </section>
+
+  <section>
+    <h2>Einen Weg ablaufen</h2>
+    <p>Die Figur geht zwei Felder nach rechts, wartet und geht zurück. Steht jemand im Weg, wartet sie.</p>
+    <figure><img src="bilder/beispiele-figuren-2.png" width="558" height="402" loading="lazy" alt="Immer wieder: nach rechts, warten, nach links, warten"></figure>
+    <p><b>Ändern:</b> Mehr Felder machen den Weg länger. Erhöhe dann auch die Zeit, sonst rennt sie. Mit <b>nach unten</b> und <b>nach oben</b> dazwischen läuft sie im Kreis um ein Haus.</p>
+  </section>
+
+  <section>
+    <h2>Der Spielfigur folgen</h2>
+    <p>Die Figur läuft hinterher und bleibt neben dir stehen. Läufst du länger gegen sie, macht sie Platz.</p>
+    <figure><img src="bilder/beispiele-figuren-3.png" width="558" height="207" loading="lazy" alt="Immer wieder: Bewege diese Figur zur Spielfigur"></figure>
+    <p><b>Ändern:</b> Lege ein <b>Falls</b> darum, das eine Eigenschaft der Spielfigur prüft, zum Beispiel „hat Mia gefunden“. Dann folgt sie erst ab diesem Moment.</p>
+  </section>
+
+  <section>
+    <h2>Einen Felsbrocken schieben</h2>
+    <p>Läufst du gegen das Objekt, rutscht es ein Feld weiter, solange dort frei ist. Es darf nicht begehbar sein.</p>
+    <figure><img src="bilder/beispiele-objekte-1.png" width="558" height="207" loading="lazy" alt="Wenn angestoßen: Bewege dieses in Blickrichtung, 1 Feld"></figure>
+    <p><b>Ändern:</b> Mit <b>Falls</b> Spielfigur „ist stark“ braucht man dafür erst einen Gegenstand.</p>
+  </section>
+
+  <section>
+    <h2>Eine Klippe hinunterspringen</h2>
+    <p>Wer auf die Klippe tritt, landet ein Feld tiefer. Hinauf geht es nicht, denn auch von unten schiebt sie dich zurück. Das Objekt ist begehbar.</p>
+    <figure><img src="bilder/beispiele-objekte-2.png" width="558" height="207" loading="lazy" alt="Wenn betreten: Bewege Spielfigur nach unten, 1 Feld"></figure>
+    <p><b>Ändern:</b> Für eine hohe Klippe stellst du mehr Felder ein und statt „gehend“ <b>springend</b>.</p>
+  </section>
+
+  <section>
+    <h2>Ein Schild, das beim zweiten Mal etwas anderes sagt</h2>
+    <p>Das Objekt hat eine eigene Eigenschaft „gelesen“, Ja/Nein. Beim ersten Mal kommt der Text unter <b>sonst</b>, danach immer der obere.</p>
+    <figure><img src="bilder/beispiele-objekte-3.png" width="558" height="528" loading="lazy" alt="Wenn angesprochen: Falls gelesen ja, zeige den zweiten Text, sonst den ersten und setze gelesen auf ja"></figure>
+    <p><b>Ändern:</b> Dasselbe geht bei Figuren: Beim ersten Treffen stellen sie sich vor, danach grüßen sie nur noch.</p>
+  </section>
+
+  <section>
+    <h2>Ein Hebel für viele Türen</h2>
+    <p>„Alle Tor“ meint jedes Tor in derselben Welt. Ein Hebel öffnet sie mit zwei Blöcken. Der oberste Block legt den Hebel selbst um.</p>
+    <figure><img src="bilder/beispiele-objekte-4.png" width="558" height="277" loading="lazy" alt="Wenn angesprochen: Setze dieses Bild auf umgelegten Hebel, setze alle Tor Bild auf offen, setze alle Tor begehbar auf ja"></figure>
+    <p><b>Ändern:</b> Nimm eine eigene Vorlage, zum Beispiel „Rotes Tor“, damit nur ein Teil der Tore aufgeht. Für ein einzelnes Tor siehe <a href="hebel-und-tuer.html">Ein Hebel öffnet eine Tür</a>.</p>
+  </section>
+
+  <section>
+    <h2>Eine Truhe, die einmal etwas gibt</h2>
+    <p>Die Truhe merkt sich mit der Eigenschaft „geöffnet“, dass sie schon offen war. Beim ersten Mal wechselt ihr Bild, und ein Apfel wandert in die Tasche.</p>
+    <figure><img src="bilder/beispiele-objekte-5.png" width="558" height="634" loading="lazy" alt="Wenn angesprochen: Falls geöffnet ja, zeige leer, sonst setze geöffnet und Bild, gib 1 Apfel, zeige Text"></figure>
+    <p><b>Ändern:</b> Anderer Gegenstand, andere Anzahl. Soll sie verschlossen sein, hilft <a href="schluessel-und-truhe.html">Schlüssel und Truhe</a>.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

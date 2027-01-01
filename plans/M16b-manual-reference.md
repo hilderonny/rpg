@@ -46,7 +46,7 @@ Group "Beispiele", `beispiele.html`, "Fertige Logik zum Nachbauen": each with a 
 `docs/architecture/manual.md`, `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] `node tools/manual.mjs` runs through without error
-- [ ] Nothing useful of the old README is missing in the manual
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] `node tools/manual.mjs` runs through without error
+- [x] Nothing useful of the old README is missing in the manual
+- [x] Docs and `docs/status.md` updated in the same commit

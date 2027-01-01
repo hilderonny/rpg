@@ -48,3 +48,11 @@ test('the overview links to every page', () => {
 test('the offline copy leaves the manual out', () => {
   assert.deepEqual(expectedPrecache().files.filter((file) => file.startsWith(ROOT)), []);
 });
+
+test('the reference explains every block', () => {
+  const kinds = readFileSync(join(APP, 'ui/logic-block.js'), 'utf8').match(/export const KINDS = \{([\s\S]*?)\n\};/)?.[1] ?? '';
+  const labels = [...kinds.matchAll(/label: '([^']+)'/g)].map(([, label]) => label);
+  assert.ok(labels.length >= 9);
+  const reference = pages.find(({ file }) => file === 'logik.html')?.text ?? '';
+  for (const label of labels) assert.ok(reference.includes(`<h2>${label}</h2>`), label);
+});

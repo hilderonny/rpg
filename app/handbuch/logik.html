@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alle Logikblöcke</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Alle Logikblöcke</h1>
+  <p>Die Logik sagt einem Objekt oder einer Figur, was wann passiert. Du baust sie aus Blöcken. Hier steht jeder Block mit allem, was er kann.</p>
+  <p class="facts">Wie Blöcke zusammenspielen, lernst du am besten in den Tutorials, zuerst in <a href="wegweiser.html">Einen Wegweiser aufstellen</a>.</p>
+
+  <section>
+    <h2>Mit Blöcken bauen</h2>
+    <ul>
+      <li><b>Klicken</b> auf einen Block unten hängt ihn ans Ende der Logik.</li>
+      <li><b>Ziehen</b> setzt ihn genau dorthin, wo du ihn loslässt, auch in die Fächer anderer Blöcke.</li>
+      <li><b>Zurückziehen</b> nach unten löscht einen Block. <b>Entf</b> löscht den angeklickten.</li>
+      <li><b>Alt</b> mit <b>Pfeil nach oben</b> oder <b>unten</b> verschiebt den angeklickten Block.</li>
+    </ul>
+    <p>Die Blöcke laufen von oben nach unten. In eine Logik passen 200 Blöcke, ineinander höchstens 8 Stufen tief. Ein rot umrandetes Feld ist noch leer, sein Block wird übersprungen.</p>
+  </section>
+
+  <section>
+    <h2>Wenn … und Immer wieder</h2>
+    <p>Jede Logik beginnt mit <b>Wenn …</b> Das Feld darin sagt, wann es losgeht. Ein Objekt kann mehrere davon haben.</p>
+    <figure><img src="bilder/logik-1.png" width="558" height="686" alt="Die sechs Auslöser untereinander"></figure>
+    <ol class="steps">
+      <li><b>angesprochen:</b> Die Spielfigur steht davor, schaut hin, und du drückst die Leertaste oder A.</li>
+      <li><b>angestoßen:</b> Die Spielfigur will auf ein Objekt laufen, das nicht begehbar ist. Das zählt einmal, bis du die Taste loslässt. Nur für Objekte.</li>
+      <li><b>betreten:</b> Die Spielfigur kommt auf dem Feld an. Dafür muss das Objekt begehbar sein.</li>
+      <li><b>verlassen:</b> Die Spielfigur geht vom Feld herunter.</li>
+      <li><b>Immer wieder:</b> läuft von selbst und beginnt nach dem letzten Block von vorn. Gut für Figuren, die umhergehen.</li>
+      <li><b>„offen“ sich ändert:</b> eine eigene Eigenschaft bekommt einen neuen Wert, gleich durch welchen Block.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Wer ist gemeint?</h2>
+    <p>Die meisten Blöcke haben ein Feld für ihr Ziel:</p>
+    <ul>
+      <li><b>Dieses</b> oder <b>Diese Figur</b>: wem die Logik gehört.</li>
+      <li><b>Spielfigur</b>: die Figur mit dem Stern.</li>
+      <li>Ein bestimmtes Objekt oder eine bestimmte Figur. Das geht nur bei gesetzten, du klickst sie in der Welt an.</li>
+      <li><b>Alle …</b>: alle gesetzten einer Vorlage in derselben Welt. Das gibt es nur bei <b>Setze</b>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Falls …</h2>
+    <figure><img src="bilder/logik-2.png" width="516" height="181" loading="lazy" alt="Falls dieses offen ist ja, darunter ein Fach, dann „sonst“ mit einem zweiten Fach"></figure>
+    <p>Prüft eine Eigenschaft. Stimmt es, laufen die Blöcke im oberen Fach, sonst die unter <b>sonst</b>. Ein Fach darf leer bleiben.</p>
+    <ul>
+      <li>Zahlen prüfst du mit <b>ist</b>, <b>mindestens</b> oder <b>höchstens</b>.</li>
+      <li>Auch <b>Bild</b>, <b>begehbar</b>, <b>Blickrichtung</b>, <b>sichtbar</b> und <b>Aussehen</b> lassen sich prüfen, je nachdem, wer gemeint ist.</li>
+      <li>Bei der Spielfigur stehen auch die Gegenstände zur Wahl: „Schlüssel mindestens 1“.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Setze …</h2>
+    <figure><img src="bilder/logik-3.png" width="340" height="53" loading="lazy" alt="Setze dieses offen auf ja"></figure>
+    <p>Ändert eine Eigenschaft, das Bild, die Begehbarkeit, die Blickrichtung, die Sichtbarkeit oder das Aussehen.</p>
+    <ul>
+      <li>Zahlen stellst du <b>auf</b> einen Wert oder änderst sie <b>um</b> einen Wert, auch mit Minus. Dann heißt der Block <b>Ändere</b>.</li>
+      <li>Beim <b>Bild</b> wählst du die Animation gleich mit. <b>Leer</b> lässt das Objekt verschwinden.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Gib …</h2>
+    <figure><img src="bilder/logik-4.png" width="358" height="53" loading="lazy" alt="Gib der Spielfigur 1 Apfel"></figure>
+    <p>Legt Gegenstände in die Tasche, umgestellt auf <b>Nimm</b> holt er sie heraus. Mehr als 99 von einer Sorte passen nicht hinein, und weniger als 0 werden es nie. Einen Text zeigt der Block nicht, dafür nimmst du <b>Zeige</b>.</p>
+  </section>
+
+  <section>
+    <h2>Zeige …</h2>
+    <figure><img src="bilder/logik-5.png" width="274" height="91" loading="lazy" alt="Zeige zwei Zeilen Text"></figure>
+    <p>Zeigt einen Text mit bis zu zwei Zeilen. Das Spiel wartet, bis du weitertippst. Längere Gespräche baust du aus mehreren <b>Zeige</b> hintereinander. Ein Name wie „Mia:“ am Anfang sagt, wer spricht. Je Zeile sind 200 Zeichen möglich. Was nicht in den Dialog passt, kommt beim Weitertippen.</p>
+  </section>
+
+  <section>
+    <h2>Frage …</h2>
+    <figure><img src="bilder/logik-6.png" width="516" height="280" loading="lazy" alt="Frage mit den Antworten Ja und Nein, jede mit einem eigenen Fach"></figure>
+    <p>Zeigt einen Text und darüber 1 bis 4 Antworten mit je 40 Zeichen. Nach der Wahl laufen die Blöcke unter dieser Antwort. <b>+ Antwort</b> fügt eine hinzu, das Kreuz löscht sie. Soll sich das Spiel die Antwort merken, setze darunter eine Eigenschaft, wie in <a href="um-hilfe-bitten.html">Jemand bittet um Hilfe</a>.</p>
+  </section>
+
+  <section>
+    <h2>Bewege …</h2>
+    <figure><img src="bilder/logik-7.png" width="373" height="89" loading="lazy" alt="Bewege Spielfigur nach rechts, 3 Felder weit in 750 Millisekunden, gehend"></figure>
+    <p>Bewegt die Spielfigur, eine andere Figur oder ein Objekt um 1 bis 200 Felder. Die Zeit in Millisekunden gilt für den ganzen Weg: 250 für 1 Feld und 750 für 3 Felder sind normales Gehtempo.</p>
+    <ul>
+      <li><b>Richtungen:</b> nach oben, rechts, unten und links, dazu <b>in Blickrichtung</b>, <b>zufällig</b> und <b>zur Spielfigur</b>. Bei Objekten ist „in Blickrichtung“ die Richtung, in die die Spielfigur schaut.</li>
+      <li><b>gehend:</b> Feld für Feld. Steht eine Figur im Weg, wartet der Block. An Mauern und Objekten ist Schluss.</li>
+      <li><b>springend:</b> in einem Satz über alles hinweg. Nur das Feld am Ende muss frei sein. Ist es das nicht, dreht sich die Figur nur um.</li>
+    </ul>
+    <div class="tip"><h3>Tipp</h3><p>Beim Springen hebt die Figur nicht von selbst ab. Male dafür ein eigenes Aussehen und schalte es vorher mit Setze ein. Für einen Sprung auf der Stelle hakst du „auch im Stehen animieren“ an und legst ein Warte zwischen zwei Setze.</p></div>
+  </section>
+
+  <section>
+    <h2>Lass darauf</h2>
+    <figure><img src="bilder/logik-8.png" width="220" height="53" loading="lazy" alt="Lass die Spielfigur darauf"></figure>
+    <p>Lässt die Spielfigur auf ein Objekt, das sonst nicht begehbar ist. Der Block wirkt nur unter <b>Wenn angestoßen</b>, meist in einem <b>Falls</b>: Wer schwimmen kann, darf ins Wasser. Es gibt ihn nur bei Objekten.</p>
+  </section>
+
+  <section>
+    <h2>Warte …</h2>
+    <figure><img src="bilder/logik-9.png" width="177" height="53" loading="lazy" alt="Warte 1000 Millisekunden"></figure>
+    <p>Macht eine Pause von 50 bis 600 000 Millisekunden. 1000 sind eine Sekunde. Das übrige Spiel läuft weiter.</p>
+  </section>
+
+  <section>
+    <h2>Öffne …</h2>
+    <figure><img src="bilder/logik-10.png" width="304" height="89" loading="lazy" alt="Öffne Welt Quellental, Blickrichtung nach oben"></figure>
+    <p>Bringt die Spielfigur in eine andere Welt oder an eine andere Stelle derselben Welt. Ein Klick auf das Ziel zeigt alle Welten, dort klickst du das Feld an. <b>Blickrichtung</b> sagt, wohin die Spielfigur danach schaut. Der Rückweg ist ein eigenes Objekt, siehe <a href="haus-betreten.html">Ein Haus betreten</a>.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figuren</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Figuren</h1>
+  <p>Zu den Figuren gehören deine Spielfigur und alle, denen sie begegnet. Sie haben Tiles für vier Blickrichtungen und können mehrere Aussehen haben.</p>
+  <p class="facts">Schritt für Schritt: <a href="um-hilfe-bitten.html">Jemand bittet um Hilfe</a>.</p>
+
+  <section>
+    <h2>Der Bereich auf einen Blick</h2>
+    <figure><img src="bilder/figuren-1.png" width="1440" height="900" alt="Der Bereich „Figuren“ mit dem Helden"></figure>
+    <ol class="steps">
+      <li><b>Neue Figur</b> legt eine Figur an.</li>
+      <li>Unter <b>Logik</b> stehen Verhalten und Eigenschaften.</li>
+      <li><b>+ Aussehen</b> legt ein weiteres Aussehen an.</li>
+      <li>Die vier Blickrichtungen. Klicke eine an und wähle unten ihr Tile. In der Mitte läuft die Figur zur Probe.</li>
+      <li>Die Tiles aus den Tilesets für Figuren.</li>
+      <li><b>Animation</b> läuft beim Gehen. Im Stehen ist das erste Tile zu sehen.</li>
+      <li><b>Tempo:</b> So lange dauert ein Schritt, von 50 bis 2000 Millisekunden. Es gilt, wenn du die Figur selbst steuerst.</li>
+      <li><b>auch im Stehen animieren</b> ist gut für Wesen, die schweben oder flackern.</li>
+    </ol>
+    <div class="tip"><h3>Tipp</h3><p>Für den Anfang reicht „Nach unten“. Leere Richtungen sehen genauso aus.</p></div>
+  </section>
+
+  <section>
+    <h2>Die Spielfigur</h2>
+    <p>Die Figur mit dem Stern spielst du selbst. <b>Als Spielfigur</b> rechts unten gibt den Stern weiter. Die Spielfigur braucht keine Logik, aber ihre Eigenschaften sind wichtig: Sie gelten in allen Welten und merken sich, was in der Geschichte schon passiert ist.</p>
+  </section>
+
+  <section>
+    <h2>Aussehen</h2>
+    <p>Ein Aussehen ist zum Beispiel „Gehen“, „Schwimmen“ oder „Rennen“, jedes mit eigenen Tiles und eigenem Tempo. Das erste gilt am Anfang. Der Block <b>Setze</b> schaltet um: Setze Spielfigur Aussehen auf „Schwimmen“. Fehlt einer Richtung das Tile, gilt „Nach unten“ desselben Aussehens, danach das erste Aussehen.</p>
+    <p>Wie das beim Schwimmen geht, zeigt <a href="schwimmen-und-springen.html">Schwimmen und springen</a>.</p>
+  </section>
+
+  <section>
+    <h2>Figuren in der Welt</h2>
+    <p>Unter <b>Welten</b>, <b>Objekte</b>, <b>Figuren</b> setzt du alle außer der Spielfigur in die Welt. Dort gilt dasselbe wie für <a href="objekte.html">Objekte</a>: Jede gesetzte Figur kann eigene Werte und eine eigene Logik haben. Dazu kommen:</p>
+    <ul>
+      <li><b>Blickrichtung:</b> wohin die Figur am Anfang schaut. Wer angesprochen wird, dreht sich zur Spielfigur.</li>
+      <li><b>sichtbar:</b> Eine unsichtbare Figur ist nicht da. Man kann durch ihr Feld laufen und sie nicht ansprechen.</li>
+    </ul>
+    <p>Fertiges Verhalten wie Umherstreifen und Folgen steht unter <a href="beispiele.html">Fertige Logik zum Nachbauen</a>.</p>
+  </section>
+
+  <section id="gross">
+    <h2>Große und breite Figuren</h2>
+    <p>Eine Figur steht immer auf genau einem Feld, auch wenn ihr Bild größer ist. Nur dieses Feld hält andere auf. Nach oben darf das Bild beliebig herausragen. In der Breite kommt es auf die Tile-Größe an, hier auf Feldern mit 16 Pixeln:</p>
+    <figure><img src="bilder/figuren-2.png" width="352" height="128" loading="lazy" alt="Drei Figuren auf dem Raster: 16, 24 und 32 Pixel breit, die Zahl steht unter dem Feld, auf dem sie stehen"></figure>
+    <ol class="steps">
+      <li><b>16 Pixel breit:</b> Das Bild füllt genau sein Feld.</li>
+      <li><b>24 Pixel breit:</b> Das Bild steht mittig und ragt links und rechts je 4 Pixel heraus.</li>
+      <li><b>32 Pixel breit:</b> Das Bild beginnt links am Feld und ragt ein ganzes Feld nach rechts heraus. Die Figur steht auf dem linken der beiden Felder.</li>
+    </ol>
+    <div class="tip"><h3>Tipp</h3><p>Soll eine breite Figur mittig stehen, male sie in Tiles mit 24 Pixeln Breite.</p></div>
+  </section>
+</main>
+</div>
+</body>
+</html>

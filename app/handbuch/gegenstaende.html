@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gegenstände</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Gegenstände</h1>
+  <p>Gegenstände kommen in die Tasche der Spielfigur: Schlüssel, Äpfel, eine Laterne. Manche verleihen ihr Fähigkeiten.</p>
+  <p class="facts">Schritt für Schritt: <a href="schluessel-und-truhe.html">Schlüssel und Truhe</a>.</p>
+
+  <section>
+    <h2>Der Bereich auf einen Blick</h2>
+    <figure><img src="bilder/gegenstaende-1.png" width="1440" height="900" alt="Der Bereich „Gegenstände“ mit der Laterne"></figure>
+    <ol class="steps">
+      <li><b>Neuer Gegenstand</b> legt einen an. Ziehen sortiert die Liste. In dieser Reihenfolge stehen sie auch in der Tasche.</li>
+      <li>Das Bild, ein Tile aus einem Tileset für Welten.</li>
+      <li>Die Beschreibung, bis zu zwei Zeilen. Darunter siehst du, wie sie in der Tasche aussieht.</li>
+      <li><b>Eigenschaften der Spielfigur:</b> Was angehakt ist, steht auf „ja“, solange der Gegenstand in der Tasche ist.</li>
+      <li><b>Anzahl in der Tasche</b> am Anfang des Spiels. Praktisch zum Testen: 1 eintragen und sofort ausprobieren.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Fähigkeiten verleihen</h2>
+    <p>Die Laterne verleiht „hat Licht“, die Flossen „kann schwimmen“. Jedes <b>Falls</b> kann das prüfen, ohne den Gegenstand zu kennen. Neue Eigenschaften legst du bei der Spielfigur unter <b>Figuren</b>, <b>Logik</b> an. <b>Setze</b> auf „nein“ wirkt erst, wenn der Gegenstand weg ist.</p>
+  </section>
+
+  <section>
+    <h2>Geben, nehmen, prüfen</h2>
+    <ul>
+      <li><b>Gib</b> legt Gegenstände in die Tasche, <b>Nimm</b> holt sie heraus, siehe <a href="logik.html">Alle Logikblöcke</a>.</li>
+      <li><b>Falls</b> Spielfigur „Schlüssel“ mindestens 1 prüft, ob einer da ist.</li>
+      <li>Von jeder Sorte passen 99 in die Tasche.</li>
+    </ul>
+    <p>Im Beispielspiel liegt der Schlüssel zum Haus in der Truhe am Zaun, die Sprungstiefel in der Truhe im Haus und die Flossen hinter dem Graben. Die Laterne gibt dir der Fischer. Schau dir dort an, wie es gebaut ist.</p>
+  </section>
+
+  <section>
+    <h2>Die Tasche im Spiel</h2>
+    <figure><img src="bilder/gegenstaende-2.png" width="1440" height="900" loading="lazy" alt="Die offene Tasche mit Laterne, Schlüssel und drei Äpfeln"></figure>
+    <p>Die Taste <b>I</b> oder der Knopf <b>Tasche</b> öffnet und schließt sie. Die Pfeiltasten oder ein Antippen wählen einen Gegenstand, darunter steht seine Beschreibung. Solange die Tasche offen ist, steht das Spiel still.</p>
+    <p>Ohne Beschreibung steht dort der Name, ohne Bild der erste Buchstabe.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>
