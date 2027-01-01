@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein Hebel öffnet eine Tür</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Ein Hebel öffnet eine Tür</h1>
+  <p>Du baust ein Tor, das sich merkt, ob es offen ist, und einen Hebel, der es öffnet. Dabei lernst du Eigenschaften kennen und wie ein Objekt ein anderes verändert.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Das Tor anlegen</h2>
+    <p>Öffne oben den Bereich <b>Objekte</b>.</p>
+    <ol class="steps">
+      <li>Klicke auf <b>Neues Objekt</b> und nenne es „Tor“.</li>
+      <li>Klicke auf <b>Bild wählen</b> und nimm aus dem Tileset „Gegenstände“ die geschlossene Tür.</li>
+      <li>Klicke auf <b>+ Eigenschaft</b>, nenne sie „offen“ und lass sie auf <b>Ja/Nein</b>.</li>
+    </ol>
+    <figure><img src="bilder/hebel-und-tuer-1.png" width="1440" height="700" alt="Das Objekt „Tor“ mit Bild und der Eigenschaft „offen“"></figure>
+    <p>Die Eigenschaft ist das Gedächtnis des Tors. Am Anfang steht sie auf „nein“, das Tor ist also zu.</p>
+  </section>
+
+  <section>
+    <h2>Auf die Eigenschaft achten</h2>
+    <ol class="steps">
+      <li>Klicke unten auf <b>Wenn …</b></li>
+      <li>Stelle den Block auf <b>„offen“ sich ändert</b>.</li>
+      <li>Klicke auf <b>Falls …</b></li>
+      <li>Wähle im zweiten Feld „offen“. Jetzt steht dort: Falls dieses offen ist ja.</li>
+    </ol>
+    <figure><img src="bilder/hebel-und-tuer-2.png" width="860" height="796" loading="lazy" alt="Wenn „offen“ sich ändert, falls dieses offen ist ja, sonst"></figure>
+  </section>
+
+  <section>
+    <h2>Das Tor öffnen und schließen</h2>
+    <p>Der Block <b>Falls</b> hat zwei Fächer. In das obere kommt, was bei „ja“ passiert, unter <b>sonst</b> das andere. Ziehe Blöcke von unten in die Fächer hinein:</p>
+    <ol class="steps">
+      <li>Ziehe <b>Setze …</b> in das obere Fach. Wähle „Bild“, klicke auf das Bild dahinter, nimm die offene Tür und klicke auf <b>Übernehmen</b>.</li>
+      <li>Ziehe noch ein <b>Setze …</b> darunter. Wähle „begehbar“ und „ja“.</li>
+      <li>Mache unter <b>sonst</b> dasselbe umgekehrt: Bild auf die geschlossene Tür, begehbar auf „nein“.</li>
+    </ol>
+    <figure><img src="bilder/hebel-und-tuer-3.png" width="558" height="505" loading="lazy" alt="Die ganze Logik des Tors: bei ja offenes Bild und begehbar, sonst geschlossenes Bild und nicht begehbar"></figure>
+  </section>
+
+  <section>
+    <h2>Den Hebel verbinden</h2>
+    <p>Wechsle zu <b>Welten</b> und klicke über der Karte auf <b>Objekte</b>. Setze das <b>Tor</b> rechts neben die Fahne und einen <b>Hebel</b> links neben sie. Der Hebel bleibt gewählt, rechts steht seine Logik.</p>
+    <ol class="steps">
+      <li>Klicke unten auf <b>Blöcke</b>.</li>
+      <li>Klicke auf <b>Setze …</b>, der Block hängt sich unten an.</li>
+      <li>Klicke im neuen Block auf „Dieses“. Die Welt wird dunkel, und jedes Objekt zeigt seinen Namen.</li>
+      <li>Klicke auf das Tor.</li>
+    </ol>
+    <figure><img src="bilder/hebel-und-tuer-4.png" width="1184" height="812" loading="lazy" alt="Die abgedunkelte Welt beim Wählen des Ziels, das Tor ist markiert"></figure>
+    <p>Wähle dahinter „offen“ und „ja“. So sieht der Hebel dann aus:</p>
+    <figure><img src="bilder/hebel-und-tuer-5.png" width="468" height="380" loading="lazy" alt="Die Logik des Hebels: Setze Tor 1 offen auf ja"></figure>
+    <p>Der Hebel sagt dem Tor nur, dass es offen ist. Wie ein offenes Tor aussieht, weiß das Tor selbst.</p>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke auf <b>Testen</b>. Laufe nach rechts, das Tor hält dich auf. Drücke die Pfeiltaste nach links und dann die Leertaste: Der Hebel kippt, und das Tor ist offen.</p>
+    <figure><img src="bilder/hebel-und-tuer-6.png" width="1440" height="900" loading="lazy" alt="Der Hebel ist umgelegt, der Held steht im offenen Tor"></figure>
+    <p>Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Setze ein zweites Tor und gib dem Hebel einen weiteren Block <b>Setze …</b>, dann öffnet er beide. Oder baue statt des Hebels einen Knopf.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

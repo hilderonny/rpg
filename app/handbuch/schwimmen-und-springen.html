@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schwimmen und springen</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Schwimmen und springen</h1>
+  <p>Du baust einen Bach, durch den man nur mit Flossen kommt, und einen Spalt, über den man nur mit Sprungstiefeln springt. Dabei lernst du, wie Gegenstände der Spielfigur etwas beibringen.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Den Bach anlegen</h2>
+    <p>Lege im Bereich <b>Objekte</b> ein Objekt „Bach“ an und gib ihm das erste Bild mit Wasser aus „Dorf und Wald“.</p>
+    <ol class="steps">
+      <li>Klicke bei <b>Animation</b> auf <b>+</b>, bis dort 4 steht. Dann bewegt sich das Wasser.</li>
+      <li>Klicke auf <b>Wenn …</b> und stelle den Block auf „angestoßen“. Das passiert, wenn man auf etwas zuläuft, das nicht begehbar ist.</li>
+      <li>Klicke auf <b>Falls …</b>, wähle „Spielfigur“ und „kann schwimmen“.</li>
+      <li>Ziehe <b>Lass darauf</b> in das obere Fach. Damit darf die Spielfigur ins Wasser.</li>
+      <li>Ziehe <b>Zeige …</b> unter <b>sonst</b> und schreibe, warum es nicht weitergeht.</li>
+    </ol>
+    <figure><img src="bilder/schwimmen-und-springen-1.png" width="1440" height="900" alt="Das Objekt „Bach“ mit Animation und dem Block „angestoßen“"></figure>
+  </section>
+
+  <section>
+    <h2>Im Wasser anders aussehen</h2>
+    <p>Der Held hat im Beispielspiel zwei Aussehen: „Gehen“ und „Schwimmen“. Zwei weitere Regeln schalten um:</p>
+    <ol class="steps">
+      <li>Klicke auf <b>Wenn …</b> und stelle den Block auf „betreten“. Klicke auf <b>Setze …</b>: „Spielfigur“ „Aussehen“ auf „Schwimmen“.</li>
+      <li>Noch einmal <b>Wenn …</b>, diesmal „verlassen“, mit <b>Setze …</b>: „Spielfigur“ „Aussehen“ auf „Gehen“.</li>
+    </ol>
+    <figure><img src="bilder/schwimmen-und-springen-2.png" width="558" height="763" loading="lazy" alt="Die ganze Logik des Bachs mit drei Regeln"></figure>
+  </section>
+
+  <section>
+    <h2>Den Spalt anlegen</h2>
+    <p>Lege ein Objekt „Spalt“ mit dem Bild des Grabens aus „Gegenstände“ an. Auch er bekommt <b>Wenn …</b> „angestoßen“ und darin <b>Falls …</b>, diesmal mit „Spielfigur“ und „kann springen“. Unter <b>sonst</b> kommt wieder ein <b>Zeige …</b> In das obere Fach ziehst du <b>Bewege …</b>:</p>
+    <ol class="steps">
+      <li>Stelle die Richtung auf „in Blickrichtung“.</li>
+      <li>Trage 2 Felder ein. So landet die Figur hinter dem Spalt.</li>
+      <li>Stelle „gehend“ auf „springend“. Im Sprung stört nicht, was darunter liegt.</li>
+    </ol>
+    <figure><img src="bilder/schwimmen-und-springen-3.png" width="860" height="796" loading="lazy" alt="Die Logik des Spalts: Bewege Spielfigur in Blickrichtung, 2 Felder weit, springend"></figure>
+  </section>
+
+  <section>
+    <h2>In die Welt setzen</h2>
+    <p>Wechsle zu <b>Welten</b> und klicke über der Karte auf <b>Objekte</b>.</p>
+    <ol class="steps">
+      <li>Setze den <b>Spalt</b> links neben die Fahne.</li>
+      <li>Setze den <b>Bach</b> auf die zwei Felder rechts von ihr.</li>
+    </ol>
+    <figure><img src="bilder/schwimmen-und-springen-4.png" width="704" height="812" loading="lazy" alt="Spalt und Bach zu beiden Seiten der Fahne"></figure>
+    <p>Klicke auf <b>Testen</b> und laufe nach rechts und nach links. Beide Male liest du, warum es nicht weitergeht. Mit <b>Esc</b> geht es zurück in den Editor.</p>
+  </section>
+
+  <section>
+    <h2>Flossen und Stiefel einpacken</h2>
+    <p>Öffne den Bereich <b>Gegenstände</b>.</p>
+    <ol class="steps">
+      <li>Wähle die <b>Flossen</b>.</li>
+      <li>Hier ist „kann schwimmen“ angehakt. Solange die Flossen in der Tasche sind, steht diese Eigenschaft der Spielfigur auf „ja“.</li>
+      <li>Trage bei „Anzahl in der Tasche“ eine 1 ein. So hast du sie zum Testen gleich dabei.</li>
+    </ol>
+    <figure><img src="bilder/schwimmen-und-springen-5.png" width="1440" height="900" loading="lazy" alt="Die Flossen setzen „kann schwimmen“ auf ja"></figure>
+    <p>Mache dasselbe bei den <b>Sprungstiefeln</b>.</p>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke noch einmal auf <b>Testen</b>. Nach rechts schwimmst du durch den Bach, nach links springst du über den Spalt.</p>
+    <figure><img src="bilder/schwimmen-und-springen-6.png" width="1440" height="900" loading="lazy" alt="Der Held schwimmt durch den Bach"></figure>
+    <p>Stelle die Anzahl danach wieder auf 0, damit man Flossen und Stiefel im Spiel erst finden muss. Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Baue eine Dornenhecke, durch die man nur mit Handschuhen kommt. Du brauchst eine neue Eigenschaft beim Helden, einen Gegenstand, der sie setzt, und ein Objekt mit „angestoßen“.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

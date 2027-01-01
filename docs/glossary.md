@@ -39,3 +39,4 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
 | Testlauf | `isTest` | Testen, Testlauf | Playing the working copy from the editor |
 | Startpunkt | `start` | Startpunkt, Fahne | World, cell and facing where game and test run begin |
+| Handbuch | `app/handbuch/`, `GROUPS` | Handbuch, ? | User manual of the editor |

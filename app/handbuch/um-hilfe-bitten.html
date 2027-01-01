@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jemand bittet um Hilfe</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Jemand bittet um Hilfe</h1>
+  <p>Mia hat ihre Katze verloren und fragt, ob du hilfst. Sie merkt sich deine Antwort. Dabei lernst du Figuren, Fragen und das Gedächtnis der Geschichte kennen.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Ein Gedächtnis anlegen</h2>
+    <p>Was in der Geschichte passiert ist, merkt sich die Spielfigur. Ihre Eigenschaften kennt jede Welt.</p>
+    <ol class="steps">
+      <li>Öffne den Bereich <b>Figuren</b>. Der Held mit dem Stern ist schon gewählt.</li>
+      <li>Klicke auf <b>Logik</b>.</li>
+      <li>Klicke auf <b>+ Eigenschaft</b>, nenne sie „hilft Mia“ und klicke auf <b>Anlegen</b>.</li>
+    </ol>
+    <figure><img src="bilder/um-hilfe-bitten-1.png" width="1440" height="560" alt="Der Held mit der neuen Eigenschaft „hilft Mia“"></figure>
+  </section>
+
+  <section>
+    <h2>Mia anlegen</h2>
+    <ol class="steps">
+      <li>Klicke auf <b>Neue Figur</b> und nenne sie „Mia“.</li>
+      <li>Klicke auf <b>Aussehen</b>.</li>
+      <li>Klicke auf eine Blickrichtung.</li>
+      <li>Wähle unten das Tileset „Dorfbewohner“ und klicke auf ein Bild, das in diese Richtung schaut. Mache das für alle vier Richtungen.</li>
+    </ol>
+    <figure><img src="bilder/um-hilfe-bitten-2.png" width="1440" height="900" loading="lazy" alt="Mia mit einem Bild für jede Blickrichtung"></figure>
+    <div class="tip"><h3>Tipp</h3><p>Im Beispielspiel sieht Mia aus wie das Kind. Ein eigenes Aussehen malst du ihr im Bereich <b>Tilesets</b>.</p></div>
+  </section>
+
+  <section>
+    <h2>Mia sprechen lassen</h2>
+    <p>Klicke wieder auf <b>Logik</b>, dann unten auf <b>Wenn …</b> und auf <b>Falls …</b></p>
+    <ol class="steps">
+      <li>Stelle den Block ein: Falls „Spielfigur“ „hilft Mia“ ist „ja“.</li>
+      <li>Ziehe <b>Zeige …</b> in das obere Fach. Das sagt Mia, wenn du ihr schon hilfst.</li>
+      <li>Ziehe <b>Frage …</b> in das Fach unter <b>sonst</b> und schreibe Mias Bitte hinein. Die Antworten „Ja“ und „Nein“ stehen schon da.</li>
+    </ol>
+    <figure><img src="bilder/um-hilfe-bitten-3.png" width="860" height="796" loading="lazy" alt="Mias Logik mit dem Block „Falls“ und der Frage"></figure>
+  </section>
+
+  <section>
+    <h2>Auf die Antwort reagieren</h2>
+    <p>Jede Antwort hat ihr eigenes Fach. Ziehe die Blöcke hinein:</p>
+    <ol class="steps">
+      <li>Unter „Ja“ kommt <b>Setze …</b>: „Spielfigur“ „hilft Mia“ auf „ja“. So merkt sich das Spiel deine Zusage.</li>
+      <li>Darunter kommt <b>Zeige …</b>, damit Mia sich bedankt.</li>
+      <li>Auch unter „Nein“ kommt ein <b>Zeige …</b></li>
+    </ol>
+    <figure><img src="bilder/um-hilfe-bitten-4.png" width="558" height="893" loading="lazy" alt="Die ganze Logik von Mia mit beiden Antworten"></figure>
+  </section>
+
+  <section>
+    <h2>In die Welt setzen</h2>
+    <p>Wechsle zu <b>Welten</b>.</p>
+    <ol class="steps">
+      <li>Klicke über der Karte auf <b>Objekte</b>.</li>
+      <li>Klicke unten auf <b>Figuren</b>.</li>
+      <li>Wähle <b>Mia</b>.</li>
+      <li>Klicke auf das Feld rechts neben der Fahne.</li>
+    </ol>
+    <figure><img src="bilder/um-hilfe-bitten-5.png" width="1184" height="812" loading="lazy" alt="Mia steht neben der Fahne in der Welt"></figure>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke auf <b>Testen</b>. Drücke die Pfeiltaste nach rechts und dann die Leertaste. Mit den Pfeiltasten nach oben und unten wählst du eine Antwort, die Leertaste nimmt sie.</p>
+    <figure><img src="bilder/um-hilfe-bitten-6.png" width="1440" height="900" loading="lazy" alt="Mia fragt um Hilfe, die Antworten „Ja“ und „Nein“ stehen zur Wahl"></figure>
+    <p>Sprich Mia danach noch einmal an. Nach einem „Ja“ fragt sie, ob du die Katze schon gefunden hast. Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Lass die Katze auftauchen: Lege ein Objekt „Katze“ an, das beim Ansprechen eine zweite Eigenschaft der Spielfigur auf „ja“ setzt, zum Beispiel „Katze gefunden“. Mia kann dann mit einem weiteren <b>Falls …</b> darauf reagieren.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

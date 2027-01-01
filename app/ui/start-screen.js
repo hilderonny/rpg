@@ -49,6 +49,7 @@ export const StartScreen = {
         <h1 class="logo">Meine Spiele</h1>
         <span class="space"></span>
         <div class="row">
+          <a class="button" href="handbuch/" target="_blank" rel="noopener">Handbuch</a>
           <RpgButton @click="chooseFile">Spiel importieren</RpgButton>
           <MoreMenu :entries="entries" label="Mehr"/>
         </div>

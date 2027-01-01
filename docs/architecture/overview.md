@@ -8,6 +8,7 @@
 | `app/art/` | pictures drawn by code as palette slots | `domain/`, `art/` |
 | `app/storage/` | IndexedDB, download and file picker | `domain/` |
 | `app/ui/` | Vue components, styles, landscape | everything |
+| `app/handbuch/` | user manual, see `manual.md` | – |
 | `app/vendor/`, `app/fonts/` | Vue and fonts with licences | – |
 
 The first two rows are tested (`tests/unit/structure.test.mjs`).

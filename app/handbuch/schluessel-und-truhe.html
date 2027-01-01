@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schlüssel und Truhe</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Schlüssel und Truhe</h1>
+  <p>Du legst einen Schlüssel in die Wiese und baust eine Truhe, die sich nur damit öffnen lässt. Dabei lernst du, wie Gegenstände in die Tasche kommen und wieder heraus.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Den Schlüssel anlegen</h2>
+    <p>Öffne den Bereich <b>Gegenstände</b>.</p>
+    <ol class="steps">
+      <li>Klicke auf <b>Neuer Gegenstand</b> und nenne ihn „Kleiner Schlüssel“.</li>
+      <li>Klicke unten im Tileset „Gegenstände“ auf den Schlüssel.</li>
+      <li>Schreibe eine Beschreibung. Sie erscheint, wenn man den Gegenstand in der Tasche ansieht.</li>
+    </ol>
+    <figure><img src="bilder/schluessel-und-truhe-1.png" width="1440" height="900" alt="Der Gegenstand „Kleiner Schlüssel“ mit Bild und Beschreibung"></figure>
+  </section>
+
+  <section>
+    <h2>Den Schlüssel auslegen</h2>
+    <p>Ein Gegenstand liegt in der Tasche, nicht in der Welt. Damit man ihn finden kann, baust du ein Objekt, das ihn hergibt. Wechsle zu <b>Objekte</b>, lege ein Objekt „Fundstück“ an und gib ihm auch das Bild des Schlüssels.</p>
+    <ol class="steps">
+      <li>Stelle „begehbar“ auf „ja“.</li>
+      <li>Klicke auf <b>Wenn …</b> und stelle den Block auf „betreten“.</li>
+      <li>Klicke auf <b>Falls …</b> und wähle „Bild“. Der Schlüssel steht schon dahinter. So passiert alles nur, solange er noch daliegt.</li>
+      <li>Ziehe <b>Gib …</b> in das obere Fach und wähle „Kleiner Schlüssel“.</li>
+      <li>Ziehe <b>Setze …</b> darunter und wähle „Bild“. Klicke auf das Bild dahinter, dann auf <b>Leer</b> und <b>Übernehmen</b>. Damit verschwindet der Schlüssel aus der Wiese.</li>
+      <li>Ziehe <b>Zeige …</b> darunter und schreibe, was gefunden wurde.</li>
+    </ol>
+    <figure><img src="bilder/schluessel-und-truhe-2.png" width="1440" height="900" loading="lazy" alt="Die Logik des Fundstücks"></figure>
+  </section>
+
+  <section>
+    <h2>Die Truhe bauen</h2>
+    <p>Lege ein Objekt „Schatztruhe“ mit dem Bild der geschlossenen Truhe an. Klicke auf <b>Wenn …</b>, es bleibt auf „angesprochen“.</p>
+    <ol class="steps">
+      <li>Klicke auf <b>Falls …</b> und wähle „Bild“, dahinter steht die geschlossene Truhe. Eine offene Truhe tut damit nichts mehr.</li>
+      <li>Ziehe ein zweites <b>Falls …</b> in das obere Fach. Wähle „Spielfigur“ und dann „Kleiner Schlüssel“. Der Block fragt jetzt: mindestens 1 in der Tasche?</li>
+      <li>Ziehe <b>Gib …</b> in das obere Fach des zweiten Blocks. Stelle es auf „Nimm“ und „Kleiner Schlüssel“. Der Schlüssel ist damit verbraucht.</li>
+      <li>Darunter kommt <b>Setze …</b>: „Bild“ auf die offene Truhe.</li>
+      <li>Darunter kommt noch ein <b>Gib …</b>: der „Apfel“.</li>
+      <li>Darunter kommt <b>Zeige …</b> mit dem Text zum Fund.</li>
+      <li>Unter das <b>sonst</b> des zweiten Blocks kommt <b>Zeige …</b> mit „Verschlossen.“</li>
+    </ol>
+    <figure><img src="bilder/schluessel-und-truhe-3.png" width="558" height="850" loading="lazy" alt="Die ganze Logik der Schatztruhe"></figure>
+  </section>
+
+  <section>
+    <h2>In die Welt setzen</h2>
+    <p>Wechsle zu <b>Welten</b> und klicke über der Karte auf <b>Objekte</b>.</p>
+    <ol class="steps">
+      <li>Setze das <b>Fundstück</b> auf das Feld über der Fahne.</li>
+      <li>Setze die <b>Schatztruhe</b> rechts neben die Fahne.</li>
+    </ol>
+    <figure><img src="bilder/schluessel-und-truhe-4.png" width="704" height="812" loading="lazy" alt="Schlüssel und Truhe neben der Fahne"></figure>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke auf <b>Testen</b> und sprich zuerst die Truhe an: Pfeiltaste nach rechts, dann Leertaste. Sie ist verschlossen. Gehe nach oben auf den Schlüssel, wieder zurück und versuche es noch einmal.</p>
+    <figure><img src="bilder/schluessel-und-truhe-5.png" width="1440" height="900" loading="lazy" alt="Die Truhe ist offen, unten steht, dass ein Apfel darin liegt"></figure>
+    <p>Mit der Taste <b>I</b> schaust du in die Tasche. Dort liegt jetzt der Apfel, der Schlüssel ist weg. Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Setze ein zweites Fundstück und verlange im Block <b>Falls …</b> mindestens 2 Schlüssel. Denke daran, dann auch 2 zu nehmen.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

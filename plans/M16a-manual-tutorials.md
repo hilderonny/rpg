@@ -76,7 +76,7 @@ Except for "Dein erstes Spiel" all start in the untouched example game, independ
 New `docs/architecture/manual.md` (pages, pictures; changing the interface means running the script for the affected pages and reading their text) with a row in the index; `overview.md` folder table; `testing.md`; glossary row "Handbuch"; `docs/status.md`.
 
 ## 6. Acceptance
-- [ ] `npm run check` green
-- [ ] `node tools/manual.mjs` runs through without error
-- [ ] Links in the running app checked, also below 1100 px
-- [ ] Docs and `docs/status.md` updated in the same commit
+- [x] `npm run check` green
+- [x] `node tools/manual.mjs` runs through without error
+- [x] Links in the running app checked, also below 1100 px
+- [x] Docs and `docs/status.md` updated in the same commit

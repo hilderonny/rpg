@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein Haus betreten</title>
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="stylesheet" href="stil.css">
+<script type="module" src="seiten.js"></script>
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt"></nav>
+
+<main class="panel">
+  <p class="back"><a href="../">‹ Meine Spiele</a></p>
+  <h1>Ein Haus betreten</h1>
+  <p>Das Haus im Beispielspiel bekommt einen zweiten Eingang, der in eine Küche führt. Du baust den Raum, den Weg hinein und den Weg zurück.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Den Raum bauen</h2>
+    <p>Ein Raum ist eine eigene kleine Welt.</p>
+    <ol class="steps">
+      <li>Klicke links auf <b>Neue Welt</b>. Nenne sie „Küche“, trage 7 × 5 Felder ein und klicke auf <b>Anlegen</b>.</li>
+      <li>Wähle die Ebene <b>Boden</b>.</li>
+      <li>Wähle unten die Holzdielen.</li>
+      <li>Fahre mit gedrückter Maustaste über die ganze Karte.</li>
+    </ol>
+    <figure><img src="bilder/haus-betreten-1.png" width="1440" height="900" alt="Die neue Welt „Küche“ mit einem Boden aus Holzdielen"></figure>
+    <p>Wände brauchst du nicht, am Rand einer Welt geht es nicht weiter.</p>
+  </section>
+
+  <section>
+    <h2>Den Eingang anlegen</h2>
+    <p>Wechsle zu <b>Objekte</b>, klicke auf <b>Neues Objekt</b> und nenne es „Eingang“. Nimm als Bild die offene Tür aus „Gegenstände“.</p>
+    <ol class="steps">
+      <li>Stelle rechts „begehbar“ auf „ja“, denn durch diese Tür geht man hindurch.</li>
+      <li>Klicke unten auf <b>Wenn …</b> und stelle den Block auf „betreten“.</li>
+      <li>Klicke auf <b>Öffne …</b> und stelle die Blickrichtung auf „nach oben“. Dann schaut die Figur beim Hereinkommen in den Raum.</li>
+    </ol>
+    <figure><img src="bilder/haus-betreten-3.png" width="1440" height="700" loading="lazy" alt="Das Objekt „Eingang“: Wenn betreten, öffne Welt Küche"></figure>
+    <p>Im Block fehlt noch das Ziel. Klicke auf <b>Ziel wählen</b>:</p>
+    <ol class="steps">
+      <li>Wähle die <b>Küche</b>.</li>
+      <li>Klicke auf das Feld in der Mitte der vorletzten Reihe. Dort kommt deine Figur an.</li>
+    </ol>
+    <figure><img src="bilder/haus-betreten-2.png" width="768" height="804" loading="lazy" alt="Das Fenster „Ziel wählen“ mit dem Feld in der Küche"></figure>
+  </section>
+
+  <section>
+    <h2>Den Eingang einbauen</h2>
+    <p>Wechsle zu <b>Welten</b> und wähle links wieder <b>Quellental</b>. Die Mauer des Hauses ist gesperrt, für den Eingang machst du ein Feld frei:</p>
+    <ol class="steps">
+      <li>Klicke über der Karte auf <b>Begehbarkeit</b>.</li>
+      <li>Wähle rechts <b>Begehbar</b>.</li>
+      <li>Klicke in der Mauer auf das zweite Feld rechts neben der Tür. Das Kreuz verschwindet.</li>
+    </ol>
+    <figure><img src="bilder/haus-betreten-4.png" width="1184" height="560" loading="lazy" alt="Die Mauer des Hauses hat ein freies Feld rechts neben der Tür"></figure>
+    <p>Klicke dann auf <b>Objekte</b>, wähle unten den <b>Eingang</b> und setze ihn auf dieses Feld.</p>
+  </section>
+
+  <section>
+    <h2>Den Weg zurück bauen</h2>
+    <p>Wähle links die <b>Küche</b>.</p>
+    <ol class="steps">
+      <li>Wähle unten die <b>Fußmatte</b> und setze sie in die Mitte der untersten Reihe, direkt unter das Feld, auf dem du ankommst.</li>
+      <li>Klicke unten auf <b>Blöcke</b> und dann auf <b>Wenn …</b> Stelle den Block auf „betreten“.</li>
+      <li>Klicke auf <b>Öffne …</b> und dann auf <b>Ziel wählen</b>. Nimm in „Quellental“ das Feld direkt unter dem neuen Eingang.</li>
+    </ol>
+    <figure><img src="bilder/haus-betreten-5.png" width="1184" height="812" loading="lazy" alt="Die Küche mit der Fußmatte, sie führt zurück ins Quellental"></figure>
+    <div class="tip"><h3>Tipp</h3><p>Lass die Figur immer neben einer Tür ankommen, nicht auf ihr. Dann ist klar, wo der Weg zurück ist.</p></div>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke auf <b>Testen</b>. Gehe zweimal nach oben, einmal nach rechts und dann durch den neuen Eingang.</p>
+    <figure><img src="bilder/haus-betreten-6.png" width="1440" height="900" loading="lazy" alt="Der Held steht vor dem neuen Eingang des Hauses"></figure>
+    <figure><img src="bilder/haus-betreten-7.png" width="1440" height="900" loading="lazy" alt="Der Held steht in der Küche neben der Fußmatte"></figure>
+    <p>Läufst du auf die Fußmatte, bist du wieder draußen. Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Richte die Küche ein: Auf der Ebene <b>Objekte</b> ist Platz für den Tisch und das Feuer aus „Dorf und Wald“. Sperre ihre Felder mit der <b>Begehbarkeit</b>.</p>
+  </section>
+</main>
+</div>
+</body>
+</html>

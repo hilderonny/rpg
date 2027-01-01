@@ -83,6 +83,7 @@ export const GamePage = {
             :title="workspace.game.worlds.length ? 'Im Spiel ausprobieren, auch ohne zu speichern' : 'Dafür braucht das Spiel eine Welt'"
             @click="startTest"><PixelIcon name="play"/>Testen</RpgButton>
         </template>
+        <a class="button" href="handbuch/" target="_blank" rel="noopener" title="Handbuch" aria-label="Handbuch">?</a>
       </header>
       <template v-if="workspace.game">
         <div v-if="opened.worlds" v-show="isWide && place === 'worlds'" class="editor-room">

@@ -14,9 +14,12 @@ export const appFiles = () =>
     .map((entry) => relative(APP, join(entry.parentPath, entry.name)).replaceAll(sep, '/'))
     .sort();
 
+/** The manual is only online (decision 0095). */
+const isOffline = (/** @type {string} */ file) => file !== 'sw.js' && file !== 'precache.json' && !file.startsWith('handbuch/');
+
 /** What precache.json and the version must be. */
 export function expectedPrecache() {
-  const files = appFiles().filter((file) => file !== 'sw.js' && file !== 'precache.json');
+  const files = appFiles().filter(isOffline);
   const hash = createHash('sha256');
   for (const file of files) hash.update(`${file}\0`).update(readFileSync(join(APP, file)));
   return { files, version: hash.digest('hex').slice(0, 12) };

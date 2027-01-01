@@ -15,4 +15,5 @@ Read this index, then only the topic file the task needs. One topic per file; ru
 | [characters-in-worlds.md](characters-in-worlds.md) | Changing how characters behave in the running game: repeating, waiting, following, speaking |
 | [game-view.md](game-view.md) | Changing the test run, playing, movement, input |
 | [design.md](design.md) | Changing the text box, its parts and answers, the look of the touch buttons, or the area "Design" |
+| [manual.md](manual.md) | Changing the user manual or its pictures; after changes of the interface |
 | [testing.md](testing.md) | Writing tests, checking in the browser |
