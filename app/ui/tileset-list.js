@@ -39,8 +39,9 @@ export const TilesetList = {
   },
   template: `
     <nav class="panel tilesets" aria-label="Tilesets">
+      <h3>Tilesets</h3>
       <template v-for="group in groups" :key="group.name">
-        <h3>{{ group.name }}</h3>
+        <h4 class="muted">Für {{ group.name }}</h4>
         <div v-for="{ tileset, sign } in group.entries" :key="tileset.id" class="entry" :class="{ on: tileset.id === editor.tileset.id }">
           <button type="button" class="entry-button" :aria-current="tileset.id === editor.tileset.id" :title="tileset.name"
             @click="editor.chooseTileset(tileset.id)">

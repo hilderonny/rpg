@@ -140,6 +140,8 @@ p { margin: 0; }
 .tilesets { grid-area: tilesets; padding: 16px 12px; overflow-y: auto; scrollbar-width: thin; }
 .tilesets h3 { margin-bottom: 6px; }
 .tilesets .entry + h3 { margin-top: 16px; }
+.tilesets h4 { margin: 0 0 4px; font-weight: 400; }
+.tilesets .entry + h4 { margin-top: 16px; }
 .tilesets > .button { margin-top: 18px; padding-left: 12px; padding-right: 12px; }
 .entry { display: flex; align-items: center; margin: 2px 0; }
 .entry-button {
