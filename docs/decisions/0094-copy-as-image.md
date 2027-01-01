@@ -1,7 +1,8 @@
 # 0094 – Selections are copied as images
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2027-01-01
+- **Note:** confirmed by the owner.
 
 ## Context
 The owner wants to select an area of a tile and paste it into another game in a second browser window; the clipboard must hold it as an image. Pasting images exists (0066). The details below were open.
