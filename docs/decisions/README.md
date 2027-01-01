@@ -116,12 +116,12 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0092](0092-m17-assumptions.md) | Details found while building the touch buttons | accepted |
 | [0093](0093-worlds-up-to-1000.md) | Worlds have up to 1000 x 1000 cells | superseded by 0096 |
 | [0094](0094-copy-as-image.md) | Selections are copied as images | accepted |
-| [0095](0095-manual-as-static-pages.md) | The user manual is a set of static pages beside the app | accepted |
+| [0095](0095-manual-as-static-pages.md) | User manual as static pages | accepted |
 | [0096](0096-worlds-up-to-2000.md) | Worlds have up to 2000 x 2000 cells | accepted |
-| [0097](0097-m16a-assumptions.md) | Details found while building the manual | accepted |
-| [0098](0098-m16b-assumptions.md) | Assumptions in the reference of the manual | accepted |
-| [0099](0099-chiptune-from-midi.md) | Music from MIDI files, sounds from recipes, both made by an own synthesizer | accepted |
-| [0100](0100-m19-assumptions.md) | Assumptions in sounds and music | assumption |
+| [0097](0097-m16a-assumptions.md) | Details of the manual | accepted |
+| [0098](0098-m16b-assumptions.md) | Assumptions: manual reference | accepted |
+| [0099](0099-chiptune-from-midi.md) | Music from MIDI, sounds from recipes, own synthesizer | accepted |
+| [0100](0100-m19-assumptions.md) | Assumptions: sound | assumption |
 | [0101](0101-test-run-shares-the-save.md) | Test run shares the save, bookmarks | accepted |
-| [0102](0102-bookmark-details.md) | Details of bookmarks | assumption |
-| [0103](0103-part-of-a-song.md) | A part of a song can be chosen, the file stays whole | accepted |
+| [0102](0102-bookmark-details.md) | Details of bookmarks | accepted |
+| [0103](0103-part-of-a-song.md) | Playing a part of a song | accepted |

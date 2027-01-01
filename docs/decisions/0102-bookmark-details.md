@@ -1,6 +1,6 @@
 # 0102 – Details of bookmarks
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2027-01-01
 
 ## Context
