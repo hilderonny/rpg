@@ -1,6 +1,6 @@
 # 0082 – Details of items, bumping and looks
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context

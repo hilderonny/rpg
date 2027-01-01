@@ -25,4 +25,4 @@ _Read at every session start, updated at the end (`/close-session`)._
 Only work list (0005). Dropped: 0083, 0088, 0089. States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14. Owner tests M5 (0064, 0065), M7a (0082, 0085), M7b (0082, 0086, 0087). Next: M16. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14. All confirmed by the owner. Open with the owner: whether the animation of a look starts at its first tile and can also run while standing (for jumps, 0087). Next: M16. After changing `app/`: `npm run precache`.

@@ -1,6 +1,6 @@
 # 0065 – Details found while building portals
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
 
 ## Context

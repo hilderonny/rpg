@@ -1,6 +1,6 @@
 # 0064 – Details of portals
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-30
 
 ## Context

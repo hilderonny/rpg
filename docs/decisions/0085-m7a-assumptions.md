@@ -1,6 +1,6 @@
 # 0085 – Details of building the bag
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context

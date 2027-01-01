@@ -85,8 +85,8 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0061](0061-all-objects-of-a-template.md) | One block changes all objects of a template | accepted |
 | [0062](0062-m4b-assumptions.md) | Details of the save | accepted |
 | [0063](0063-portal-as-block.md) | A portal is a logic block | accepted |
-| [0064](0064-portal-details.md) | Details of portals | assumption |
-| [0065](0065-m5-assumptions.md) | Details found while building portals | assumption |
+| [0064](0064-portal-details.md) | Details of portals | accepted |
+| [0065](0065-m5-assumptions.md) | Details found while building portals | accepted |
 | [0066](0066-m14-assumptions.md) | Details of pasting images | accepted |
 | [0067](0067-characters-in-worlds.md) | Characters are placed like objects, behaviour comes from blocks | accepted |
 | [0068](0068-dialogues-and-story-memory.md) | Dialogues are blocks, the player character remembers the story | accepted |
@@ -103,11 +103,11 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0079](0079-items-grant-properties.md) | Items grant properties of the player character | accepted |
 | [0080](0080-obstacles-as-objects.md) | Water, gaps and cliffs are objects with logic | accepted |
 | [0081](0081-several-looks.md) | Characters have several looks with their own pace | accepted |
-| [0082](0082-m7-details.md) | Details of items, bumping and looks | assumption |
+| [0082](0082-m7-details.md) | Details of items, bumping and looks | accepted |
 | [0083](0083-four-milestones-dropped.md) | No times of day, no AI, no link page, no sync | accepted |
 | [0084](0084-link-page-after-m7.md) | The link from hilderonny.github.io comes right after M7 | accepted |
-| [0085](0085-m7a-assumptions.md) | Details of building the bag | assumption |
-| [0086](0086-m7b-assumptions.md) | Details of building bumping, jumping and looks | assumption |
+| [0085](0085-m7a-assumptions.md) | Details of building the bag | accepted |
+| [0086](0086-m7b-assumptions.md) | Details of building bumping, jumping and looks | accepted |
 | [0087](0087-no-arc-when-jumping.md) | Jumps are drawn flat, looks show the height | accepted |
 | [0088](0088-no-levels-achievements-quests.md) | No player levels, achievements or quests | accepted |
 | [0089](0089-no-lessons-learned-milestone.md) | No lessons-learned milestone | accepted |

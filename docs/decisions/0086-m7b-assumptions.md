@@ -1,6 +1,6 @@
 # 0086 – Details of building bumping, jumping and looks
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2026-12-31
 
 ## Context
