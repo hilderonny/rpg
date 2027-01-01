@@ -8,7 +8,7 @@ export const TOOLS = [
   ['line', 'Linie', 'L', ''],
   ['rectangle', 'Rechteck', 'R', ', mit Umschalt nur der Rand'],
   ['picker', 'Pipette', 'I', ', mit Alt in jedem Werkzeug'],
-  ['select', 'Auswahl', 'M', ': verschieben, Entf, Strg+C, Strg+X, Strg+V (auch für Bilder)'],
+  ['select', 'Auswahl', 'M', ': verschieben, Entf, Strg+C, Strg+X, Strg+V (auch als Bild, für andere Fenster)'],
 ];
 
 export const ToolBar = {

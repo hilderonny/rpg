@@ -102,6 +102,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 
 - Stift, Füllen, Linie, Rechteck, Pipette und Auswahl; die Taste steht im Hinweis zum Werkzeug. Radiert wird mit einer durchsichtigen Farbe.
 - **Strg+V** fügt ein kopiertes Bild in Originalgröße ein, in den ähnlichsten Farben der Palette. Durch Ziehen wählt man, welcher Teil auf dem Tile liegt.
+- **Strg+C** kopiert die Auswahl als Bild, **Strg+X** schneidet sie aus. Mit Strg+V landet sie auch in einem anderen Spiel in einem zweiten Browserfenster.
 - Jedes Spiel hat 64 Farben. **Ändern** färbt alle Tiles um, die eine Farbe benutzen.
 - **Animation** zeigt das gewählte Tile im Wechsel mit seinen Nachfolgern. Tiles lassen sich durch Ziehen sortieren.
 

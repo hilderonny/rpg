@@ -62,6 +62,10 @@ export async function readPixels(file) {
   return /** @type {CanvasRenderingContext2D} */ (context).getImageData(0, 0, width, height);
 }
 
+/** @param {HTMLCanvasElement} canvas @returns {Promise<Blob>} */
+export const toPng = (canvas) =>
+  new Promise((done, fail) => canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error('No image'))), 'image/png'));
+
 /** @param {Picture} picture @param {readonly string[]} [palette] */
 export const toCanvas = (picture, palette = DEFAULT_PALETTE) =>
   makeCanvas(picture.width, picture.height, (context) => putPicture(context, picture, palette));
