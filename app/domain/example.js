@@ -73,7 +73,7 @@ const swimming = (direction) => ({ tilesetId: SWIMMERS_ID, tileId: `schwimmer-${
 /** @param {(direction: Direction) => import('./game.js').Cell} cellOf @returns {Directions} */
 const inAll = (cellOf) => ({ up: cellOf('up'), right: cellOf('right'), down: cellOf('down'), left: cellOf('left') });
 /** Their ids are those that older games got. @param {Directions} directions @returns {import('./game.js').Look} */
-const walkingLook = (directions) => ({ id: 'gehen', name: 'Gehen', stepTime: DEFAULT_STEP_TIME, directions });
+const walkingLook = (directions) => ({ id: 'gehen', name: 'Gehen', stepTime: DEFAULT_STEP_TIME, movesStanding: false, directions });
 
 /** Tiles behind those of the hero and the elder, by the beginning of their ids. @type {[string, typeof heroLooks, Direction[]][]} */
 const MORE_LOOKS = [
@@ -395,7 +395,7 @@ function createActors() {
     actor('held', 'Held', inAll(walking), [], [
       { id: 'hilft', name: 'hilft', initial: false }, { id: 'truhe', name: 'Truhe gefunden', initial: false }, { id: 'licht', name: 'hat Licht', initial: false },
       { id: 'schwimmen', name: 'kann schwimmen', initial: false }, { id: 'springen', name: 'kann springen', initial: false },
-    ], [{ id: 'schwimmen', name: 'Schwimmen', stepTime: 400, directions: inAll(swimming) }]),
+    ], [{ id: 'schwimmen', name: 'Schwimmen', stepTime: 400, movesStanding: false, directions: inAll(swimming) }]),
     actor('dorfaelteste', 'Dorfälteste', { ...walkingAs('aelteste'), down: lookAt(ELDER_TILE, 1) }, [
       ...again(move('hin', 'self', 'right', 4, 1600), wait('pause', 1000), move('zurueck', 'self', 'left', 4, 1600), wait('rast', 1000)),
       ...whenTalkedTo(ifIs('gefunden', 'player', 'truhe', true, [say('dank', 'Dorfälteste: Du hast meine Truhe gefunden! Hab vielen Dank.')], [

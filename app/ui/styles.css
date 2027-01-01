@@ -359,9 +359,9 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .item-preview { position: relative; height: 112px; margin-top: 12px; }
 .item-preview .speech { left: 3px; right: 3px; bottom: auto; top: 4px; margin: 0; }
 .item-preview .speech-column { margin: 0; }
-.grants .check { gap: 12px; margin-top: 12px; }
-.grants .check span { min-width: 0; overflow-wrap: anywhere; }
-.grants .check input:checked::before { width: 20px; height: 16px; clip-path: polygon(0 50%, 20% 50%, 20% 62%, 40% 62%, 40% 50%, 60% 50%, 60% 25%, 80% 25%, 80% 0, 100% 0, 100% 37%, 80% 37%, 80% 62%, 60% 62%, 60% 87%, 40% 87%, 40% 100%, 20% 100%, 20% 87%, 0 87%); }
+:is(.grants, .pace) .check { gap: 12px; margin-top: 12px; }
+:is(.grants, .pace) .check span { min-width: 0; overflow-wrap: anywhere; }
+:is(.grants, .pace) .check input:checked::before { width: 20px; height: 16px; clip-path: polygon(0 50%, 20% 50%, 20% 62%, 40% 62%, 40% 50%, 60% 50%, 60% 25%, 80% 25%, 80% 0, 100% 0, 100% 37%, 80% 37%, 80% 62%, 60% 62%, 60% 87%, 40% 87%, 40% 100%, 20% 100%, 20% 87%, 0 87%); }
 .grants .muted { margin-top: 14px; }
 
 /* Objects and their logic */

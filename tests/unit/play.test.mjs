@@ -360,11 +360,12 @@ test('a character goes on speaking in another world', () => {
   const stage = begin(['@S'], { S: villager });
   stage.world.origin = { x: 0, y: 0 };
   stage.game.worlds.push({ ...stage.world, id: 'x', placed: [] });
-  const play = interact(stage.game, advancePlay(stage.game, beginPlay(stage.game, { world: stage.world, x: 0, y: 0 }), 'right', 1 / 60));
+  const game = { ...stage.game }; // the beginning is remembered per game, without the new world
+  const play = interact(game, advancePlay(game, beginPlay(game, { world: stage.world, x: 0, y: 0 }), 'right', 1 / 60));
   assert.equal(speechOf(play)?.text, 'eins');
-  let next = interact(stage.game, play);
+  let next = interact(game, play);
   assert.equal(speechOf(next), null);
-  for (let tick = 0; tick < 60; tick++) next = advancePlay(stage.game, next, null, 1 / 60);
+  for (let tick = 0; tick < 60; tick++) next = advancePlay(game, next, null, 1 / 60);
   assert.deepEqual([next.worldId, speechOf(next)?.text], ['x', 'zwei']);
 });
 

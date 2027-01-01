@@ -22,7 +22,7 @@ const actorOf = (game, id) => game.actors.find((actor) => actor.id === id);
 
 /** @param {string} name @param {NewId} newId @returns {Look} */
 export const createLook = (name, newId) => ({
-  id: newId(), name: cleanName(name), stepTime: DEFAULT_STEP_TIME, directions: { up: null, right: null, down: null, left: null },
+  id: newId(), name: cleanName(name), stepTime: DEFAULT_STEP_TIME, movesStanding: false, directions: { up: null, right: null, down: null, left: null },
 });
 
 /** All begin with the same look id, so that blocks which mean it fit whoever plays. @param {string} name @param {NewId} newId @returns {Actor} */
@@ -94,7 +94,7 @@ const changeLook = (game, id, lookId, change) => changeLooks(game, id, (looks) =
 /** @param {Game} game @param {string} id @param {Look} look */
 export const addLook = (game, id, look) => changeLooks(game, id, (looks) => [...looks, look]);
 
-/** An empty name changes nothing. @param {Game} game @param {string} id @param {string} lookId @param {Partial<Pick<Look, 'name'|'stepTime'>>} fields */
+/** An empty name changes nothing. @param {Game} game @param {string} id @param {string} lookId @param {Partial<Pick<Look, 'name'|'stepTime'|'movesStanding'>>} fields */
 export const editLook = (game, id, lookId, { name, ...fields }) =>
   changeLook(game, id, lookId, (look) => withFields(look, name === undefined ? fields : { ...fields, name: cleanName(name) || look.name }));
 
@@ -173,7 +173,11 @@ export function lookFor({ directions }, direction, tilesetId, tileId, following)
  * @param {number|null} walked milliseconds spent walking so far; null: it stands
  */
 export const lookIndexAt = (look, start, length, walked) =>
-  walked === null ? start : tileIndexAt(look, start, length, walked + look.duration);
+  walked === null ? start : tileIndexAt(look, start, length, Math.max(0, walked + look.duration));
+/** The value of "walked" with which the animation begins at the first tile. @param {Actor} actor @param {string|null|undefined} lookId @param {Direction} direction */
+export const walkedAtFirst = (actor, lookId, direction) => -(lookOf(actor, lookId, direction)?.duration ?? 0);
+/** Its animation also runs while it stands. @param {Actor|null|undefined} actor @param {string|null|undefined} lookId */
+export const movesStanding = (actor, lookId) => Boolean(actor?.looks.find(({ id }) => id === lookId)?.movesStanding);
 
 /**
  * Where the tile of a character lies, in pixels from the upper left corner of its anchor cell (decisions 0026, 0029).

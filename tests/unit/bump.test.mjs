@@ -1,7 +1,8 @@
 // Bumping, letting in, jumping and looks: decisions 0080 to 0082.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isJumping, placeOf } from '../../app/domain/movement.js';
+import { lookIndexAt } from '../../app/domain/actor.js';
+import { isJumping, isStanding, placeOf } from '../../app/domain/movement.js';
 import { admit, begin, move, on, say, set, when } from './stage.mjs';
 
 const hero = { isActor: true, looks: { gehen: 250, schwimmen: 400, rennen: 125 } };
@@ -149,4 +150,50 @@ test('a character that stops for the player goes on in the direction in which it
   assert.equal(stage.text, 'Hallo');
   assert.equal(stage.thing('F').facing, 'down');
   assert.equal(stage.press().wait(2).thing('F').x, 3);
+});
+
+/** The hero with a look "sprung" of four tiles, 100 ms each. */
+function jumper(rows, blocks, movesStanding = false) {
+  const stage = begin(rows, { '@': { isActor: true, looks: { gehen: 250, sprung: 250 } }, K: { rules: [on('bump', ...blocks), on('talk', ...blocks)] } });
+  const [walk, leap] = stage.game.actors[0].looks;
+  walk.directions.down = { tilesetId: 's', tileId: 'g', count: 4, duration: 125 };
+  leap.directions.down = { tilesetId: 's', tileId: 'j', count: 4, duration: 100 };
+  leap.movesStanding = movesStanding;
+  /** Numbers of the tiles shown, tick by tick while the look is "sprung". */
+  const tiles = (ticks) => Array.from({ length: ticks }, () => {
+    stage.wait(1 / 60);
+    const { look, mover } = stage.play;
+    return look === 'sprung' ? lookIndexAt(leap.directions.down, 0, 9, isStanding(mover) && !movesStanding ? null : mover.walked) : null;
+  }).filter((tile) => tile !== null);
+  return { stage, tiles };
+}
+const sixOf = (...tiles) => tiles.flatMap((tile) => Array(6).fill(tile));
+
+test('the animation of a jump begins with the first tile, however far the player has walked before', () => {
+  const blocks = [set('player', 'look', 'sprung'), jump('player', 'ahead', 2, 400), set('player', 'look', 'gehen')];
+  for (const way of [[], ['left'], ['left', 'right', 'left'], ['left', 'left']]) {
+    const other = jumper(['.@..', '.K..', '....'], blocks);
+    for (const direction of way) other.stage.step(direction).step(direction === 'left' ? 'right' : 'left');
+    other.stage.wait(1 / 60, 'down');
+    assert.equal(other.stage.play.look, 'sprung');
+    assert.deepEqual(other.tiles(40), sixOf(0, 1, 2, 3).slice(2), way.join());
+    assert.deepEqual(other.stage.at, [1, 2]);
+  }
+});
+
+test('on the spot only a look that is animated while standing runs', () => {
+  const blocks = [set('player', 'look', 'sprung'), { id: 'x', kind: 'wait', duration: 400 }, set('player', 'look', 'gehen')];
+  const shown = (movesStanding) => {
+    const { stage, tiles } = jumper(['@', 'K'], blocks, movesStanding);
+    stage.wait(1 / 60, 'down');
+    return tiles(40);
+  };
+  assert.deepEqual(shown(true), sixOf(0, 1, 2, 3).slice(2));
+  assert.deepEqual(shown(false), sixOf(0, 0, 0, 0).slice(2));
+});
+
+test('a look that is set back and again in the same tick goes on', () => {
+  const { stage } = jumper(['@', 'K'], [set('player', 'look', 'sprung'), { id: 'x', kind: 'wait', duration: 200 }, set('player', 'look', 'gehen'), set('player', 'look', 'sprung')], true);
+  stage.wait(1 / 60, 'down').wait(0.3);
+  assert.ok(stage.play.mover.walked > 150, String(stage.play.mover.walked));
 });

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from '../vendor
 import { followView, playZoom } from '../domain/camera.js';
 import { RELEASED, directionAt, press, release, settle, wantedOf } from '../domain/controls.js';
 import { bagOf, textOf } from '../domain/item.js';
+import { movesStanding } from '../domain/actor.js';
 import { cellsOf, hasSetOff, isJumping, isStanding, placeOf } from '../domain/movement.js';
 import { advancePlay, beginPlay, darknessOf, interact, speechOf } from '../domain/play.js';
 import { BagWindow } from './bag.js';
@@ -222,7 +223,7 @@ export const GameView = {
       const place = placeOf(mover, rest);
       const figure = {
         x: whole(place.x * cellWidth), y: whole(place.y * cellHeight), facing: mover.facing, look, isJumping: isJumping(mover),
-        walked: isStanding(mover) ? null : mover.walked,
+        walked: isStanding(mover) && !movesStanding(game.actors.find(({ id }) => id === game.playerId), look) ? null : mover.walked,
       };
       const covered = head.value ? Math.min(head.value.getBoundingClientRect().bottom * ratio, room.height / 2) : 0;
       const size = { width: world.width * cellWidth, height: world.height * cellHeight };

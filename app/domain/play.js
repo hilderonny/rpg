@@ -1,5 +1,6 @@
 // The running game: player, objects, characters and their logic. Everything is plain data. Mechanisms: docs/architecture/objects.md
 // and docs/architecture/characters-in-worlds.md
+import { movesStanding, walkedAtFirst } from './actor.js';
 import { DEFAULT_STEP_TIME, DIRECTIONS, isActor } from './game.js';
 import { beginItems, isGranted, limitItems } from './item.js';
 import { MIN_MOVE_TIME, allBlocks, blocksIn, cellOfGoal, createRule, isSpeech, itemOf, limitNumber, shownAnswers, templateOf, typeFor } from './logic.js';
@@ -98,7 +99,7 @@ function stateOf(template, placed) {
   const values = Object.fromEntries(template.properties.map((property) => [property.id, valueOf(placed, property)]));
   if (!isActor(template)) return { x, y, picture: template.picture, isWalkable: template.isWalkable, values, motion: null };
   const [facing, look, isVisible] = fixedProperties(template).map((property) => valueOf(placed, property));
-  return { x, y, picture: null, isWalkable: !isVisible, values, motion: null, facing, look, walked: 0 };
+  return { x, y, picture: null, isWalkable: !isVisible, values, motion: null, facing, look, walked: movesStanding(template, look) ? walkedAtFirst(template, look, facing) : 0 };
 }
 
 /** A character, not an object. @param {ThingState} state @returns {state is ThingState & { facing: Direction, walked: number }} */
@@ -137,6 +138,8 @@ class Stage {
     this.play = { ...play, runs: [...play.runs], worlds: { ...play.worlds } };
     /** Worlds whose objects are copies already. @type {Set<string>} */
     this.copied = new Set();
+    /** Looks before they were changed, with a function that starts the new one. @type {Map<string, { old: any, now: () => any, restart: () => void }>} */
+    this.changedLooks = new Map();
   }
 
   get world() {
@@ -154,6 +157,45 @@ class Stage {
     if (!this.copied.has(worldId)) worlds[worldId] = { ...worlds[worldId] };
     this.copied.add(worldId);
     worlds[worldId][id] = state;
+  }
+
+  // Looks
+
+  /**
+   * A new look begins with its first tile. Only what differs at the end of a tick counts: between two cells of water the player has another
+   * look for a moment. @param {string|null} placedId null: the player @param {string} worldId @param {string} look
+   */
+  setLook(placedId, worldId, look) {
+    const key = placedId === null ? '' : `${worldId}/${placedId}`;
+    const stateNow = () => this.play.worlds[worldId][/** @type {string} */ (placedId)];
+    const now = () => (placedId === null ? this.play.look : stateNow().look);
+    if (!this.changedLooks.has(key)) {
+      const restart = () => {
+        const actor = placedId === null ? playerIn(this.game) : templateOfPlaced(this.game, this.worldOf(worldId), placedId);
+        const { facing } = placedId === null ? this.play.mover : stateNow();
+        const walked = walkedAtFirst(/** @type {any} */ (actor), now(), /** @type {Direction} */ (facing));
+        if (placedId === null) this.play.mover = { ...this.play.mover, walked };
+        else this.putThing(worldId, placedId, { ...stateNow(), walked });
+      };
+      this.changedLooks.set(key, { old: now(), now, restart });
+    }
+    if (placedId === null) this.play.look = look;
+    else this.putThing(worldId, placedId, { ...stateNow(), look });
+  }
+
+  restartLooks() {
+    for (const { old, now, restart } of this.changedLooks.values()) if (now() !== old) restart();
+    this.changedLooks.clear();
+  }
+
+  /** Who stands with a look that is animated all the time. */
+  tickStanding() {
+    const { mover, look, worldId, worlds } = this.play;
+    if (isStanding(mover) && movesStanding(playerIn(this.game), look)) this.play.mover = withWalkingTick(mover);
+    for (const [id, state] of Object.entries(worlds[worldId])) {
+      if (!isFigure(state) || state.motion) continue;
+      if (movesStanding(/** @type {any} */ (templateOfPlaced(this.game, this.world, id)), state.look)) this.putThing(worldId, id, withWalkingTick(state));
+    }
   }
 
   // Cells
@@ -562,6 +604,7 @@ class Stage {
       this.tickPassage();
       if (this.play.passage) return;
     }
+    this.tickStanding();
     this.tickPlayer();
     this.tickThings();
     this.tickWaits();
@@ -570,6 +613,7 @@ class Stage {
     this.work();
     this.walk(wanted);
     this.push(wanted);
+    this.restartLooks();
   }
 }
 
@@ -697,7 +741,7 @@ function setPlayerProperty(stage, block, run) {
     return 'done';
   }
   if (property === 'look') {
-    play.look = block.value;
+    stage.setLook(null, play.worldId, block.value);
     return 'done';
   }
   const old = play.values[property]; // not what an item grants
@@ -719,7 +763,7 @@ function setProperty(stage, block, run, at) {
     if (!stage.isBeginning && worldId === stage.play.worldId) stage.turnToPlayer(worldId, id);
   } else if (type === 'picture') put({ picture: block.value });
   else if (property === 'facing') put({ facing: block.value });
-  else if (property === 'look') put({ look: block.value });
+  else if (property === 'look') stage.setLook(id, worldId, block.value);
   else if (property === 'visible') put({ isWalkable: !block.value });
   else if (property === 'walkable') put({ isWalkable: block.value });
   else {
@@ -834,11 +878,13 @@ export function advancePlay(game, play, wanted, seconds) {
   if (play.text !== null) return play;
   const stage = new Stage(game, play);
   stage.walk(wanted);
+  stage.restartLooks();
   let rest = play.rest + seconds;
   while (rest > TICK - PRECISION && stage.play.text === null) {
     rest -= TICK;
     stage.tick(wanted);
   }
+  stage.restartLooks();
   // A text ends the time of this frame, so that the result does not depend on its length
   return { ...stage.play, rest: stage.play.text === null ? Math.max(0, rest) : 0 };
 }
@@ -897,5 +943,6 @@ export function interact(game, play, answerId) {
     stage.beSpokenTo(id);
   }
   stage.work();
+  stage.restartLooks();
   return stage.play;
 }

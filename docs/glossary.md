@@ -12,6 +12,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Figur | `Actor` | Figur | Player character or NPC |
 | Spielfigur | `playerId` | Spielfigur, Stern | The character that the user plays |
 | Aussehen | `Look`, `Play.look` | Aussehen, zum Beispiel „Gehen“, „Schwimmen“ | Named set of directions of a character with its own pace |
+| Im Stehen animieren | `Look.movesStanding` | auch im Stehen animieren | The animation of a look also runs without movement |
 | Tempo | `Look.stepTime` | Tempo, „Ein Schritt dauert“ | Time per cell while the player steers |
 | Blickrichtung | `Look.directions`, `Direction` | Nach oben, Nach links, … | Tile and animation of a character per direction |
 | Vorlage | `Template` | Vorlage | An object or a character as built in its editor |

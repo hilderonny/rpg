@@ -111,3 +111,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0087](0087-no-arc-when-jumping.md) | Jumps are drawn flat, looks show the height | accepted |
 | [0088](0088-no-levels-achievements-quests.md) | No player levels, achievements or quests | accepted |
 | [0089](0089-no-lessons-learned-milestone.md) | No lessons-learned milestone | accepted |
+| [0090](0090-looks-animated-while-standing.md) | Looks start at the first tile and can move while standing | accepted |

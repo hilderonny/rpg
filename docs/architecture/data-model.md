@@ -26,7 +26,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 `readContent` in `file.js` enforces these rules on import.
 
 ## IndexedDB
-Database `hilderonny-rpg`, version 12; the origin is shared with other projects.
+Database `hilderonny-rpg`, version 13; the origin is shared with other projects.
 
 | Store | Key | Content |
 |---|---|---|
@@ -40,7 +40,7 @@ The example game is added when the database is created, so a deleted one stays d
 - `file.js` checks ranges and types. References may be dead: `resumePlay` in `save.js` ignores them. A new field of `Play` or `ThingState` that must survive belongs in `toSave`, `resumePlay` and `readSave`.
 
 ## Game file
-`<YYYY-MM-DD-HH-mm> <name>.rpg.json`: `{ format, version, game, saves }`, version 13, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
+`<YYYY-MM-DD-HH-mm> <name>.rpg.json`: `{ format, version, game, saves }`, version 14, bytes as base64. A layer has `cells`, each different cell once, and `positions`: per cell of the world a number in that list from 1 on, 0 for empty, as 16 bits little endian.
 
 New or changed field:
 1. Type, and reading in `file.js`: unknown fields are dropped there.

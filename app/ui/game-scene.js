@@ -1,5 +1,5 @@
 // The picture of the running game: layers, figure, layers above. Also for the cards of the start screen.
-import { inDrawingOrder, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
+import { inDrawingOrder, lookIndexAt, lookOf, movesStanding, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { followView, limitView, playZoom } from '../domain/camera.js';
 import { isJumping, placeOf } from '../domain/movement.js';
@@ -16,7 +16,7 @@ import { drawWorld, placeOnSheet, sheetOf } from './world-canvas.js';
 const DESK = '#262a52';
 
 /**
- * x, y: upper left corner of the anchor cell in pixels of the world. look: id, see lookOf. walked: milliseconds spent walking, null while standing.
+ * x, y: upper left corner of the anchor cell in pixels of the world. look: id, see lookOf. walked: see lookIndexAt, null while standing without animation.
  * @typedef {{ x: number, y: number, facing: import('../domain/game.js').Direction, look: string|null|undefined, walked: number|null }} Figure
  */
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
@@ -35,7 +35,8 @@ export const shownOf = (game, world, states, rest = 0) =>
     const { picture, isWalkable, facing, look, motion, walked } = state;
     const shown = { ...placeOf(state, rest), isJumping: isJumping(state), picture, isWalkable };
     if (!isFigure(state)) return shown;
-    return { ...shown, facing, look, actor: /** @type {any} */ (templateOfPlaced(game, world, id)), walked: motion ? walked : null };
+    const actor = /** @type {any} */ (templateOfPlaced(game, world, id));
+    return { ...shown, facing, look, actor, walked: motion || movesStanding(/** @type {any} */ (actor), look) ? walked : null };
   });
 
 /**

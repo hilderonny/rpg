@@ -19,7 +19,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 13;
+export const VERSION = 14;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -38,6 +38,7 @@ export const MIGRATIONS = {
   10: (file) => ({ ...file, game: addDesign(file.game) }),
   11: (file) => ({ ...file, game: addItems(file.game), saves: file.saves.map(addPartyItems) }),
   12: (file) => ({ ...file, game: addLooks(file.game), saves: file.saves.map(addManner) }),
+  13: (file) => ({ ...file, game: addStanding(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -97,6 +98,11 @@ export const addLooks = (game) => ({
   actors: game.actors.map((actor) => withWalkingRules({ ...actor, looks: [{ id: 'gehen', name: 'Gehen', stepTime: 250, directions: actor.looks }] })),
   things: game.things.map(withWalkingRules),
   worlds: game.worlds.map((world) => ({ ...world, placed: world.placed.map(withWalkingRules) })),
+});
+
+/** Version 13 to 14, also for stored games: looks can be animated while standing. @returns {any} */
+export const addStanding = (game) => ({
+  ...game, actors: game.actors.map((actor) => ({ ...actor, looks: actor.looks.map((look) => ({ ...look, movesStanding: false })) })),
 });
 
 /** Version 12 to 13, also for stored saves: movements can jump. @returns {any} */
@@ -339,6 +345,7 @@ function readActor({ id, name, looks, facing, isVisible, properties }, tiles) {
     name: readText(name),
     looks: readList(looks, (look) => ({
       id: readId(look.id), name: readText(look.name), stepTime: readInt(look.stepTime, MIN_STEP_TIME, MAX_STEP_TIME),
+      movesStanding: /** @type {boolean} */ (readValue(look.movesStanding, 'boolean')),
       directions: { up: readTile(look.directions.up), right: readTile(look.directions.right), down: readTile(look.directions.down), left: readTile(look.directions.left) },
     })),
     facing: readDirection(facing),

@@ -60,7 +60,7 @@ export const ActorSettings = {
       <AnimationSettings v-if="editor.shown" :tileset="editor.shown.tileset" :palette="editor.palette" :index="editor.shown.index"
         :count="editor.shown.count" :duration="editor.shown.look.duration" @change="editor.animate">
         <template #single><p class="muted">Ab 2 wechselt sich das Tile beim Gehen mit seinen Nachfolgern ab.</p></template>
-        <template #several><p class="muted">Läuft beim Gehen. Im Stehen ist das erste Tile zu sehen.</p></template>
+        <template #several><p class="muted">{{ editor.look.movesStanding ? 'Läuft beim Gehen und im Stehen.' : 'Läuft beim Gehen. Im Stehen ist das erste Tile zu sehen.' }}</p></template>
       </AnimationSettings>
       <section class="pace">
         <h3>Tempo</h3>
@@ -69,7 +69,9 @@ export const ActorSettings = {
           <input :key="editor.look.id" type="number" class="field" :min="MIN_STEP_TIME" :max="MAX_STEP_TIME" :value="editor.look.stepTime" @change="setStepTime">
           ms
         </label>
-        <p class="muted">Gilt für das ganze Aussehen „{{ editor.look.name }}“, wenn du die Figur selbst steuerst.</p>
+        <label class="row check"><input type="checkbox" :checked="editor.look.movesStanding"
+          @change="editor.editLook(editor.actor.id, editor.look.id, { movesStanding: $event.target.checked })"><span>auch im Stehen animieren</span></label>
+        <p class="muted">Beides gilt für das ganze Aussehen „{{ editor.look.name }}“, das Tempo nur, wenn du die Figur selbst steuerst.</p>
         <p class="muted">Welche Aussehen es gibt und wie sie heißen, legst du selbst fest. Das erste gilt am Anfang, Blöcke schalten um.</p>
       </section>
       </template>

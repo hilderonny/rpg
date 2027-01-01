@@ -112,10 +112,19 @@ test('a file of version 12 opens, its characters walk as before', () => {
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 12 })), { game, saves });
 });
 
+test('a file of version 13 opens, nobody is animated while standing', () => {
+  const original = content();
+  const file = JSON.parse(encodeGame(original));
+  for (const { looks } of file.game.actors) looks.forEach((look) => delete look.movesStanding);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 13 })), original);
+  file.game.actors[0].looks[1].movesStanding = 'ja';
+  fails(JSON.stringify({ ...file, version: VERSION }), MESSAGES.damaged);
+});
+
 test('looks, bumping and jumping survive', () => {
   const { game, saves: [known] } = content();
   const [hero, elder] = game.actors;
-  hero.looks[1].stepTime = 2000;
+  Object.assign(hero.looks[1], { stepTime: 2000, movesStanding: true });
   elder.looks.push({ ...elder.looks[0], id: 'zwei', name: 'Zwei', stepTime: 50 });
   const placed = /** @type {any} */ (game.worlds[0].placed.find(({ id }) => id === 'dorfaelteste-1'));
   placed.values = { look: 'zwei' };

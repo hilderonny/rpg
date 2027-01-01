@@ -37,7 +37,7 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 ![Logik des Wassers: Wer schwimmen kann, darf darauf](docs/images/water.png)
 
 - **Schwimmen:** „Falls Spielfigur kann schwimmen ist ja“, darin „Lass die Spielfigur darauf“, unter „sonst“ ein Text.
-- **Springen:** „Bewege Spielfigur in Blickrichtung 2 Felder weit springend“. Der Sprung geht über alles hinweg, nur das Feld am Ende muss frei sein. Die Figur hebt dabei nicht von selbst ab: Wie der Sprung aussieht, zeigt ein eigenes Aussehen, das man vorher mit **Setze** einschaltet.
+- **Springen:** „Bewege Spielfigur in Blickrichtung 2 Felder weit springend“. Der Sprung geht über alles hinweg, nur das Feld am Ende muss frei sein. Die Figur hebt dabei nicht von selbst ab: Wie der Sprung aussieht, zeigt ein eigenes Aussehen, das man vorher mit **Setze** einschaltet. Seine Animation beginnt dabei beim ersten Tile. Für einen Sprung auf der Stelle „auch im Stehen animieren“ anhaken und zwischen zwei **Setze** ein **Warte** legen.
 - **Schieben:** „Bewege Dieses in Blickrichtung 1 Feld weit“ macht aus dem Objekt einen Felsbrocken.
 - Im Beispielspiel liegen Sprungstiefel in der Truhe im Haus und Flossen hinter dem Graben.
 

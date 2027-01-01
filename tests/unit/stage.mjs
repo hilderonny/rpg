@@ -11,7 +11,7 @@ export const ask = (text, answers) => ({ id: 'x', kind: 'ask', text, answers: Ob
 export const move = (target, direction, count = 1, duration = 250 * count, manner = 'walk') => ({ id: 'x', kind: 'move', target, direction, count, duration, manner });
 export const admit = { id: 'x', kind: 'admit' };
 /** Looks by name, each with the time of a step. */
-export const looksOf = (times) => Object.entries(times).map(([id, stepTime]) => ({ id, name: id, stepTime, directions: { up: null, right: null, down: null, left: null } }));
+export const looksOf = (times) => Object.entries(times).map(([id, stepTime]) => ({ id, name: id, stepTime, movesStanding: false, directions: { up: null, right: null, down: null, left: null } }));
 export const goto = (worldId, x, y, direction = 'down') => ({ ...createBlock('goto', 'x'), worldId, x, y, direction });
 export const on = (kind, ...blocks) => ({ id: `${kind}-${Math.round(blocks.length)}`, trigger: { kind }, blocks });
 export const onChange = (propertyId, ...blocks) => ({ id: `change-${propertyId}`, trigger: { kind: 'change', propertyId }, blocks });
