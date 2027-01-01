@@ -113,4 +113,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0089](0089-no-lessons-learned-milestone.md) | No lessons-learned milestone | accepted |
 | [0090](0090-looks-animated-while-standing.md) | Looks start at the first tile and can move while standing | accepted |
 | [0091](0091-buttons-from-tiles.md) | Each game has its own touch buttons, made of tiles | accepted |
-| [0092](0092-m17-assumptions.md) | Details found while building the touch buttons | assumption |
+| [0092](0092-m17-assumptions.md) | Details found while building the touch buttons | accepted |

@@ -1,6 +1,6 @@
 # 0092 – Details found while building the touch buttons
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2027-01-01
 
 ## Context
