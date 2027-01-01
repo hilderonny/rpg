@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createButtons, createDesign } from '../../app/domain/design.js';
 import { removeLook } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
+import { MAX_WORLD_SIZE } from '../../app/domain/game.js';
 import { removeItem } from '../../app/domain/item.js';
 import { allBlocks, allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
 import {
@@ -75,15 +76,15 @@ test('game to file to game is identical, including pixels and all 64 slots', () 
 test('the largest world survives, with many different cells', () => {
   const { game } = content();
   const [example] = game.worlds;
-  const size = 200 * 200;
+  const size = MAX_WORLD_SIZE ** 2;
   const cells = Array.from({ length: size }, (_, at) =>
     at % 7 ? { ...example.layers[0].cells[0], duration: 50 + (at % 4900) } : null,
   );
   game.things.forEach((thing) => (thing.rules = []));
   game.worlds = [
     {
-      ...example, width: 200, height: 200, placed: [], blocked: new Uint8Array(size).fill(1),
-      layers: example.layers.map((layer) => ({ ...layer, cells })),
+      ...example, width: MAX_WORLD_SIZE, height: MAX_WORLD_SIZE, placed: [], blocked: new Uint8Array(size).fill(1),
+      layers: [{ ...example.layers.find(({ id }) => id === example.characterLayerId), cells }],
     },
   ];
   assert.deepEqual(decodeGame(encodeGame({ game, saves: [] })).game, game);
@@ -477,7 +478,7 @@ const breakages = {
   'pixels not base64': (file) => (file.game.tilesets[0].tiles[0].pixels = '***'),
   'worlds missing': (file) => delete file.game.worlds,
   'duplicate world': (file) => file.game.worlds.push(file.game.worlds[0]),
-  'world too large': (file) => (file.game.worlds[0].width = 201),
+  'world too large': (file) => (file.game.worlds[0].width = MAX_WORLD_SIZE + 1),
   'world of another size than its cells': (file) => (file.game.worlds[0].width = 27),
   'cell size not that of its tiles': (file) => (file.game.worlds[0].cellWidth = 32),
   'cell with unknown tile': (file) => (file.game.worlds[0].layers[0].cells[0].tileId = 'other'),

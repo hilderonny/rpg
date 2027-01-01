@@ -67,7 +67,7 @@ export const USAGES = Object.freeze(['world', 'character']);
 export const MIN_TILE_SIZE = 8;
 export const MAX_TILE_SIZE = 64;
 /** Cells per side of a world. */
-export const MAX_WORLD_SIZE = 200;
+export const MAX_WORLD_SIZE = 1000;
 /** How far the origin of a world can be away, or a place in a save from it. */
 export const MAX_DISTANCE = 1_000_000;
 /** Tiles of an animation. */

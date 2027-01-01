@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame } from '../../app/domain/game.js';
+import { MAX_WORLD_SIZE, createGame } from '../../app/domain/game.js';
 import { addTile, addTileset, createTileset, duplicateTile, moveTile, removeTile, removeTileset } from '../../app/domain/tileset.js';
 import {
   addLayer, addWorld, countLostCells, createWorld, duplicateWorld, editLayer, losesStart, moveLayer, paintBlocked, paintCells, removeLayer,
@@ -119,7 +119,7 @@ test('what another window has deleted or resized meanwhile changes nothing', () 
   assert.deepEqual(editLayer(game, 'w', 'gone', fields), game);
   assert.equal(resizeWorld(game, 'gone', NONE), game);
   assert.equal(resizeWorld(game, 'w', { ...NONE, left: -5 }), game);
-  assert.equal(resizeWorld(game, 'w', { ...NONE, left: 196 }), game);
+  assert.equal(resizeWorld(game, 'w', { ...NONE, left: MAX_WORLD_SIZE - 4 }), game);
   assert.equal(paintCells(game, 'gone', 'l1', [{ x: 0, y: 0 }], cell('a')), game);
   assert.equal(paintCells(game, 'w', 'gone', [{ x: 0, y: 0 }], cell('a')), game);
 });

@@ -7,7 +7,7 @@ Types are JSDoc in the code: `Game`, `Tileset`, `Tile`, `World`, `Layer`, `Cell`
 - `Game.palette` has 64 entries `#rrggbbaa`, lower case.
 - Tile sizes are 8 to 64 per side. Ids are unique within their list and unchangeable; references use ids, never positions (0033).
 - A `Cell` shows a tile of a world tileset whose tile size is the cell size of the world. Cells are never modified, so equal ones may share one object.
-- A world has 1 to 200 cells per side and at least one layer, the lowest first. `characterLayerId` names one of them, which has no drift (0044).
+- A world has 1 to 1000 cells per side (0093) and at least one layer, the lowest first. `characterLayerId` names one of them, which has no drift (0044).
 - `World.blocked` has one byte per cell (0048). `Game.start` lies inside its world or is null; its `facing` wins over that of the player character (0072).
 - An `Actor` has at least one `Look`, the first counts at the beginning (0081). Its `directions` hold a `Cell` of a character tileset of any tile size, or null (0052). `playerId` names an actor and is null exactly without actors.
 - A `Placed` refers with `thingId` to its template, an object or a character, and lies inside its world, at most one per cell. It stores only what differs: `values`, `rules`.

@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** largest size now 1000 x 1000 (0093)
 
 ## Context
 Tilesets have their own tile size (0033), a world needs one grid.
