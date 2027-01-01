@@ -12,7 +12,8 @@ Water, gaps, cliffs and boulders are objects that are not walkable; their rules 
 ## Moving
 - 'ahead' is settled when the block starts (`settleWay`): the player and characters look themselves, an object goes where the player looks. `keepRest` stores the settled direction.
 - A jump is one long step: `x`, `y` stay at the start until it lands, `cellsOf` names start and goal. No "enter" or "leave" on the way. If the goal is not free it only turns, and never waits.
-- `liftOf` gives the height of the arc in cells, null for who does not jump. `inDrawingOrder` puts jumpers in front of all; the camera follows without the lift.
+- A jump is drawn flat; the height is painted in the tiles of a look (0087). `inDrawingOrder` puts who `isJumping` in front of all.
+- `walked` goes on from step to step, so an animation begins at any of its tiles, also after a change of the look. Without movement only the first tile shows.
 
 ## Looks
 - `lookOf(actor, lookId, direction)`: the direction, else "down" of the same look, else the same in the first look. An unknown or missing id means the first look.

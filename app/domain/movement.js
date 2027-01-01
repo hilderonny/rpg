@@ -139,7 +139,5 @@ function partOf({ motion, step }, rest) {
   return going ? Math.min(1, going.progress + rest / going.stepTime) : 0;
 }
 
-/** How high a jump is in the middle, in cells. */
-const JUMP_HEIGHT = 0.9;
-/** How high a body is in the air, in cells; null if it does not jump. @param {Body} body @param {number} rest see placeOf */
-export const liftOf = (body, rest) => (body.motion?.manner === 'jump' ? JUMP_HEIGHT * Math.sin(Math.PI * partOf(body, rest)) : null);
+/** It crosses everything below. @param {Body} body */
+export const isJumping = (body) => body.motion?.manner === 'jump';

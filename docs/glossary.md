@@ -31,7 +31,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Teil | `Page` | – | What a dialogue shows at once of a text that does not fit |
 | Auslöser | `Trigger` | angesprochen, angestoßen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |
 | Anstoßen | `bump`, `AdmitBlock` | angestoßen, „Lass die Spielfigur darauf“ | Player wants onto an object that is not walkable; its rule may let it in |
-| Springen | `MoveBlock.manner` | gehend, springend | Movement in an arc over everything; only the goal must be free |
+| Springen | `MoveBlock.manner` | gehend, springend | Movement over everything, drawn flat (0087); only the goal must be free |
 | Palette | `palette` | Farbe | 64 colours of a game |
 | Ebene | `Layer` | Ebene | One of the stacked tile maps of a world |
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |

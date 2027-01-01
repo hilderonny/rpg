@@ -191,13 +191,11 @@ export function placeOnCell({ tileWidth, tileHeight }, { cellWidth, cellHeight }
 /** Whether someone is stepping onto an object that lies on the way: nobody walks below it. @param {Point} thing its cell, with fractions while it moves @param {Point} figure the same */
 const isEnteredBy = (thing, figure) => Math.abs(thing.x - figure.x) < 1 && thing.y - figure.y < 1 && thing.y > figure.y;
 
-/** @param {{ lift?: number|null }} entry */
-const isFlying = ({ lift = null }) => lift !== null;
 
 /**
  * Everything on the layer of the characters from back to front: by row, in the same row the later ones of the list in front. An
  * object that lies on the way comes before whoever steps onto it. Who jumps is in front of everything.
- * @template {Point & { isWalkable: boolean, lift?: number|null }} T
+ * @template {Point & { isWalkable: boolean, isJumping?: boolean }} T
  * @param {T[]} things objects
  * @param {T[]} figures characters, the player last
  * @returns {T[]}
@@ -206,7 +204,7 @@ export function inDrawingOrder(things, figures) {
   const rowOf = (/** @type {T} */ thing) =>
     thing.isWalkable ? Math.min(thing.y, ...figures.filter((figure) => isEnteredBy(thing, figure)).map(({ y }) => y)) : thing.y;
   return [...things.map((entry) => ({ entry, row: rowOf(entry) })), ...figures.map((entry) => ({ entry, row: entry.y }))]
-    .sort((a, b) => Number(isFlying(a.entry)) - Number(isFlying(b.entry)) || a.row - b.row)
+    .sort((a, b) => Number(a.entry.isJumping ?? false) - Number(b.entry.isJumping ?? false) || a.row - b.row)
     .map(({ entry }) => entry);
 }
 

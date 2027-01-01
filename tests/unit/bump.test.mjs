@@ -1,7 +1,7 @@
 // Bumping, letting in, jumping and looks: decisions 0080 to 0082.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { liftOf, placeOf } from '../../app/domain/movement.js';
+import { isJumping, placeOf } from '../../app/domain/movement.js';
 import { admit, begin, move, on, say, set, when } from './stage.mjs';
 
 const hero = { isActor: true, looks: { gehen: 250, schwimmen: 400, rennen: 125 } };
@@ -108,8 +108,8 @@ test('a jump leads over objects and characters, without "enter" and "leave" on t
   for (const middle of [{}, { isActor: true }, { isWalkable: true, rules: [on('enter', say('betreten')), on('leave', say('verlassen'))] }]) {
     const stage = begin(['@M.', 'S..'], { M: middle, S: { rules: [on('talk', jump('player', 'right'), say('da'))] } }).step('down').press().wait(0.2);
     assert.deepEqual([stage.at, stage.play.mover.motion?.manner], [[0, 0], 'jump']);
-    assert.ok(Math.abs(placeOf(stage.play.mover, 0).x - 1) < 0.01 && Math.abs((liftOf(stage.play.mover, 0) ?? 0) - 0.9) < 0.01);
-    assert.deepEqual([stage.wait(0.3).at, stage.text, liftOf(stage.play.mover, 0)], [[2, 0], 'da', null]);
+    assert.ok(Math.abs(placeOf(stage.play.mover, 0).x - 1) < 0.01 && isJumping(stage.play.mover));
+    assert.deepEqual([stage.wait(0.3).at, stage.text, isJumping(stage.play.mover)], [[2, 0], 'da', false]);
   }
   const blocked = begin(['@#.'], { '@': hero, S: {} });
   blocked.play.runs.push({ worldId: 'w', placedId: 'S', ruleId: 'r', follows: false, repeats: false, waitsFor: null, mover: null, ticks: 0, rest: [jump('player', 'right')] });

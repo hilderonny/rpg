@@ -2,7 +2,7 @@
 import { inDrawingOrder, lookIndexAt, lookOf, placeOnCell } from '../domain/actor.js';
 import { driftAt, tileIndexAt, untilNextStep } from '../domain/animation.js';
 import { followView, limitView, playZoom } from '../domain/camera.js';
-import { liftOf, placeOf } from '../domain/movement.js';
+import { isJumping, placeOf } from '../domain/movement.js';
 import { beginPlay, isFigure, templateOfPlaced } from '../domain/play.js';
 import { startOf } from '../domain/start.js';
 import { createStage, placeholder } from './pictures.js';
@@ -22,8 +22,8 @@ const DESK = '#262a52';
 /** @typedef {{ cellWidth: number, cellHeight: number }} CellSize */
 /**
  * An object or a character on the map. x, y: its cell, with fractions while it moves. facing: only of characters; actor: undefined for a
- * player without one; look, walked: as in Figure. lift: how high it jumps in cells, null if it does not.
- * @typedef {{ x: number, y: number, isWalkable: boolean, picture: import('../domain/game.js').Cell|null, facing?: import('../domain/game.js').Direction, actor?: import('../domain/game.js').Actor, look?: string|null, walked?: number|null, lift: number|null }} Shown
+ * player without one; look, walked: as in Figure. isJumping: in front of everything.
+ * @typedef {{ x: number, y: number, isWalkable: boolean, picture: import('../domain/game.js').Cell|null, facing?: import('../domain/game.js').Direction, actor?: import('../domain/game.js').Actor, look?: string|null, walked?: number|null, isJumping: boolean }} Shown
  */
 
 /** Opacity of invisible characters in the editors. */
@@ -33,7 +33,7 @@ const GHOST = 0.4;
 export const shownOf = (game, world, states, rest = 0) =>
   Object.entries(states).map(([id, state]) => {
     const { picture, isWalkable, facing, look, motion, walked } = state;
-    const shown = { ...placeOf(state, rest), lift: liftOf(state, rest), picture, isWalkable };
+    const shown = { ...placeOf(state, rest), isJumping: isJumping(state), picture, isWalkable };
     if (!isFigure(state)) return shown;
     return { ...shown, facing, look, actor: /** @type {any} */ (templateOfPlaced(game, world, id)), walked: motion ? walked : null };
   });
@@ -81,8 +81,8 @@ export function drawThings(context, game, cell, view, things, time) {
   const near = things.filter(({ x, y }) => isNear(x * cell.cellWidth - view.x, width) && isNear(y * cell.cellHeight - view.y, height));
   const figures = near.filter(({ facing }) => facing !== undefined);
   let wait = Infinity;
-  for (const { x, y, lift, picture, facing, actor, look, walked = null, isWalkable } of inDrawingOrder(near.filter((entry) => entry.facing === undefined), figures)) {
-    const corner = { x: whole(x * cell.cellWidth), y: whole((y - (lift ?? 0)) * cell.cellHeight) };
+  for (const { x, y, picture, facing, actor, look, walked = null, isWalkable } of inDrawingOrder(near.filter((entry) => entry.facing === undefined), figures)) {
+    const corner = { x: whole(x * cell.cellWidth), y: whole(y * cell.cellHeight) };
     if (facing) {
       const opacity = context.globalAlpha;
       if (isWalkable) context.globalAlpha = opacity * GHOST;
@@ -131,7 +131,7 @@ export function drawActor(context, game, actor, cell, view, figure) {
  * @param {Game} options.game
  * @param {World} options.world
  * @param {View} options.view zoom: canvas pixels per pixel of the world
- * @param {Figure & { lift: number|null }} options.figure of the player
+ * @param {Figure & { isJumping: boolean }} options.figure of the player
  * @param {Shown[]} options.things
  * @param {number} options.time milliseconds of the game
  */
@@ -150,8 +150,8 @@ export function drawScene(context, { game, world, view, figure, things, time }) 
     shiftOf: (layer) => driftAt(layer, world, time),
     drawAfter(layer) {
       if (layer.id !== world.characterLayerId) return;
-      const { facing, look, walked, lift } = figure;
-      const player = { x: figure.x / world.cellWidth, y: figure.y / world.cellHeight, isWalkable: false, picture: null, facing, look, walked, lift, actor };
+      const { facing, look, walked } = figure;
+      const player = { x: figure.x / world.cellWidth, y: figure.y / world.cellHeight, isWalkable: false, picture: null, facing, look, walked, isJumping: figure.isJumping, actor };
       const visible = things.filter((entry) => entry.facing === undefined || !entry.isWalkable);
       drawThings(context, game, world, view, [...visible, player], time);
     },
@@ -184,13 +184,13 @@ export function drawCover(canvas, game, { worldId, mover, look, worlds }) {
   drawStill(canvas, game, world, worlds[worldId], view, figure);
 }
 
-/** @param {CellSize} cell @param {import('../domain/movement.js').Mover} mover @param {string|null} look @returns {Figure & { lift: number|null }} */
+/** @param {CellSize} cell @param {import('../domain/movement.js').Mover} mover @param {string|null} look @returns {Figure & { isJumping: boolean }} */
 function standingFigure({ cellWidth, cellHeight }, mover, look) {
   const { x, y } = placeOf(mover, 0);
-  return { x: Math.round(x * cellWidth), y: Math.round(y * cellHeight), facing: mover.facing, look, walked: null, lift: liftOf(mover, 0) };
+  return { x: Math.round(x * cellWidth), y: Math.round(y * cellHeight), facing: mover.facing, look, walked: null, isJumping: isJumping(mover) };
 }
 
-/** Everybody stands still in a picture. @param {HTMLCanvasElement} canvas @param {Game} game @param {World} world @param {Parameters<typeof shownOf>[2]} states @param {View} view @param {Figure & { lift: number|null }} figure */
+/** Everybody stands still in a picture. @param {HTMLCanvasElement} canvas @param {Game} game @param {World} world @param {Parameters<typeof shownOf>[2]} states @param {View} view @param {Figure & { isJumping: boolean }} figure */
 function drawStill(canvas, game, world, states, view, figure) {
   const things = shownOf(game, world, states).map((entry) => ({ ...entry, walked: null }));
   drawScene(/** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')), { game, world, view, figure, things, time: 0 });

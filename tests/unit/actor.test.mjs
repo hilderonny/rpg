@@ -210,7 +210,7 @@ test('looks that another player lacks leave empty values', () => {
 });
 
 test('who jumps is in front of everything', () => {
-  const order = inDrawingOrder([{ name: 'bush', x: 1, y: 9, isWalkable: false }], [{ name: 'jumper', x: 1, y: 2, isWalkable: false, lift: 0 }, { name: 'other', x: 1, y: 5, isWalkable: false }]);
+  const order = inDrawingOrder([{ name: 'bush', x: 1, y: 9, isWalkable: false }], [{ name: 'jumper', x: 1, y: 2, isWalkable: false, isJumping: true }, { name: 'other', x: 1, y: 5, isWalkable: false }]);
   assert.deepEqual(order.map((/** @type {any} */ { name }) => name), ['other', 'bush', 'jumper']);
 });
 
