@@ -17,7 +17,6 @@ Every word that is always loaded is paid for in every session. Put each rule at 
 | Content | Place |
 |---|---|
 | Current state; milestone table as the only work list (0005) | `docs/status.md` |
-| Process insights for the template (0006) | `docs/lessons-learned.md` |
 | Approved mockups (0010) | `plans/Mx-mockups/` |
 | Claude project memory (0011) | pointers only |
 | Decisions and assumptions | one file each in `docs/decisions/`, format and index in its `README.md` |

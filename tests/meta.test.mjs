@@ -155,11 +155,6 @@ test('docs/status.md has only Milestones and Now: the table is the only work lis
   assert.deepEqual(headings, ['Milestones', 'Now']);
 });
 
-test('the lessons-learned milestone LL is the last row of the status table (0006)', () => {
-  const ids = [...read('docs/status.md').matchAll(/^\| *([A-Z]+\d*[a-z]?) *\|/gm)].map((m) => m[1]);
-  assert.equal(ids.at(-1), 'LL');
-});
-
 test('CLAUDE.md keeps its sections (guards against an accidentally emptied file)', () => {
   const text = read('CLAUDE.md');
   for (const heading of ['## Goal', '## Commands', '## Roles', '## Workflow', '## Rules', '## Doc map']) {

@@ -27,7 +27,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0003](0003-start-project-dialogue.md) | New projects start with `/start-project` in dialogue | accepted |
 | [0004](0004-one-file-per-decision.md) | One file per decision with context and alternatives | accepted |
 | [0005](0005-milestones-as-only-work-list.md) | Milestone table is the only work list | accepted |
-| [0006](0006-lessons-learned-milestone.md) | Lessons learned is always the last milestone | accepted |
+| [0006](0006-lessons-learned-milestone.md) | Lessons learned is always the last milestone | superseded by 0089 |
 | [0007](0007-token-efficiency.md) | Token efficiency: quiet checks, one session per milestone, targeted subagents | accepted |
 | [0008](0008-hosting-asked-at-start.md) | Hosting is asked at the start; Pages projects get a deploy job and a link | accepted |
 | [0009](0009-branching-asked-at-start.md) | Branching is asked at the start | accepted |
@@ -109,3 +109,5 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0085](0085-m7a-assumptions.md) | Details of building the bag | assumption |
 | [0086](0086-m7b-assumptions.md) | Details of building bumping, jumping and looks | assumption |
 | [0087](0087-no-arc-when-jumping.md) | Jumps are drawn flat, looks show the height | accepted |
+| [0088](0088-no-levels-achievements-quests.md) | No player levels, achievements or quests | accepted |
+| [0089](0089-no-lessons-learned-milestone.md) | No lessons-learned milestone | accepted |

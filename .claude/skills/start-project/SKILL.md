@@ -21,7 +21,7 @@ The owner brings an idea, not a specification. Ask, propose, structure; the owne
 5. When the owner agrees with the spec, write the rest:
    - `CLAUDE.md`: title, goal, commands, branching line in "Workflow", "Do not build", project rules. Stay within the limit.
    - `docs/decisions/`: one `accepted` file per choice, with context, reason and rejected alternatives; index row.
-   - `docs/status.md`: every stage and idea a row before `LL` (0005, 0006); remove "Project not started yet".
+   - `docs/status.md`: every stage and idea a row (0005); remove "Project not started yet".
    - GitHub Pages: deploy job from `docs/meta/github-pages.md`, and a row "Link the project from hilderonny.github.io" (state `idea`, separate session) (0008).
    - `docs/glossary.md`: domain terms that will become identifiers.
    - `README.md`: short German project description instead of the template text.

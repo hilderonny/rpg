@@ -1,6 +1,6 @@
 # 0006 – Lessons learned is always the last milestone
 
-- **Status:** accepted
+- **Status:** superseded by 0089
 - **Date:** 2026-12-22
 
 ## Context

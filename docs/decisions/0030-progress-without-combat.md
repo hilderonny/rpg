@@ -2,6 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-28
+- **Note:** Experience and levels are dropped, see 0088.
 
 ## Context
 There is no combat for now, so equipment and levels need another purpose.

@@ -66,7 +66,7 @@ Editieren und Spielen sind getrennt:
 | Teil | Beispiele |
 |---|---|
 | Auslöser | ansprechen, betreten, verlassen, Eigenschaft ändert sich, immer wieder |
-| Bedingung | Eigenschaft hat einen Wert, Gegenstand im Besitz, Level erreicht |
+| Bedingung | Eigenschaft hat einen Wert, Gegenstand im Besitz |
 | Aktion | Text zeigen, Figur oder Objekt bewegen, warten, Eigenschaft setzen, Frage mit Antworten, Welt wechseln, Gegenstand geben |
 
 - Die Logik entsteht aus eigenen Blöcken, die man zieht und verschachtelt, mit dem Komfort von Blockly. Ein anderes Objekt wählt man direkt im Block durch Anklicken in der Welt.
@@ -74,12 +74,10 @@ Editieren und Spielen sind getrennt:
 - Bewegungen von Figuren und Objekten haben eine Gesamtdauer in Millisekunden.
 - Ein gesetztes Objekt kann eigene Logik haben; sie ersetzt dann die der Vorlage.
 
-### Inventar, Ausrüstung, Fortschritt
-- Inventar und Ausrüstung; Spielerlevels und Erfolge.
-- Quests (Aufgaben), später.
+### Inventar und Ausrüstung
 - Der Spielstand ist für eine Gruppe von Charakteren ausgelegt, zunächst mit genau einer Figur.
 - Gegenstände haben Bild, Name und zwei Zeilen Beschreibung. In der Tasche sieht man sie an; Benutzen kommt vielleicht später.
-- Ausrüstung verleiht Fähigkeiten: Ein Gegenstand setzt frei wählbare Ja/Nein-Eigenschaften der Spielfigur auf Ja, solange er in der Tasche ist, zum Beispiel Flossen „kann schwimmen“. Der Besitz genügt, Anlegen gibt es nicht. Erfahrung gibt es für Entdeckungen und gelöste Quests; höhere Levels schalten zum Beispiel Dialoge oder Gebiete frei.
+- Ausrüstung verleiht Fähigkeiten: Ein Gegenstand setzt frei wählbare Ja/Nein-Eigenschaften der Spielfigur auf Ja, solange er in der Tasche ist, zum Beispiel Flossen „kann schwimmen“. Der Besitz genügt, Anlegen gibt es nicht.
 
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
@@ -97,6 +95,7 @@ Editieren und Spielen sind getrennt:
 
 ## Abgrenzung (nicht bauen)
 - Kämpfe (vorerst)
+- Spielerlevels, Erfolge, Quests
 - (V) Benutzerkonten, Server, automatischer Abgleich zwischen Geräten, Mehrspieler
 - (V) Import von RPG-Maker-Projekten oder Spiel-ROMs
 - (V) Frei programmierbare Skripte
@@ -127,11 +126,10 @@ Stufe 0 ist der Meilenstein M1a, Stufe 1 der Meilenstein M1b.
 | 5 | Portale zwischen Welten | Logikblock mit Welt, Feld und Blickrichtung, direkt nach Stufe 4 |
 | 6 | NPC-Verhalten und ereignisbasierte Dialoge | Figuren in Welten setzen |
 | 7 | Inventar, Ausrüstung | Fähigkeiten durch Gegenstände, anstoßen, springen, mehrere Aussehen |
-| 8 | Spielerlevels, Erfolge | |
 
 Zwischen Stufe 6 und 7 kommt das Design der Dialoge (M11).
 
-Danach: Quests. Tageszeiten und eine KI für Figuren sind gestrichen.
+Danach: Online-Benutzerhandbuch für den Editor (M16). Gestrichen sind Spielerlevels, Erfolge, Quests, Tageszeiten und eine KI für Figuren.
 
 ## Folgen und Erweiterbarkeit
 

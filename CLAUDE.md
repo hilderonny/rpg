@@ -21,7 +21,6 @@ npm run check    # green before commits (hook, CI)
 1. **Plan** with the owner: `/plan-milestone` writes `plans/Mx-<name>.md`.
 2. **Implement**: `/implement-plan` (owner: "Setze `plans/Mx-….md` um"), no follow-up questions.
 3. **Close** every session: `/close-session` updates status and docs in the code's commit.
-4. **Lessons learned** (`LL`, always last): process insights go to `docs/lessons-learned.md` as they come up.
 
 One session per milestone; subagents only for the milestone-end review and broad research (0007).
 Commit and push directly to `main`, no pull requests (0017).
@@ -32,7 +31,7 @@ Commit and push directly to `main`, no pull requests (0017).
 - A rule that can be checked by a test or hook is enforced there, not only written here.
 - Language: everything Claude reads (this file, `docs/`, `plans/`, skills, code, commits) is English; UI, `README.md` and `docs/spec.md` are German. Terms: `docs/glossary.md`.
 - Vue ES modules, no build, no TypeScript; JSDoc types (0019). Relative URLs (0016).
-- Do not build: combat, accounts, server, multiplayer, free scripting, ROM import.
+- Do not build: combat, levels, achievements, quests, accounts, server, multiplayer, free scripting, ROM import.
 - Public repository: only own or freely licensed graphics.
 
 ## Changing instructions or the process
