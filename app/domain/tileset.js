@@ -1,6 +1,6 @@
 // Tilesets, tiles and palette of a game. Every function returns a new game.
 import { emptyLooks } from './actor.js';
-import { emptyFrame } from './design.js';
+import { emptyDesign } from './design.js';
 import { cleanName } from './game.js';
 import { emptyItems } from './item.js';
 import { changeEntry, moveEntry } from './list.js';
@@ -51,9 +51,9 @@ export const renameTileset = (game, id, name) => ({
   tilesets: changeEntry(game.tilesets, id, (tileset) => ({ ...tileset, name: cleanName(name) })),
 });
 
-/** Cells, looks, pictures of objects and items, and fields of the frame that show the tile, or any of the tileset, become empty. @param {Game} game @param {string} tilesetId @param {string} [tileId] @returns {Game} */
+/** Cells, looks, pictures of objects and items, and fields of the frame and buttons that show the tile, or any of the tileset, become empty. @param {Game} game @param {string} tilesetId @param {string} [tileId] @returns {Game} */
 function emptyEverywhere(game, tilesetId, tileId) {
-  const next = emptyFrame(emptyItems(emptyPictures(game, tilesetId, tileId), tilesetId, tileId), tilesetId, tileId);
+  const next = emptyDesign(emptyItems(emptyPictures(game, tilesetId, tileId), tilesetId, tileId), tilesetId, tileId);
   return { ...next, worlds: emptyCells(next.worlds, tilesetId, tileId), actors: emptyLooks(next.actors, tilesetId, tileId) };
 }
 

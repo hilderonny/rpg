@@ -50,7 +50,7 @@ test('painting a duplicate leaves the original alone', () => {
 
 test('renaming and deleting tilesets', () => {
   assert.equal(renameTileset(start(), 'n2', ' Moor ').tilesets[0].name, 'Moor');
-  assert.deepEqual(removeTileset(createExample(), 'dorf-und-wald').tilesets.map((set) => set.id), ['gegenstaende', 'dorfbewohner', 'rahmen', 'schwimmer']);
+  assert.deepEqual(removeTileset(createExample(), 'dorf-und-wald').tilesets.map((set) => set.id), ['gegenstaende', 'dorfbewohner', 'rahmen', 'tasten', 'schwimmer']);
 });
 
 test('deleting tiles and tilesets empties the looks that use them', () => {

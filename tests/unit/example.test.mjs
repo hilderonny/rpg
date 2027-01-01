@@ -18,7 +18,7 @@ test('the example game passes validation (sizes, slots, cells)', () => {
 test('the example game has both usages and a world to walk on', () => {
   assert.deepEqual(
     game.tilesets.map((set) => [set.name, set.usage, set.tileWidth, set.tileHeight]),
-    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32], ['Rahmen', 'world', 16, 16], ['Schwimmer', 'character', 16, 32]],
+    [['Dorf und Wald', 'world', 16, 16], ['Gegenstände', 'world', 16, 16], ['Dorfbewohner', 'character', 16, 32], ['Rahmen', 'world', 16, 16], ['Tasten', 'world', 16, 16], ['Schwimmer', 'character', 16, 32]],
   );
   const [world] = game.worlds;
   assert.deepEqual(world.layers.map((layer) => layer.name), ['Boden', 'Objekte', 'Wipfel', 'Wolken']);

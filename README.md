@@ -74,13 +74,17 @@ Türen, Knöpfe, Hebel oder Truhen: Ein Objekt hat ein Bild, Eigenschaften und e
 
 ![Die offene Tasche im Spiel](docs/images/bag.png)
 
-## Dialoge gestalten
+## Dialoge und Tasten gestalten
 
 ![Bereich „Design“ mit Rahmen, Vorschau, Farben und Schriftart](docs/images/design.png)
 
 - Der **Rahmen** besteht aus neun selbst gemalten Tiles mit 16 × 16 Pixeln: vier Ecken, vier Kanten und die Mitte. Feld anklicken, unten ein Tile wählen, das nächste Feld ist dann schon dran. Kanten und Mitte wiederholen sich.
 - **Schrift** und **Hervorhebung** (die gewählte Antwort) kommen aus der Palette des Spiels, dazu eine von zwei Schriftarten. Die Vorschau zeigt alles sofort.
 - Passt eine Zeile auf dem Smartphone nicht, wird sie umbrochen, und der Rest erscheint beim Weitertippen.
+
+![Bereich „Design“ mit eigenen Tasten und Vorschau](docs/images/buttons.png)
+
+- Unter **Tasten** bekommen Steuerkreuz, A und Tasche eigene Tiles mit 16 × 16 Pixeln: Taste anklicken, unten ein Tile wählen. Das Tile ersetzt die ganze Taste, Pfeil oder Buchstabe gehören also mit aufs Bild. **Leer** stellt das normale Aussehen wieder her.
 
 **Speichern** (Strg+S) leuchtet, sobald es Änderungen gibt. Von selbst wird nichts gespeichert; vor dem Verlassen fragt die App.
 

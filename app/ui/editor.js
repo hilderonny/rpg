@@ -1,7 +1,7 @@
 // State of the tileset editor and everything that changes it. Mechanisms: docs/architecture/editor.md
 import { computed, inject, reactive, ref, shallowRef, watch } from '../vendor/vue.esm-browser.prod.js';
 import { actorsWithChangedAnimation, actorsWithTile, countLooks } from '../domain/actor.js';
-import { framesWithTile } from '../domain/design.js';
+import { buttonsWithTile, framesWithTile } from '../domain/design.js';
 import { MAX_COUNT, USAGES } from '../domain/game.js';
 import { clear, clipRect, copy, mirror, paste, rotate, samePixels } from '../domain/paint.js';
 import {
@@ -194,6 +194,7 @@ export function createEditor(workspace) {
       things: [...owners, ...items],
       pictures: count + items.length,
       fields: framesWithTile(game.value, setId, id),
+      buttons: buttonsWithTile(game.value, setId, id),
     });
   }
 

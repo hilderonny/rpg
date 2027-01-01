@@ -26,8 +26,9 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Gegenstand | `Item` | Gegenstand | Something the player character can have; sets properties to "ja" |
 | Tasche | `Play.items`, `bagOf` | Tasche | What the player character has, with numbers |
 | Portal | `GotoBlock`, `Passage` | Öffne Welt, Ziel wählen | Block that puts the player into a cell of a world |
-| Design | `Design` | Design | Look of the dialogues of a game: frame, colours, font |
+| Design | `Design` | Design | Look of the dialogues and buttons of a game: frame, colours, font, tiles |
 | Rahmen | `Design.frame` | Rahmen, Standardrahmen | Nine tiles around dialogues and answers |
+| Tasten | `Design.buttons` | Tasten | Buttons on the screen: cross, A, bag |
 | Hervorhebung | `markSlot` | Hervorhebung | Colour of the chosen answer |
 | Teil | `Page` | – | What a dialogue shows at once of a text that does not fit |
 | Auslöser | `Trigger` | angesprochen, angestoßen, betreten, verlassen, sich ändert, Immer wieder | What starts a rule; `repeat`: by itself, again and again |

@@ -327,9 +327,23 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 
 /* Design of the dialogues */
 .design-editor { grid-template: "frame bench side" minmax(0, 1fr) "strip strip strip" 202px / 330px minmax(0, 1fr) 290px; }
+.design-editor.with-buttons { grid-template-areas: "frame bench bench" "strip strip strip"; }
 .frame-panel { grid-area: frame; padding: 18px 20px; overflow-y: auto; scrollbar-width: thin; }
-.frame-panel .button { margin-top: 16px; }
+.frame-panel > .button { margin-top: 16px; }
+.design-parts { display: flex; gap: 6px; margin: -3px -3px 18px; }
+.frame-panel h3 { margin-top: 0; }
 .nine { display: grid; grid-template-columns: repeat(3, 80px); gap: 12px; width: max-content; margin: 18px auto; }
+.button-fields {
+  display: grid; grid-template: ". up up ." 72px "left left right right" 72px ". down down ." 72px "a a bag bag" 72px / 50px 50px 50px 50px;
+  gap: 10px; width: max-content; margin: 0 auto 16px;
+}
+.button-fields .frame-field { width: 72px; height: 72px; justify-self: center; color: var(--ink); font: 700 26px/1 Text, system-ui, sans-serif; }
+.button-fields .key-up { grid-area: up; }
+.button-fields .key-left { grid-area: left; }
+.button-fields .key-right { grid-area: right; }
+.button-fields .key-down { grid-area: down; }
+.button-fields .key-a { grid-area: a; }
+.button-fields .key-bag { grid-area: bag; }
 .frame-field { width: 80px; height: 80px; padding: 0; border: 0; background: var(--empty); box-shadow: 0 0 0 3px var(--ink); cursor: pointer; }
 .frame-field.on { z-index: 1; box-shadow: 0 0 0 3px var(--ink), 0 0 0 8px var(--gold); }
 .frame-field:not(.on):hover { box-shadow: 0 0 0 3px var(--gold-deep); }
@@ -497,6 +511,8 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 }
 .pad b { display: grid; place-items: center; background: #f4f8ffd0; box-shadow: 0 0 0 3px var(--ink); font: 700 26px/1 Text, system-ui, sans-serif; }
 .pad b.on { background: var(--gold); color: var(--gold-ink); }
+/* With own tiles: 64, 80 and 48 px, whole pixels of the tiles */
+.pad.own { grid-template: repeat(3, 64px) / repeat(3, 64px); }
 /* It stays while a finger is on it, else the release would be lost */
 .pad.away, .speak.away, .speech.away { opacity: 0; pointer-events: none; }
 .speak {
@@ -505,6 +521,11 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
   box-shadow: inset 0 -6px 0 var(--gold-deep), var(--frame-wide); font: 400 40px/1 Pixel, sans-serif; touch-action: none;
 }
 .speak:active { box-shadow: inset 0 6px 0 var(--gold-deep), var(--frame-wide); }
+.tiled, .pad b.tiled, .pad b.tiled.on, .speak.tiled, .speak.tiled:active, .button.tiled, .button.tiled:active:not(:disabled) { padding: 0; background: none; box-shadow: none; }
+.tiled .tile { background: none; }
+.speak.tiled { width: 80px; height: 80px; }
+.button.tiled:hover:not(:disabled) { background: none; }
+.pad b.tiled.on, .speak.tiled:active, .button.tiled.gold, .button.tiled:active:not(:disabled) { filter: brightness(1.35); transform: translateY(4px); }
 .speech {
   --speech: var(--ink); --mark: var(--gold); --on-mark: var(--gold-ink); --size: 19px; --row: 26px;
   position: absolute; left: max(20px, env(safe-area-inset-left)); right: max(20px, env(safe-area-inset-right));

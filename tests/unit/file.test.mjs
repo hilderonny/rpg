@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createDesign } from '../../app/domain/design.js';
+import { createButtons, createDesign } from '../../app/domain/design.js';
 import { removeLook } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { removeItem } from '../../app/domain/item.js';
@@ -22,13 +22,15 @@ const save = (game) => {
     ],
   };
 };
+/** Takes the tiles of the buttons away: before version 15 there were none. */
+const plainButtons = (game) => ({ ...game, design: { ...game.design, buttons: createButtons() } });
 const content = () => {
   const game = createExample();
   return { game, saves: [save(game)] };
 };
 /** Before version 13 a character had one look and nobody could jump. */
 const before13 = () => {
-  const game = removeLook(createExample(), 'held', 'schwimmen');
+  const game = plainButtons(removeLook(createExample(), 'held', 'schwimmen'));
   for (const { rules } of [...game.things, ...game.actors, ...game.worlds.flatMap(({ placed }) => placed)]) {
     for (const { block } of allBlocks(rules ?? [])) if (block.kind === 'move') block.manner = 'walk';
   }
@@ -36,6 +38,7 @@ const before13 = () => {
 };
 /** Takes away what is new in version 13. */
 function asBefore13(file) {
+  delete file.game.design.buttons;
   for (const actor of file.game.actors) actor.looks = actor.looks[0].directions;
   const strip = (/** @type {any} */ value) => {
     if (value === null || typeof value !== 'object') return;
@@ -116,9 +119,18 @@ test('a file of version 13 opens, nobody is animated while standing', () => {
   const original = content();
   const file = JSON.parse(encodeGame(original));
   for (const { looks } of file.game.actors) looks.forEach((look) => delete look.movesStanding);
-  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 13 })), original);
-  file.game.actors[0].looks[1].movesStanding = 'ja';
-  fails(JSON.stringify({ ...file, version: VERSION }), MESSAGES.damaged);
+  delete file.game.design.buttons;
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 13 })), { ...original, game: plainButtons(original.game) });
+  const broken = JSON.parse(encodeGame(original));
+  broken.game.actors[0].looks[1].movesStanding = 'ja';
+  fails(JSON.stringify(broken), MESSAGES.damaged);
+});
+
+test('a file of version 14 opens, its buttons look as before', () => {
+  const { game, saves } = content();
+  const file = JSON.parse(encodeGame({ game, saves }));
+  delete file.game.design.buttons;
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 14 })), { game: plainButtons(game), saves });
 });
 
 test('looks, bumping and jumping survive', () => {
@@ -382,6 +394,9 @@ const breakages = {
   'frame of tiles in another size': (file) => Object.assign(file.game.tilesets.find(({ id }) => id === 'rahmen'), { tileWidth: 8, tileHeight: 32 }),
   'colour of the text above 63': (file) => (file.game.design.textSlot = 64),
   'colour of the chosen answer missing': (file) => delete file.game.design.markSlot,
+  'buttons missing': (file) => delete file.game.design.buttons,
+  'button A missing': (file) => delete file.game.design.buttons.a,
+  'button with an unknown tile': (file) => (file.game.design.buttons.up.tileId = 'gone'),
   'unknown font': (file) => (file.game.design.font = 'comic'),
   'question without answers': (file) => (questionOf(file).answers = []),
   'question with five answers': (file) => (questionOf(file).answers = Array.from({ length: 5 }, (_, at) => ({ id: `a${at}`, text: '', blocks: [] }))),

@@ -44,7 +44,8 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, Value>, rules: Rule[]|null }} Placed  an object or a character in a world, thingId: its template; values: only the overridden ones; rules: null = those of the template */
 /** picture: tile of a world tileset. text: as in SayBlock. initial: number at the beginning. grants: ids of yes/no properties of the player character. @typedef {{ id: string, name: string, picture: Cell|null, text: string, initial: number, grants: string[] }} Item */
 /** Of a world tileset with tiles of 16 x 16. @typedef {{ tilesetId: string, tileId: string }} FrameTile */
-/** Of the dialogues. frame: nine fields, row by row, all null = standard frame. Colours: slot of the palette, null = standard. @typedef {{ frame: (FrameTile|null)[], textSlot: number|null, markSlot: number|null, font: 'round'|'pixel' }} Design */
+/** Directions of the cross, button A, button of the bag. @typedef {Direction|'a'|'bag'} ButtonName */
+/** Of the dialogues and the buttons on the screen. frame: nine fields, row by row, all null = standard frame. Colours: slot of the palette, null = standard. buttons: null = standard look. @typedef {{ frame: (FrameTile|null)[], textSlot: number|null, markSlot: number|null, font: 'round'|'pixel', buttons: Record<ButtonName, FrameTile|null> }} Design */
 /** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[], items: Item[], design: Design }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
 /** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<Omit<import('./play.js').ThingState, 'walked'>>} SavedThing */
 /**

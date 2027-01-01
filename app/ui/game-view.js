@@ -12,6 +12,7 @@ import { darken, drawScene, shownOf } from './game-scene.js';
 import { PixelIcon } from './icons.js';
 import { newSeed } from './store.js';
 import { SpeechBox } from './speech-box.js';
+import { BagButton, TouchCross, TouchSpeak } from './touch-buttons.js';
 import { drawBlocked } from './world-canvas.js';
 
 /** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
@@ -31,12 +32,10 @@ const CHOICES = '.answers, .bag';
 const BAG_HINT = 'Tasche öffnen oder schließen (I)';
 /** Source of directions beside the keys. */
 const CROSS = 'cross';
-/** Cells of the cross, row by row. */
-const ARROWS = [null, ['up', '↑'], null, ['left', '←'], ['middle', ''], ['right', '→'], null, ['down', '↓'], null];
 
 /** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
 export const GameView = {
-  components: { BagWindow, PixelIcon, RpgButton, SpeechBox },
+  components: { BagButton, BagWindow, PixelIcon, RpgButton, SpeechBox, TouchCross, TouchSpeak },
   props: {
     game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
   },
@@ -259,7 +258,7 @@ export const GameView = {
     });
 
     return {
-      canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, ARROWS, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
+      canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
       shown, box, onDone, speak, bag, bagWindow, chosen, toggleBag, BAG_HINT,
       hasBag: game.items.length > 0,
       restart() {
@@ -283,15 +282,11 @@ export const GameView = {
       </header>
       <div v-else class="game-buttons">
         <RpgButton @click="$emit('leave')">‹ Spiele</RpgButton>
-        <RpgButton v-if="hasBag" :gold="Boolean(bag)" :aria-pressed="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"><PixelIcon name="bag"/>Tasche</RpgButton>
+        <BagButton v-if="hasBag" :game="game" :is-open="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"/>
       </div>
-      <div v-if="usesTouch" class="pad" :class="{ away: shown }" aria-hidden="true" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
-        @pointercancel="onPadEnd" @lostpointercapture="onPadEnd">
-        <template v-for="(arrow, index) in ARROWS" :key="index">
-          <b v-if="arrow" :class="{ on: arrow[0] === steered }">{{ arrow[1] }}</b><span v-else></span>
-        </template>
-      </div>
-      <b v-if="usesTouch" class="speak" :class="{ away: shown }" aria-hidden="true" @pointerdown="speak">A</b>
+      <TouchCross v-if="usesTouch" :game="game" :steered="steered" :class="{ away: shown }" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
+        @pointercancel="onPadEnd" @lostpointercapture="onPadEnd"/>
+      <TouchSpeak v-if="usesTouch" :game="game" :class="{ away: shown }" @pointerdown="speak"/>
       <SpeechBox ref="box" :game="game" :speech="shown" @done="onDone">
         <template #default="size"><BagWindow v-if="bag" ref="bagWindow" :game="game" :content="bag" :chosen="chosen" v-bind="size" @choose="chosen = $event"/></template>
       </SpeechBox>

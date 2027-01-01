@@ -1,4 +1,5 @@
 // The supplied example game. It has a fixed id, so that its file replaces it on another device.
+import { nightButtons, woodButtons } from '../art/buttons.js';
 import { childLooks, elder, elderLooks, fisherLooks, heroLooks, swimmerLooks } from '../art/characters.js';
 import { nightFrame, woodFrame } from '../art/frames.js';
 import { apple, boots, fins, key, lantern, letter } from '../art/items.js';
@@ -9,6 +10,7 @@ import {
 import {
   bed, cliff, cloud, darkStone, door, fire, flowers, grass, mat, path, pathEdges, planks, roof, rug, stone, table, tree, water,
 } from '../art/world.js';
+import { BUTTONS } from './design.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION, DEFAULT_STEP_TIME } from './game.js';
 import { itemProperty } from './logic.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT, nearestSlot } from './palette.js';
@@ -54,6 +56,9 @@ const HOUSE_PICTURES = {
 
 const FRAMES_ID = 'rahmen';
 const woodTile = (/** @type {number} */ field) => `holz-${field + 1}`;
+
+const BUTTONS_ID = 'tasten';
+const woodButton = (/** @type {import('./game.js').ButtonName} */ name) => ({ tilesetId: BUTTONS_ID, tileId: `holz-${name}` });
 
 /** @typedef {import('./game.js').Direction} Direction */
 /** @typedef {import('./game.js').Look['directions']} Directions */
@@ -131,6 +136,13 @@ export function createExample() {
         ],
       },
       {
+        id: BUTTONS_ID, name: 'Tasten', usage: 'world', tileWidth: SIZE, tileHeight: SIZE,
+        tiles: [
+          ...BUTTONS.map((name) => ({ id: woodButton(name).tileId, pixels: woodButtons[name].pixels })),
+          ...BUTTONS.map((name) => ({ id: `nacht-${name}`, pixels: nightButtons[name].pixels })),
+        ],
+      },
+      {
         id: SWIMMERS_ID, name: 'Schwimmer', usage: 'character', tileWidth: SIZE, tileHeight: 2 * SIZE,
         tiles: HERO_ORDER.flatMap((direction) => swimmerLooks[direction].map(({ pixels }, index) => ({ id: `schwimmer-${direction}-${index + 1}`, pixels }))),
       },
@@ -144,6 +156,9 @@ export function createExample() {
     design: {
       frame: woodFrame.map((_, field) => ({ tilesetId: FRAMES_ID, tileId: woodTile(field) })),
       textSlot: nearestSlot('#3a2408'), markSlot: nearestSlot('#ffb347'), font: 'round',
+      buttons: {
+        up: woodButton('up'), left: woodButton('left'), right: woodButton('right'), down: woodButton('down'), a: woodButton('a'), bag: woodButton('bag'),
+      },
     },
   };
 }

@@ -1,5 +1,5 @@
 // Game file: one JSON file with the game and its saves (decision 0014).
-import { FONTS, FRAME_FIELDS, createDesign, fitsFrame } from './design.js';
+import { BUTTONS, FONTS, FRAME_FIELDS, createButtons, createDesign, fitsFrame } from './design.js';
 import {
   DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_STEP_TIME, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_STEP_TIME, MIN_TILE_SIZE, USAGES, isActor,
 } from './game.js';
@@ -19,7 +19,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 14;
+export const VERSION = 15;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -39,6 +39,7 @@ export const MIGRATIONS = {
   11: (file) => ({ ...file, game: addItems(file.game), saves: file.saves.map(addPartyItems) }),
   12: (file) => ({ ...file, game: addLooks(file.game), saves: file.saves.map(addManner) }),
   13: (file) => ({ ...file, game: addStanding(file.game) }),
+  14: (file) => ({ ...file, game: addButtons(file.game) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -116,6 +117,9 @@ export function addManner(save) {
     runs: save.runs.map((run) => ({ ...run, rest: walking(run.rest) })),
   };
 }
+
+/** Version 14 to 15, also for stored games: buttons can have tiles, at first none. @returns {any} */
+export const addButtons = (game) => ({ ...game, design: { ...game.design, buttons: createButtons() } });
 
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
@@ -267,19 +271,23 @@ function readGame(game) {
 }
 
 /** @returns {import('./game.js').Design} */
-function readDesign({ frame, textSlot, markSlot, font }, tilesets) {
+function readDesign({ frame, textSlot, markSlot, font, buttons }, tilesets) {
   const tiles = tileIds(tilesets.filter(fitsFrame));
   const readSlot = (slot) => (slot === null ? null : readInt(slot, 0, PALETTE_SIZE - 1));
+  const readTile = (tile) => {
+    if (tile === null) return null;
+    check(tiles.get(tile.tilesetId)?.has(tile.tileId));
+    return { tilesetId: tile.tilesetId, tileId: tile.tileId };
+  };
   check(Array.isArray(frame) && frame.length === FRAME_FIELDS && FONTS.includes(font));
+  const read = createButtons();
+  for (const name of BUTTONS) read[name] = readTile(buttons[name]);
   return {
-    frame: frame.map((tile) => {
-      if (tile === null) return null;
-      check(tiles.get(tile.tilesetId)?.has(tile.tileId));
-      return { tilesetId: tile.tilesetId, tileId: tile.tileId };
-    }),
+    frame: frame.map(readTile),
     textSlot: readSlot(textSlot),
     markSlot: readSlot(markSlot),
     font,
+    buttons: read,
   };
 }
 

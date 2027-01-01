@@ -82,6 +82,7 @@ Editieren und Spielen sind getrennt:
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
 - Jedes Spiel kann ein eigenes Design für Dialoge haben: Der Rahmen besteht aus neun selbst gemalten Tiles (16x16) und gilt für Dialoge und Auswahl. Dazu kommen Schriftfarbe, Farbe der gewählten Antwort und Schriftart. Ohne Angaben gilt ein Standarddesign.
+- Auch die Tasten auf dem Bildschirm (hoch, runter, links, rechts, A, Tasche) können je ein eigenes Tile (16x16) bekommen. Ohne Tile sehen sie aus wie im Standarddesign, Position und Größe sind fest.
 - Ein Dialog ist höchstens zwei Zeilen hoch, für jede Zeile gibt es im Editor ein eigenes Textfeld. Was auf dem Bildschirm nicht hineinpasst, erscheint in Teilen, weiter geht es mit A, Leertaste, Enter oder Tippen. Keine Porträts, kein Namensschild, kein buchstabenweises Erscheinen.
 
 ### Daten

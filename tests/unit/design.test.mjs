@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  clearFrame, createDesign, editDesign, emptyFrame, fitsFrame, framesWithTile, hasFrame, readableOn, setFrameTile, usesSlot,
+  buttonsWithTile, clearFrame, createDesign, editDesign, emptyDesign, fitsFrame, framesWithTile, hasFrame, readableOn, setButtonTile, setFrameTile, usesSlot,
 } from '../../app/domain/design.js';
 import { createExample } from '../../app/domain/example.js';
 import { createGame } from '../../app/domain/game.js';
@@ -26,12 +26,22 @@ test('fields are set and emptied one by one or all together, the rest of the des
 
 test('a deleted tile or tileset leaves empty fields', () => {
   assert.deepEqual([framesWithTile(filled, 'a', '1'), framesWithTile(filled, 'a'), framesWithTile(filled, 'c')], [1, 2, 0]);
-  assert.equal(emptyFrame(filled, 'c'), filled);
-  assert.equal(framesWithTile(emptyFrame(filled, 'a', '1'), 'a'), 1);
+  assert.equal(emptyDesign(filled, 'c'), filled);
+  assert.equal(framesWithTile(emptyDesign(filled, 'a', '1'), 'a'), 1);
   const game = createExample();
   assert.equal(removeTile(game, 'rahmen', 'holz-1').design.frame.filter((entry) => entry === null).length, 1);
   assert.equal(hasFrame(removeTileset(game, 'rahmen').design), false);
   assert.equal(removeTileset(game, 'gegenstaende').design, game.design);
+});
+
+test('buttons get tiles and lose them with the tile or the tileset', () => {
+  const game = setButtonTile(setButtonTile(filled, 'up', tile('1')), 'bag', tile('2'));
+  assert.deepEqual(game.design, { ...filled.design, buttons: { ...createDesign().buttons, up: tile('1'), bag: tile('2') } });
+  assert.deepEqual([buttonsWithTile(game, 'a', '1'), buttonsWithTile(game, 'a'), buttonsWithTile(game, 'b')], [1, 2, 0]);
+  assert.deepEqual(setButtonTile(game, 'up', null).design.buttons.up, null);
+  const without = emptyDesign(setButtonTile(empty, 'a', tile('1')), 'a', '1');
+  assert.deepEqual(without, empty);
+  assert.deepEqual(removeTileset(createExample(), 'tasten').design, { ...createExample().design, buttons: createDesign().buttons });
 });
 
 test('only world tiles of 16 x 16 fit', () => {

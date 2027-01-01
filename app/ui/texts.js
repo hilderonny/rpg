@@ -92,9 +92,9 @@ export const blocksLossText = (count, what) =>
 
 /**
  * What gets empty when a tile or a whole tileset is deleted; an empty text if nothing does.
- * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number, fields?: number }} use looks: directions of the characters; things: objects and items; pictures: theirs and in blocks; fields: of the frame of the dialogues
+ * @param {{ isTile: boolean, worlds: { name: string }[], actors: { name: string }[], looks: number, things: { name: string }[], pictures: number, fields?: number, buttons?: number }} use looks: directions of the characters; things: objects and items; pictures: theirs and in blocks; fields: of the frame of the dialogues; buttons: of the game
  */
-export function lossText({ isTile, worlds, actors, looks, things, pictures, fields = 0 }) {
+export function lossText({ isTile, worlds, actors, looks, things, pictures, fields = 0, buttons = 0 }) {
   const cells = `${isTile ? 'Das Tile liegt' : 'Seine Tiles liegen'} in ${namesText(worlds)}. Die Felder dort werden leer.`;
   const directions = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zu ${namesText(actors)}. ${
     looks === 1 ? 'Die Richtung dort wird' : 'Die Richtungen dort werden'} leer.`;
@@ -102,5 +102,7 @@ export function lossText({ isTile, worlds, actors, looks, things, pictures, fiel
     pictures === 1 ? 'Das Bild dort wird' : 'Die Bilder dort werden'} leer.`;
   const frame = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zum Rahmen der Dialoge. ${
     fields === 1 ? 'Das Feld dort wird' : 'Die Felder dort werden'} leer.`;
-  return [worlds.length ? cells : '', actors.length ? directions : '', things.length ? images : '', fields ? frame : ''].filter(Boolean).join(' ');
+  const keys = `${isTile ? 'Das Tile gehört' : 'Seine Tiles gehören'} zu den Tasten im Spiel. ${
+    buttons === 1 ? 'Die Taste dort bekommt' : 'Die Tasten dort bekommen'} wieder das normale Aussehen.`;
+  return [worlds.length ? cells : '', actors.length ? directions : '', things.length ? images : '', fields ? frame : '', buttons ? keys : ''].filter(Boolean).join(' ');
 }
