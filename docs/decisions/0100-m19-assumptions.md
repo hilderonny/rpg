@@ -1,6 +1,6 @@
 # 0100 – Assumptions in sounds and music
 
-- **Status:** assumption
+- **Status:** accepted
 - **Date:** 2027-01-01
 
 ## Context

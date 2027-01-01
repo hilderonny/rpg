@@ -121,7 +121,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0097](0097-m16a-assumptions.md) | Details of the manual | accepted |
 | [0098](0098-m16b-assumptions.md) | Assumptions: manual reference | accepted |
 | [0099](0099-chiptune-from-midi.md) | Music from MIDI, sounds from recipes, own synthesizer | accepted |
-| [0100](0100-m19-assumptions.md) | Assumptions: sound | assumption |
+| [0100](0100-m19-assumptions.md) | Assumptions: sound | accepted |
 | [0101](0101-test-run-shares-the-save.md) | Test run shares the save, bookmarks | accepted |
 | [0102](0102-bookmark-details.md) | Details of bookmarks | accepted |
 | [0103](0103-part-of-a-song.md) | Playing a part of a song | accepted |
