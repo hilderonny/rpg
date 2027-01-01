@@ -28,4 +28,4 @@ _Read at every session start, updated at the end (`/close-session`)._
 Only work list (0005). Dropped: 0083, 0088, 0089. States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M16a, M17, M18. Confirmed by the owner except M16a (0097). Next: M16b. After changing the interface: `docs/architecture/manual.md`. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M16a, M17, M18. All confirmed by the owner. Next: M16b. After changing the interface: `docs/architecture/manual.md`. After changing `app/`: `npm run precache`.

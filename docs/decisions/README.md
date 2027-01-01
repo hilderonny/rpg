@@ -118,4 +118,4 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0094](0094-copy-as-image.md) | Selections are copied as images | accepted |
 | [0095](0095-manual-as-static-pages.md) | The user manual is a set of static pages beside the app | accepted |
 | [0096](0096-worlds-up-to-2000.md) | Worlds have up to 2000 x 2000 cells | accepted |
-| [0097](0097-m16a-assumptions.md) | Details found while building the manual | assumption |
+| [0097](0097-m16a-assumptions.md) | Details found while building the manual | accepted |
