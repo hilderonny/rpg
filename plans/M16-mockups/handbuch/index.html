@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einen Wegweiser aufstellen</title>
+<meta name="claude:search" content="Beispielseite eines deutschen Benutzerhandbuchs für einen RPG-Editor: Anleitung in vier Schritten mit nummerierten Screenshots, links die geplante Gliederung. Heller Pixel-Stil.">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="page">
+<nav class="panel" aria-label="Inhalt">
+  <h2>Handbuch</h2>
+  <h3>Loslegen</h3>
+  <span class="soon">Der Editor im Überblick</span>
+  <span class="soon">Dein erstes Spiel</span>
+  <h3>Tutorials</h3>
+  <a href="#" aria-current="page">Einen Wegweiser aufstellen</a>
+  <span class="soon">Ein Hebel öffnet eine Tür</span>
+  <span class="soon">Ein Haus betreten</span>
+  <span class="soon">Jemand bittet um Hilfe</span>
+  <span class="soon">Schlüssel und Truhe</span>
+  <span class="soon">Schwimmen und springen</span>
+  <h3>Nachschlagen</h3>
+  <span class="soon">Tilesets malen</span>
+  <span class="soon">Welten</span>
+  <span class="soon">Objekte</span>
+  <span class="soon">Figuren</span>
+  <span class="soon">Alle Logikblöcke</span>
+  <span class="soon">Gegenstände</span>
+  <span class="soon">Design</span>
+  <span class="soon">Testen, spielen, sichern</span>
+  <h3>Beispiele</h3>
+  <span class="soon">Fertige Logik zum Nachbauen</span>
+</nav>
+
+<main class="panel">
+  <h1>Einen Wegweiser aufstellen</h1>
+  <p>Du baust ein Schild, das beim Ansprechen einen Text zeigt. Dabei lernst du den Weg kennen, den jedes Objekt nimmt: Bild, Logik, Welt, Testlauf.</p>
+  <p class="facts">Du brauchst: das Beispielspiel. Auf der Startseite klickst du dort auf „Bearbeiten“.</p>
+
+  <section>
+    <h2>Das Objekt anlegen</h2>
+    <ol class="steps">
+      <li>Öffne oben den Bereich <b>Objekte</b>.</li>
+      <li>Klicke auf <b>Neues Objekt</b>, nenne es „Wegweiser“ und klicke auf <b>Anlegen</b>.</li>
+      <li>Klicke rechts auf <b>Bild wählen</b>.</li>
+    </ol>
+    <figure><img src="bilder/1-objekt.png" width="1440" height="700" alt="Der Bereich „Objekte“ mit dem neuen, noch leeren Wegweiser"></figure>
+    <p>Wähle das Tileset „Gegenstände“ und klicke auf das Schild:</p>
+    <figure><img src="bilder/2-bild.png" width="588" alt="Das Fenster „Bild wählen“, das Schild ist markiert"></figure>
+  </section>
+
+  <section>
+    <h2>Sagen, was passieren soll</h2>
+    <ol class="steps">
+      <li>Klicke unten auf <b>Wenn …</b>, schon erscheint der Block in der Logik. Er steht auf „angesprochen“.</li>
+      <li>Klicke auf <b>Zeige …</b>, dieser Block kommt in den ersten hinein.</li>
+      <li>Schreibe deinen Text, für jede Zeile gibt es ein eigenes Feld.</li>
+    </ol>
+    <figure><img src="bilder/3-logik.png" width="860" alt="Die Logik: Wenn angesprochen, zeige „Norden: das alte Haus“, „Osten: der tiefe See“"></figure>
+    <p>Gelesen wird die Logik wie ein Satz: Wenn der Wegweiser angesprochen wird, zeige diesen Text.</p>
+    <div class="tip"><h3>Tipp</h3><p>Du kannst Blöcke auch an die passende Stelle ziehen. Ziehst du einen Block nach unten zurück, ist er gelöscht.</p></div>
+  </section>
+
+  <section>
+    <h2>In die Welt setzen</h2>
+    <p>Wechsle oben zu <b>Welten</b>.</p>
+    <ol class="steps">
+      <li>Klicke über der Karte auf <b>Objekte</b>.</li>
+      <li>Wähle unten den <b>Wegweiser</b>.</li>
+      <li>Klicke auf das Feld rechts neben der Fahne. An der Fahne beginnt das Spiel, du stehst also gleich daneben.</li>
+    </ol>
+    <figure><img src="bilder/4-welt.png" width="1184" alt="Die Welt mit dem Wegweiser neben der Fahne"></figure>
+  </section>
+
+  <section>
+    <h2>Ausprobieren</h2>
+    <p>Klicke oben rechts auf <b>Testen</b>. Drücke die Pfeiltaste nach rechts, damit deine Figur zum Wegweiser schaut, und dann die Leertaste. <b>Esc</b> bringt dich zurück in den Editor.</p>
+    <figure><img src="bilder/5-spiel.png" width="1440" height="900" alt="Im Testlauf steht der Held vor dem Wegweiser, unten erscheint der Text"></figure>
+    <p>Gefällt es dir, klicke auf <b>Speichern</b>. Von selbst speichert der Editor nichts.</p>
+  </section>
+
+  <section>
+    <h2>Zum Weiterprobieren</h2>
+    <p>Setze einen zweiten Wegweiser, klicke ihn in der Welt an und ändere rechts seinen Text. Er bekommt damit seine eigene Logik, der erste bleibt, wie er ist.</p>
+  </section>
+
+  <div class="next"><span class="button">Weiter: Ein Hebel öffnet eine Tür</span></div>
+</main>
+</div>
+</body>
+</html>

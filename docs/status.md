@@ -22,9 +22,10 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M13 | Link with screenshot from hilderonny.github.io (0084) | – | done |
 | M17 | Touch buttons with tiles (0091) | – | done |
 | M18 | Copy selections as images (0094) | – | done |
-| M16 | Online user manual: screenshots, tutorials, examples | – | idea |
+| M16a | Online user manual: frame, tutorials (0095) | plans/M16a-manual-tutorials.md | planned |
+| M16b | Online user manual: reference, examples, README | plans/M16b-manual-reference.md | planned |
 
 Only work list (0005). Dropped: 0083, 0088, 0089. States: idea · planned · in progress · done.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M17, M18. Confirmed by the owner except M18 (0094). Next: M16. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M17, M18. Confirmed by the owner except M18 (0094). Next: M16a, then M16b. After changing `app/`: `npm run precache`.
