@@ -5,7 +5,8 @@ import { removeLook } from '../../app/domain/actor.js';
 import { createExample } from '../../app/domain/example.js';
 import { MAX_WORLD_SIZE } from '../../app/domain/game.js';
 import { removeItem } from '../../app/domain/item.js';
-import { allBlocks, allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
+import { NO_SONG, allBlocks, allOf, createBlock, itemProperty } from '../../app/domain/logic.js';
+import { MAX_SONG_SIZE, removeSound } from '../../app/domain/sound.js';
 import {
   GameFileError, MESSAGES, MIGRATIONS, VERSION, decodeGame, encodeGame, fileName,
 } from '../../app/domain/file.js';
@@ -19,10 +20,13 @@ const save = (game) => {
     worlds: { quellental: { 'truhe-1': { x: 14, y: 11, motion, picture: null, isWalkable: true, values: { geoeffnet: true } } } },
     runs: [
       { ...run, waitsFor: 'motion', mover: 'truhe-1', rest: [] },
-      { ...run, ruleId: 'other', follows: true, waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }, { ...createBlock('goto', 'c'), worldId: 'haus', x: 4, y: 6 }, createBlock('ask', 'd')] },
+      { ...run, ruleId: 'other', follows: true, waitsFor: null, mover: null, rest: [{ id: 'text', kind: 'say', text: 'a' }, { id: 'text', kind: 'say', text: 'b' }, { ...createBlock('goto', 'c'), worldId: 'haus', x: 4, y: 6 }, createBlock('ask', 'd'), { ...createBlock('sound', 'e'), soundId: 'tuer' }] },
     ],
+    song: null,
   };
 };
+/** Before version 16 there were no sounds. */
+const silent = (game) => /** @type {const} */ (['sounds', 'songs']).reduce((now, kind) => now[kind].reduce((left, { id }) => removeSound(left, kind, id), now), game);
 /** Takes the tiles of the buttons away: before version 15 there were none. */
 const plainButtons = (game) => ({ ...game, design: { ...game.design, buttons: createButtons() } });
 const content = () => {
@@ -31,7 +35,7 @@ const content = () => {
 };
 /** Before version 13 a character had one look and nobody could jump. */
 const before13 = () => {
-  const game = plainButtons(removeLook(createExample(), 'held', 'schwimmen'));
+  const game = plainButtons(removeLook(silent(createExample()), 'held', 'schwimmen'));
   for (const { rules } of [...game.things, ...game.actors, ...game.worlds.flatMap(({ placed }) => placed)]) {
     for (const { block } of allBlocks(rules ?? [])) if (block.kind === 'move') block.manner = 'walk';
   }
@@ -117,7 +121,8 @@ test('a file of version 12 opens, its characters walk as before', () => {
 });
 
 test('a file of version 13 opens, nobody is animated while standing', () => {
-  const original = content();
+  const { game, saves } = content();
+  const original = { game: silent(game), saves };
   const file = JSON.parse(encodeGame(original));
   for (const { looks } of file.game.actors) looks.forEach((look) => delete look.movesStanding);
   delete file.game.design.buttons;
@@ -127,8 +132,31 @@ test('a file of version 13 opens, nobody is animated while standing', () => {
   fails(JSON.stringify(broken), MESSAGES.damaged);
 });
 
-test('a file of version 14 opens, its buttons look as before', () => {
+test('a file of version 15 opens without sounds and music', () => {
   const { game, saves } = content();
+  const file = JSON.parse(encodeGame({ game: silent(game), saves }));
+  delete file.game.sounds;
+  delete file.game.songs;
+  file.game.worlds.forEach((world) => delete world.songId);
+  file.saves.forEach((known) => delete known.song);
+  assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 15 })), { game: silent(game), saves });
+});
+
+test('sounds, music and their blocks survive, also in a save', () => {
+  const { game, saves: [known] } = content();
+  game.worlds[1].songId = null;
+  game.worlds[0].placed[1].rules = [{ id: 'r', trigger: { kind: 'talk' }, blocks: [
+    createBlock('sound', 'a'), createBlock('music', 'b'), { id: 'c', kind: 'music', songId: NO_SONG }, { id: 'd', kind: 'music', songId: 'wiesenweg' },
+  ] }];
+  for (const song of [NO_SONG, 'wiesenweg', 'gone']) {
+    const original = { game, saves: [{ ...known, song }] };
+    assert.deepEqual(decodeGame(encodeGame(original)), original);
+  }
+});
+
+test('a file of version 14 opens, its buttons look as before', () => {
+  const { game: later, saves } = content();
+  const game = silent(later);
   const file = JSON.parse(encodeGame({ game, saves }));
   delete file.game.design.buttons;
   assert.deepEqual(decodeGame(JSON.stringify({ ...file, version: 14 })), { game: plainButtons(game), saves });
@@ -162,7 +190,7 @@ test('a file of version 1 opens without stamps', () => {
   const file = fileBefore12();
   const { worlds, start, actors, playerId, things, ...game } = file.game;
   const old = { ...file, version: 1, game: { ...game, stamps: [{ id: 's', name: 'Baum', cells: [] }] } };
-  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [], items: [], design: createDesign() });
+  assert.deepEqual(decodeGame(JSON.stringify(old)).game, { ...createExample(), worlds: [], start: null, actors: [], playerId: null, things: [], items: [], sounds: [], songs: [], design: createDesign() });
 });
 
 /** Before version 4 neither game nor worlds knew objects. */
@@ -364,6 +392,22 @@ const breakages = {
   'arrival ahead': (file) => (goalOf(file).direction = 'ahead'),
   'unknown manner in a save': (file) => (file.saves[0].motion.manner = 'fly'),
   'look in a save is no id': (file) => (file.saves[0].party[0].look = 'a b'),
+  'sounds missing': (file) => delete file.game.sounds,
+  'music missing': (file) => delete file.game.songs,
+  'two sounds with one id': (file) => (file.game.sounds[1].id = file.game.sounds[0].id),
+  'sound with the id of a song': (file) => (file.game.sounds[5].id = 'wiesenweg'),
+  'sound that is too high': (file) => (file.game.sounds[0].pitch = 97),
+  'sound without a step': (file) => (file.game.sounds[0].steps = []),
+  'sound with an unknown wave': (file) => (file.game.sounds[0].duty = 30),
+  'music that is no MIDI file': (file) => (file.game.songs[0].midi = btoa('abcdefgh')),
+  'music that is too large': (file) => (file.game.songs[0].midi = btoa(atob(file.game.songs[0].midi) + ' '.repeat(MAX_SONG_SIZE))),
+  'music with the id of silence': (file) => (file.game.songs[1].id = NO_SONG),
+  'music too loud': (file) => (file.game.songs[0].volume = 101),
+  'world with unknown music': (file) => (file.game.worlds[0].songId = 'gone'),
+  'world that says nothing about music': (file) => delete file.game.worlds[0].songId,
+  'block with an unknown sound': (file) => (file.game.things[2].rules[0].blocks[0].soundId = 'gone'),
+  'block with unknown music': (file) => (file.game.things[2].rules[0].blocks[0] = { id: 'x', kind: 'music', songId: 'gone' }),
+  'save that says nothing about music': (file) => delete file.saves[0].song,
   'items missing': (file) => delete file.game.items,
   'duplicate item': (file) => file.game.items.push(file.game.items[0]),
   'item without a name': (file) => (file.game.items[0].name = ' '),
@@ -422,7 +466,7 @@ const breakages = {
   'character with the id of an object': (file) => (file.game.actors[1].id = 'tuer'),
   'property named like a fixed one': (file) => childOf(file).properties.push({ id: 'visible', name: 'x', initial: true }),
   'picture of a character': (file) => (childOf(file).rules[0].blocks[0].property = 'picture'),
-  'object that looks somewhere': (file) => Object.assign(file.game.things[2].rules[0].blocks[0], { property: 'facing', value: 'up' }),
+  'object that looks somewhere': (file) => Object.assign(file.game.things[2].rules[0].blocks[1], { property: 'facing', value: 'up' }),
   'object with an overridden direction': (file) => (file.game.worlds[0].placed[0].values.facing = 'up'),
   'direction in the values unknown': (file) => (placedChild(file).values.facing = 'toPlayer'),
   'direction in a block unknown': (file) => Object.assign(childOf(file).rules[1].blocks[0].then[0], { property: 'facing', value: 'random' }),
@@ -529,14 +573,14 @@ const breakages = {
   'block named like a method': (file) => (file.game.things[2].rules[0].blocks[0].kind = 'constructor'),
   'duplicate block in another branch': (file) => file.game.things[0].rules[0].blocks[0].else.push(file.game.things[0].rules[0].blocks[0].then[0]),
   'template that means a placed object': (file) => (file.game.things[5].rules[0].blocks[0].target = 'tuer-1'),
-  'property of the player': (file) => (file.game.things[2].rules[0].blocks[0].target = 'player'),
+  'property of the player': (file) => (file.game.things[2].rules[0].blocks[1].target = 'player'),
   'unknown property in a block': (file) => (file.game.things[0].rules[0].blocks[0].property = 'other'),
   'property without a target': (file) => (file.game.things[0].rules[0].blocks[0].target = null),
   'value of another type': (file) => (file.game.things[0].rules[0].blocks[0].value = 1),
   'value without a property': (file) => (file.game.things[0].rules[0].blocks[0].property = null),
   'at least a yes': (file) => (file.game.things[0].rules[0].blocks[0].compare = 'atLeast'),
-  'a picture by': (file) => (file.game.things[2].rules[0].blocks[0].mode = 'by'),
-  'unknown picture in a block': (file) => (file.game.things[2].rules[0].blocks[0].value.tileId = 'other'),
+  'a picture by': (file) => (file.game.things[2].rules[0].blocks[1].mode = 'by'),
+  'unknown picture in a block': (file) => (file.game.things[2].rules[0].blocks[1].value.tileId = 'other'),
   'branch missing': (file) => delete file.game.things[0].rules[0].blocks[0].else,
   'text too long': (file) => (file.game.things[3].rules[0].blocks[0].text = 'x'.repeat(201)),
   'move without a cell': (file) => (file.game.things[5].rules[0].blocks[0].count = 0),

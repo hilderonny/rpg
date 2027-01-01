@@ -4,6 +4,7 @@ import { childLooks, elder, elderLooks, fisherLooks, heroLooks, swimmerLooks } f
 import { nightFrame, woodFrame } from '../art/frames.js';
 import { apple, boots, fins, key, lantern, letter } from '../art/items.js';
 import { cut, paint } from '../art/picture.js';
+import { cave, evening, meadow } from '../art/songs.js';
 import {
   buttonOff, buttonOn, chestOpen, chestShut, crevice, doorOpen, leverOff, leverOn, sign,
 } from '../art/things.js';
@@ -14,6 +15,7 @@ import { BUTTONS } from './design.js';
 import { DEFAULT_DURATION, DEFAULT_LOOK_DURATION, DEFAULT_STEP_TIME } from './game.js';
 import { itemProperty } from './logic.js';
 import { DEFAULT_PALETTE, EMPTY_SLOT, nearestSlot } from './palette.js';
+import { PRESETS } from './sound.js';
 
 /** @typedef {import('../art/picture.js').Picture} Picture */
 
@@ -153,6 +155,8 @@ export function createExample() {
     playerId: 'held',
     things: createThings({ tilesetId: TILESET_ID, tileId: idOf(water[0]), count: water.length, duration: DEFAULT_DURATION }),
     items: createItems(),
+    sounds: Object.entries(SOUNDS).map(([id, name]) => ({ id, name, volume: 80, ...PRESETS.find((preset) => preset.name === name).recipe })),
+    songs: [song('wiesenweg', 'Wiesenweg', meadow), song('tropfsteinhoehle', 'Tropfsteinhöhle', cave), song('abends-im-dorf', 'Abends im Dorf', evening)],
     design: {
       frame: woodFrame.map((_, field) => ({ tilesetId: FRAMES_ID, tileId: woodTile(field) })),
       textSlot: nearestSlot('#3a2408'), markSlot: nearestSlot('#ffb347'), font: 'round',
@@ -162,6 +166,11 @@ export function createExample() {
     },
   };
 }
+
+/** Sounds by id, each made from the preset of that name. @type {Record<string, string>} */
+const SOUNDS = { knopf: 'Knopf', tuer: 'Tür', sprung: 'Sprung', fundstueck: 'Fundstück', fehler: 'Fehler', platschen: 'Platschen' };
+/** @param {string} id @param {string} name @param {Uint8Array} midi @returns {import('./game.js').Song} */
+const song = (id, name, midi) => ({ id, name, volume: 70, midi });
 
 /** @typedef {{ id: string, x: number, y: number, pixels: Uint8Array }} Part  x and y in tiles */
 
@@ -245,7 +254,7 @@ function createValley(idOf, treeParts, cloudParts) {
   return {
     id: WORLD_ID, name: 'Quellental', width: WIDTH, height: HEIGHT, cellWidth: SIZE, cellHeight: SIZE,
     layers: [ground, objects, tops, clouds], characterLayerId: objects.id, blocked, placed: placeAll(),
-    origin: { x: 0, y: 0 },
+    origin: { x: 0, y: 0 }, songId: 'wiesenweg',
   };
 }
 
@@ -280,13 +289,13 @@ function createHouse(idOf) {
         [
           ifHas('falls', 'sprungstiefel', [say('leer', 'Die Truhe ist leer.')], [
             set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')),
-            give('geben', 'give', 'sprungstiefel'), say('fund', 'Im Schein der Laterne findest du\nein Paar Sprungstiefel!'),
+            give('geben', 'give', 'sprungstiefel'), sound('fundstueck'), say('fund', 'Im Schein der Laterne findest du\nein Paar Sprungstiefel!'),
           ]),
         ],
         [say('dunkel', 'In dieser Ecke ist es viel zu dunkel.\nEine Laterne müsste man haben.')],
       ))),
     ],
-    origin: { x: 0, y: 0 },
+    origin: { x: 0, y: 0 }, songId: 'abends-im-dorf',
   };
 }
 
@@ -306,6 +315,8 @@ const set = (id, target, property, value) => ({ id, kind: /** @type {const} */ (
 const move = (id, target, direction, count, duration) => ({ id, kind: 'move', target, direction, count, duration, manner: 'walk' });
 /** @param {string} id @param {number} count @param {number} duration @returns {import('./game.js').MoveBlock} */
 const jump = (id, count, duration) => ({ id, kind: 'move', target: 'player', direction: 'ahead', count, duration, manner: 'jump' });
+/** One of SOUNDS. @param {string} soundId @returns {import('./game.js').SoundBlock} */
+const sound = (soundId) => ({ id: `klang-${soundId}`, kind: 'sound', soundId });
 /** @param {string} id @returns {import('./game.js').AdmitBlock} */
 const admit = (id) => ({ id, kind: 'admit' });
 const wait = (id, duration) => ({ id, kind: /** @type {const} */ ('wait'), duration });
@@ -337,7 +348,7 @@ const whenLeft = (...blocks) => [{ id: 'verlassen', trigger: { kind: 'leave' }, 
 const doorRules = () => [{
   id: 'wenn', trigger: { kind: 'change', propertyId: 'offen' },
   blocks: [ifIs('falls', 'self', 'offen', true,
-    [set('bild-offen', 'self', 'picture', showing('tuer-offen')), set('frei', 'self', 'walkable', true)],
+    [sound('tuer'), set('bild-offen', 'self', 'picture', showing('tuer-offen')), set('frei', 'self', 'walkable', true)],
     [set('bild-zu', 'self', 'picture', showing('tuer-zu')), set('versperrt', 'self', 'walkable', false)],
   )],
 }];
@@ -360,11 +371,11 @@ const createThings = (waves) => [
   {
     id: 'knopf', name: 'Knopf', picture: showing('knopf-aus'), isWalkable: false,
     properties: [{ id: 'gedrueckt', name: 'gedrückt', initial: false }],
-    rules: whenTalkedTo(set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an'))),
+    rules: whenTalkedTo(set('druecken', 'self', 'gedrueckt', true), sound('knopf'), set('bild', 'self', 'picture', showing('knopf-an'))),
   },
   {
     id: 'hebel', name: 'Hebel', picture: showing('hebel-aus'), isWalkable: false, properties: [],
-    rules: whenTalkedTo(set('bild', 'self', 'picture', showing('hebel-an'))),
+    rules: whenTalkedTo(sound('knopf'), set('bild', 'self', 'picture', showing('hebel-an'))),
   },
   {
     id: 'schild', name: 'Schild', picture: showing('schild'), isWalkable: false, properties: [],
@@ -398,7 +409,7 @@ const createThings = (waves) => [
   },
   {
     id: 'graben', name: 'Graben', picture: showing('graben'), isWalkable: false, properties: [],
-    rules: whenBumped(ifIs('falls', 'player', 'springen', true, [jump('darueber', 2, 400)], [say('breit', 'Der Graben ist zu breit.')])),
+    rules: whenBumped(ifIs('falls', 'player', 'springen', true, [sound('sprung'), jump('darueber', 2, 400)], [say('breit', 'Der Graben ist zu breit.')])),
   },
 ];
 
@@ -446,7 +457,7 @@ const place = (thingId, name, x, y, rules = null) => ({ id: `${thingId}-${name.s
 
 /** @param {string} itemId @param {string} text @returns {import('./game.js').Rule[]} */
 const chestWith = (itemId, text) => whenTalkedTo(ifIs('falls', 'self', 'geoeffnet', true, [say('leer', 'Die Truhe ist leer.')], [
-  set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), give('geben', 'give', itemId), say('fund', text),
+  set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), give('geben', 'give', itemId), sound('fundstueck'), say('fund', text),
 ]));
 
 /** The door leads into the house. The key opens it, or the lever, which the button frees; so saves from before there was a key have no dead end. The key lies in the chest, which belongs to the elder. The characters are on their way. @returns {import('./game.js').Placed[]} */
@@ -456,23 +467,23 @@ function placeAll() {
       id: 'aufschliessen', trigger: { kind: 'talk' },
       blocks: [ifIs('zu', 'self', 'offen', false, [ifHas('hat', 'schluessel',
         [give('verbrauchen', 'take', 'schluessel'), set('oeffnen', 'self', 'offen', true)],
-        [say('verschlossen', 'Abgeschlossen.\nIrgendwo muss ein Schlüssel sein.')],
+        [sound('fehler'), say('verschlossen', 'Abgeschlossen.\nIrgendwo muss ein Schlüssel sein.')],
       )], [])],
     }]),
     place('knopf', 'Knopf 1', 9, 7, whenTalkedTo(
-      set('druecken', 'self', 'gedrueckt', true), set('bild', 'self', 'picture', showing('knopf-an')),
+      set('druecken', 'self', 'gedrueckt', true), sound('knopf'), set('bild', 'self', 'picture', showing('knopf-an')),
       say('text', 'Klick! Jetzt lässt sich der Hebel bewegen.'),
     )),
     place('hebel', 'Hebel 1', 13, 7, whenTalkedTo(ifIs('falls', 'knopf-1', 'gedrueckt', true,
-      [set('bild', 'self', 'picture', showing('hebel-an')), set('oeffnen', 'tuer-1', 'offen', true)],
-      [say('text', 'Der Hebel klemmt noch.')],
+      [sound('knopf'), set('bild', 'self', 'picture', showing('hebel-an')), set('oeffnen', 'tuer-1', 'offen', true)],
+      [sound('fehler'), say('text', 'Der Hebel klemmt noch.')],
     ))),
     place('schild', 'Schild 1', 8, 11, whenTalkedTo(say('text', 'Vorsicht, Klippe!\nHinunter geht es schnell, hinauf nur außen herum.'))),
     place('truhe', 'Truhe 1', 14, 11, whenTalkedTo(ifIs('falls', 'player', 'truhe', true, [say('leer', 'Die Truhe ist leer.')], [
       ifIs('hilft', 'player', 'hilft', true,
         [
           set('oeffnen', 'self', 'geoeffnet', true), set('bild', 'self', 'picture', showing('truhe-offen')), set('gefunden', 'player', 'truhe', true),
-          give('schluessel', 'give', 'schluessel'),
+          give('schluessel', 'give', 'schluessel'), sound('fundstueck'),
           say('fund', 'Das muss die Truhe der Dorfältesten sein!\nDarin liegen ein alter Stiefel und ein Schlüssel.'),
         ],
         [say('fremd', 'Eine fremde Truhe. Wem sie wohl gehört?')],

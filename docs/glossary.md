@@ -39,4 +39,7 @@ German domain term ↔ identifier ↔ UI label. Add a row whenever a new domain 
 | Begehbarkeit | `blocked` | Begehbarkeit | Per cell of a world: walkable or blocked |
 | Testlauf | `isTest` | Testen, Testlauf | Playing the working copy from the editor |
 | Startpunkt | `start` | Startpunkt, Fahne | World, cell and facing where game and test run begin |
+| Geräusch | `Sound` | Geräusch, Spiele Geräusch | Short sound made from a few numbers |
+| Musik | `Song` | Musik, Musik dieser Welt, Spiele Musik | Imported MIDI file, played in a loop |
+| Vorlage (Klang) | `PRESETS` | Vorlagen | Beginning for an own sound, not a template of objects |
 | Handbuch | `app/handbuch/`, `GROUPS` | Handbuch, ? | User manual of the editor |

@@ -41,9 +41,10 @@ import { showsSameTile } from './thing.js';
 /**
  * worlds: objects by world and placed id. passage: meanwhile everything else stands still. rest: seconds that do not fill a tick yet.
  * look: id of the look of the player, null without a character. values: own properties of the player character, known in every world; playerValue tells what counts. items: numbers in the bag by id, all of the game. text: of the open text or question, see speechOf.
+ * sounds: ids of those that began during the last call, to be played once. song: id or NO_SONG, set by a block in this world; null: that of the world, see songOf in sound.js.
  * hailed: id of a character in the world of the player that has been spoken to while walking and answers when it stands. pushed: ticks that the player has been
  * pushing against a character. bumped: objects that it has bumped into since it holds this direction; they start only once per push. seed: see random.js.
- * @typedef {{ worldId: string, mover: Mover, look: string|null, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, items: Record<string, number>, text: string|null, passage: Passage|null, hailed: string|null, pushed: number, bumped: { direction: Direction, ids: string[] }|null, seed: number, rest: number }} Play
+ * @typedef {{ worldId: string, mover: Mover, look: string|null, worlds: Record<string, Record<string, ThingState>>, runs: Run[], values: Record<string, boolean|number>, items: Record<string, number>, text: string|null, sounds: string[], song: string|null, passage: Passage|null, hailed: string|null, pushed: number, bumped: { direction: Direction, ids: string[] }|null, seed: number, rest: number }} Play
  */
 /** @typedef {'done'|'busy'|'left'} Outcome  busy: the block has to be tried again later; left: not before the player is back in the world of the run */
 
@@ -135,7 +136,7 @@ class Stage {
     this.isBeginning = isBeginning;
     /** Blocks that may still run in this tick. */
     this.budget = 0;
-    this.play = { ...play, runs: [...play.runs], worlds: { ...play.worlds } };
+    this.play = { ...play, sounds: [], runs: [...play.runs], worlds: { ...play.worlds } };
     /** Worlds whose objects are copies already. @type {Set<string>} */
     this.copied = new Set();
     /** Looks before they were changed, with a function that starts the new one. @type {Map<string, { old: any, now: () => any, restart: () => void }>} */
@@ -515,6 +516,7 @@ class Stage {
   /** Neither "leave" nor "enter": else two portals would throw the player back and forth. */
   arriveInWorld() {
     const { worldId, x, y, facing } = /** @type {Passage} */ (this.play.passage);
+    if (worldId !== this.play.worldId) this.play.song = null;
     this.play.worldId = worldId;
     this.play.hailed = null;
     this.play.bumped = null;
@@ -719,6 +721,18 @@ const WORK = {
       return 'done';
     },
   },
+  sound: {
+    run({ play }, { soundId }) {
+      if (soundId !== null && !play.sounds.includes(soundId)) play.sounds = [...play.sounds, soundId];
+      return 'done';
+    },
+  },
+  music: {
+    run({ play }, { songId }) {
+      if (songId !== null) play.song = songId;
+      return 'done';
+    },
+  },
 };
 
 /** Opens the text box. The block stays until the player has closed it or answered. @param {Stage} stage @param {any} block @param {Run} run @returns {Outcome} */
@@ -796,7 +810,7 @@ export function beginThings(game, world) {
   const overridden = world.placed.filter(({ values }) => Object.keys(values).length > 0);
   if (!overridden.length) return states;
   const stage = new Stage({ things: game.things, actors: game.actors, playerId: game.playerId, items: game.items, worlds: [world] }, {
-    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), look: beginLook(game), worlds: { [world.id]: states }, runs: [], values: beginValues(game), items: beginItems(game), text: null, passage: null,
+    worldId: world.id, mover: playerAt(game, { x: 0, y: 0 }), look: beginLook(game), worlds: { [world.id]: states }, runs: [], values: beginValues(game), items: beginItems(game), text: null, sounds: [], song: null, passage: null,
     hailed: null, pushed: 0, bumped: null, seed: 0, rest: 0,
   }, true);
   for (const { id, values } of overridden) {
@@ -826,6 +840,8 @@ export const beginPlay = (game, start, seed = 0) => ({
   values: beginValues(game),
   items: beginItems(game),
   text: null,
+  sounds: [],
+  song: null,
   passage: null,
   hailed: null,
   pushed: 0,

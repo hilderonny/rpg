@@ -35,7 +35,7 @@ export function begin(rows, things = {}, more = [], seed = 0, items = []) {
   );
   placed.push(...more);
   const world = { id: 'w', width, height: rows.length, blocked: Uint8Array.from(letters, (letter) => (letter === '#' ? 1 : 0)), placed };
-  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true), playerId: things['@'] ? '@' : null, items };
+  const game = { worlds: [world], things: templatesOf(false), actors: templatesOf(true), playerId: things['@'] ? '@' : null, items, sounds: [], songs: [] };
   let play = beginPlay(game, { world, ...at(letters.indexOf('@')) }, seed);
   return {
     game, world,

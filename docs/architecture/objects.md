@@ -22,7 +22,7 @@
 - Blocks are keyed by index for the same reason; otherwise a field would lose the focus at the first edit.
 - `allBlocks` walks with places, `mapBlocks` changes. Everything that deletes a target, property or tile goes through `changeBlocks`, which leaves empty slots.
 
-A new kind of block: type in `game.js`, `FRESH` in `logic.js`, `BLOCKS` in `file.js`, the running in `play.js`, `KINDS` in `logic-block.js`, its colour `.block.is-…` in `styles.css`. If it refers to something, also its cleaning in `template.js`.
+A new kind of block: type in `game.js`, `FRESH` in `logic.js`, `BLOCKS` in `file.js`, the running in `play.js`, `KINDS` in `logic-block.js`, its colour `.block.is-…` in `styles.css`. If it refers to something, also its cleaning in `template.js` and `usable` in `save.js`. Its heading in the manual.
 
 ## Running
 - `Play` is plain data. `Stage` works on copies for one call and is thrown away.

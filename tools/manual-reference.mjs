@@ -77,7 +77,7 @@ export const REFERENCE = {
     await r.newThing('Alle Blöcke');
     await r.setPicture('Gegenstände', 7);
     await r.newProperty('offen');
-    for (const kind of ['when', 'if', 'set', 'give', 'say', 'ask', 'move', 'admit', 'wait', 'goto']) await r.supply(kind).click();
+    for (const kind of ['when', 'if', 'set', 'give', 'say', 'ask', 'move', 'admit', 'wait', 'goto', 'sound', 'music']) await r.supply(kind).click();
     const at = (kind) => r.logic().locator(`.is-when > .block-list > .is-${kind}`);
     await r.choose(at('if'), 'Eigenschaft', 'offen');
     await r.choose(at('set'), 'Eigenschaft', 'offen');
@@ -89,9 +89,11 @@ export const REFERENCE = {
     await at('goto').getByTitle('Welt und Feld wählen').click();
     await r.clickOn(await r.goalBox('Quellental', 7, 6, 28, 26));
     await r.choose(at('goto'), 'Richtung', 'nach oben');
+    await r.choose(at('sound'), 'Geräusch', 'Tür');
+    await r.choose(at('music'), 'Musik', 'Wiesenweg');
     await r.page.setViewportSize({ width: 1440, height: 1800 });
     await r.pointAway();
-    for (const kind of ['if', 'set', 'give', 'say', 'ask', 'move', 'admit', 'wait', 'goto']) await r.shoot(await r.around([at(kind)], 3));
+    for (const kind of ['if', 'set', 'give', 'say', 'ask', 'move', 'admit', 'wait', 'goto', 'sound', 'music']) await r.shoot(await r.around([at(kind)], 3));
   },
 
   async tilesets(r) {
@@ -191,6 +193,19 @@ export const REFERENCE = {
     await r.press('bag');
     await r.expectText('Laterne');
     await r.shoot(r.AREAS.screen);
+  },
+
+  async klaenge(r) {
+    await r.openExample();
+    await r.openArea('Klänge');
+    await r.listed('Tür').click();
+    await r.shoot(r.AREAS.screen, [
+      [r.button('Neues Geräusch'), 1], [r.button('Tür', r.page.locator('.presets')), 2], [r.page.getByRole('slider', { name: 'Gleiten' }), 3, 'above'], [r.button('Anhören'), 4, 'below'],
+    ]);
+    await r.listed('Wiesenweg').click();
+    await r.shoot(r.AREAS.screen, [
+      [r.button('MIDI importieren'), 1], [r.page.locator('.sound-picture'), 2, 'inside'], [r.button('Anhören'), 3, 'below'], [r.page.getByRole('slider', { name: 'Lautstärke' }), 4, 'below'],
+    ]);
   },
 
   async design(r) {

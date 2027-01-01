@@ -80,6 +80,11 @@ Editieren und Spielen sind getrennt:
 - Gegenstände haben Bild, Name und zwei Zeilen Beschreibung. In der Tasche sieht man sie an; Benutzen kommt vielleicht später.
 - Ausrüstung verleiht Fähigkeiten: Ein Gegenstand setzt frei wählbare Ja/Nein-Eigenschaften der Spielfigur auf Ja, solange er in der Tasche ist, zum Beispiel Flossen „kann schwimmen“. Der Besitz genügt, Anlegen gibt es nicht.
 
+### Klänge
+- Geräusche entstehen in der App aus Vorlagen und wenigen Reglern. Musik wird als MIDI-Datei importiert. Beides klingt nach 8-Bit und braucht kaum Platz; MP3 gibt es nicht.
+- Jede Welt kann eine Musik haben. Logikblöcke spielen Geräusche und wechseln die Musik, bis die Spielfigur die Welt verlässt. Von selbst erklingt sonst nichts, auch keine Schritte.
+- Ein Knopf im Spiel schaltet den Ton aus und an.
+
 ### Gestaltung
 - Alles ist von Anfang an hübsch und nicht nur zweckmäßig: Entwerfen und Spielen sollen Spaß machen. Es gibt keinen Dunkelmodus.
 - Jedes Spiel kann ein eigenes Design für Dialoge haben: Der Rahmen besteht aus neun selbst gemalten Tiles (16x16) und gilt für Dialoge und Auswahl. Dazu kommen Schriftfarbe, Farbe der gewählten Antwort und Schriftart. Ohne Angaben gilt ein Standarddesign.
@@ -140,4 +145,4 @@ Danach: Online-Benutzerhandbuch für den Editor (M16). Gestrichen sind Spielerle
 - **Rein lokale Daten** heißen: kein automatischer Abgleich. PC und Smartphone tauschen Dateien aus; wird auf beiden weitergespielt, gewinnt die zuletzt importierte. Vom Auftraggeber akzeptiert.
 
 ### Später ohne Umbau ergänzbar
-Wetter, Musik und Geräusche, Bildimport, Zwischensequenzen, Minikarte, Gamepad, rundenbasierte Kämpfe.
+Wetter, Schrittgeräusche, Bildimport, Zwischensequenzen, Minikarte, Gamepad, rundenbasierte Kämpfe.

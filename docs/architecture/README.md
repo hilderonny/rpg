@@ -12,6 +12,7 @@ Read this index, then only the topic file the task needs. One topic per file; ru
 | [objects.md](objects.md) | Changing objects, properties, logic blocks: editing and running |
 | [obstacles-and-looks.md](obstacles-and-looks.md) | Changing bumping, letting in, jumping, looks and pace while playing |
 | [items.md](items.md) | Changing items, what they grant, the bag |
+| [sound.md](sound.md) | Changing sounds, music, MIDI, the synthesizer |
 | [characters-in-worlds.md](characters-in-worlds.md) | Changing how characters behave in the running game: repeating, waiting, following, speaking |
 | [game-view.md](game-view.md) | Changing the test run, playing, movement, input |
 | [design.md](design.md) | Changing the text box, its parts and answers, the look of the touch buttons, or the area "Design" |

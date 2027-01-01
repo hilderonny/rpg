@@ -37,6 +37,8 @@ const FRESH = {
   admit: () => ({}),
   wait: () => ({ duration: 1000 }),
   goto: () => ({ worldId: null, x: 0, y: 0, direction: 'down' }),
+  sound: () => ({ soundId: null }),
+  music: () => ({ songId: null }),
 };
 
 /** @param {Block['kind']} kind @param {string} id @returns {Block} */
@@ -58,6 +60,9 @@ const ITEM = 'item:';
 export const itemProperty = (itemId) => ITEM + itemId;
 /** Id of the item, null for other properties. @param {string|null} property */
 export const itemOf = (property) => (property?.startsWith(ITEM) ? property.slice(ITEM.length) : null);
+
+/** What a "music" block has for silence. */
+export const NO_SONG = 'none';
 
 // Goals
 

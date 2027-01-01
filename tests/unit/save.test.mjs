@@ -41,7 +41,7 @@ function reopened(game, play) {
   return { game: content.game, play: resumePlay(content.game, content.saves[0]) };
 }
 /** Without what a pause may change: time below a tick, the foot in front and pushing. */
-const essence = ({ rest, pushed, mover: { walked, ...mover }, ...play }) => ({ ...play, mover });
+const essence = ({ rest, pushed, sounds, mover: { walked, ...mover }, ...play }) => ({ ...play, mover });
 const things = (play) => play.worlds.quellental;
 
 test('nothing is stored about what has not changed', () => {

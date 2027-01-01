@@ -65,3 +65,11 @@ export const BagButton = {
       <ButtonTile :game="game" name="bag" :scale="3"><PixelIcon name="bag"/>Tasche</ButtonTile>
     </RpgButton>`,
 };
+
+/** Switches all sound off and on. */
+export const SoundButton = {
+  components: { PixelIcon, RpgButton },
+  props: { isOn: Boolean },
+  setup: (props) => ({ title: computed(() => (props.isOn ? 'Ton ausschalten' : 'Ton einschalten')) }),
+  template: `<RpgButton class="sound-button" :title="title" :aria-label="title"><PixelIcon :name="isOn ? 'sound' : 'mute'"/></RpgButton>`,
+};

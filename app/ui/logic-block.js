@@ -3,7 +3,7 @@ import { computed, nextTick } from '../vendor/vue.esm-browser.prod.js';
 import { isActor } from '../domain/game.js';
 import { MAX_ANSWERS, blocksIn, branchesOf } from '../domain/logic.js';
 import {
-  AmountSlot, AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GiveSlot, GoalSlot, ItemSlot, MannerSlot, ModeSlot, PropertySlot, SetWord, SlotMenu, TargetSlot,
+  AmountSlot, AnswerSlot, CompareSlot, CountSlot, DirectionSlot, DurationSlot, GiveSlot, GoalSlot, ItemSlot, MannerSlot, ModeSlot, PropertySlot, SetWord, SlotMenu, SongSlot, SoundSlot, TargetSlot,
   TextSlot, ValueSlot,
 } from './logic-slots.js';
 import { useLogic } from './logic-state.js';
@@ -19,6 +19,8 @@ export const KINDS = {
   admit: { label: 'Lass darauf', lines: [['Lass die Spielfigur darauf']], isForThings: true },
   wait: { label: 'Warte …', lines: [['Warte', DurationSlot]] },
   goto: { label: 'Öffne …', lines: [['Öffne Welt', GoalSlot], ['Blickrichtung', DirectionSlot]] },
+  sound: { label: 'Spiele Geräusch …', lines: [['Spiele Geräusch', SoundSlot]] },
+  music: { label: 'Spiele Musik …', lines: [['Spiele Musik', SongSlot]] },
 };
 /** Words above the second and further branches. */
 const BETWEEN = { else: 'sonst' };

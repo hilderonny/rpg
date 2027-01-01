@@ -1,15 +1,21 @@
-// Right side: what the pen paints, its animation, and the start point.
+// Right side: what the pen paints, its animation, the start point and the music of the world.
+import { computed } from '../vendor/vue.esm-browser.prod.js';
 import { DIRECTION_NAMES } from './actor-state.js';
 import { RpgButton } from './base.js';
 import { AnimationSettings, TileFacts } from './cell-settings.js';
 import { PixelIcon } from './icons.js';
+import { SlotMenu } from './logic-slots.js';
 import { useWorldEditor } from './world-state.js';
 
 const SIGNS = { up: '↑', left: '←', right: '→', down: '↓' };
 
 export const TileSettings = {
-  components: { AnimationSettings, PixelIcon, RpgButton, TileFacts },
-  setup: () => ({ editor: useWorldEditor(), DIRECTION_NAMES, SIGNS }),
+  components: { AnimationSettings, PixelIcon, RpgButton, SlotMenu, TileFacts },
+  setup() {
+    const editor = useWorldEditor();
+    const songs = computed(() => [[null, 'keine'], ...editor.songs.map(({ id, name }) => [id, name])]);
+    return { editor, songs, DIRECTION_NAMES, SIGNS };
+  },
   template: `
     <aside class="panel side">
       <template v-if="editor.brush">
@@ -37,6 +43,11 @@ export const TileSettings = {
             :aria-pressed="editor.facing === direction" :title="DIRECTION_NAMES[direction]" :aria-label="DIRECTION_NAMES[direction]"
             @click="editor.turnFlag(direction)">{{ sign }}</RpgButton>
         </div>
+      </section>
+      <section class="world-song">
+        <h3>Musik dieser Welt</h3>
+        <SlotMenu label="Musik dieser Welt" icon="music" :options="songs" :value="editor.world.songId" @choose="editor.setSong"/>
+        <p class="muted">{{ editor.songs.length ? 'Läuft, solange die Spielfigur hier ist.' : 'Importiere zuerst ein Stück im Bereich „Klänge“.' }}</p>
       </section>
     </aside>`,
 };

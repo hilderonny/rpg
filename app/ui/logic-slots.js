@@ -1,7 +1,8 @@
 // The white fields inside the blocks.
 import { computed, ref } from '../vendor/vue.esm-browser.prod.js';
-import { MAX_ANSWER, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, fixedIdsFor, itemOf, itemProperty, linesOf, typeFor, withLine } from '../domain/logic.js';
+import { MAX_ANSWER, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_TEXT, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, NO_SONG, fixedIdsFor, itemOf, itemProperty, linesOf, typeFor, withLine } from '../domain/logic.js';
 import { TilePicture } from './base.js';
+import { PixelIcon } from './icons.js';
 import { useLogic } from './logic-state.js';
 
 const YES_NO = [[true, 'ja'], [false, 'nein']];
@@ -15,12 +16,12 @@ export const FIXED_NAMES = { picture: 'Bild', walkable: 'begehbar', facing: 'Bli
 
 /** A menu that is as wide as its choice: the real one lies invisibly on top. options: [value, text, group?][], those with a group stand together under its name. Emits: choose(value) */
 export const SlotMenu = {
-  components: { TilePicture },
+  components: { PixelIcon, TilePicture },
   props: {
     options: { type: Array, required: true }, value: { default: undefined }, label: { type: String, required: true },
     /** Shown if no option is chosen. */
     empty: { type: String, default: EMPTY },
-    sign: { type: Object, default: null }, palette: { type: Array, default: () => [] },
+    sign: { type: Object, default: null }, palette: { type: Array, default: () => [] }, /** Instead of a sign. */ icon: { type: String, default: '' },
   },
   emits: ['choose'],
   setup(props, { emit }) {
@@ -39,7 +40,7 @@ export const SlotMenu = {
   },
   template: `
     <span class="slot menu-slot" :class="{ missing: at < 0 }">
-      <TilePicture v-if="sign" v-bind="sign" :palette="palette"/>{{ options[at]?.[1] ?? empty }}
+      <TilePicture v-if="sign" v-bind="sign" :palette="palette"/><PixelIcon v-if="icon" :name="icon"/>{{ options[at]?.[1] ?? empty }}
       <select :aria-label="label" :value="String(at)" @change="choose">
         <option v-if="at < 0" value="-1" disabled>{{ empty }}</option>
         <template v-for="{ group, options: own } in parts" :key="group">
@@ -154,6 +155,27 @@ export const ItemSlot = {
   template: `
     <SlotMenu label="Gegenstand" :options="options" :value="block.itemId" :sign="sign" :palette="logic.palette"
       :empty="options.length ? 'Welcher Gegenstand?' : 'Lege zuerst einen Gegenstand an'" @choose="(itemId) => logic.change(block.id, { itemId })"/>`,
+};
+
+export const SoundSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup() {
+    const logic = useLogic();
+    return { logic, options: computed(() => logic.sounds.map(({ id, name }) => [id, name])) };
+  },
+  template: `
+    <SlotMenu label="Geräusch" icon="sound" :options="options" :value="block.soundId"
+      :empty="options.length ? 'Welches Geräusch?' : 'Lege zuerst ein Geräusch an'" @choose="(soundId) => logic.change(block.id, { soundId })"/>`,
+};
+export const SongSlot = {
+  components: { SlotMenu },
+  props: BLOCK,
+  setup() {
+    const logic = useLogic();
+    return { logic, options: computed(() => [...logic.songs.map(({ id, name }) => [id, name]), [NO_SONG, 'keine Musik']]) };
+  },
+  template: `<SlotMenu label="Musik" icon="music" :options="options" :value="block.songId" empty="Welche Musik?" @choose="(songId) => logic.change(block.id, { songId })"/>`,
 };
 
 export const ValueSlot = {

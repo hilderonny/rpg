@@ -85,7 +85,7 @@ export function listText(names) {
 /** @param {{ name: string }[]} things */
 export const namesText = (things) => listText(things.map(({ name }) => name));
 
-const NONE = { Ziel: 'kein', Aussehen: 'kein', Eigenschaft: 'keine', Gegenstand: 'keinen' };
+const NONE = { Ziel: 'kein', Aussehen: 'kein', Eigenschaft: 'keine', Gegenstand: 'keinen', Geräusch: 'kein', Musik: 'keine' };
 /** Blocks that lose something when another thing is deleted. @param {number} count @param {keyof typeof NONE} what */
 export const blocksLossText = (count, what) =>
   `${count === 1 ? 'Ein Block hat' : `${numberText(count)} Blöcke haben`} danach ${NONE[what]} ${what} mehr.`;

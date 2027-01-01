@@ -211,6 +211,7 @@ p { margin: 0; }
 
 /* World editor */
 .tabs { display: flex; gap: 4px; margin-left: 18px; }
+.tabs .button { padding-left: 9px; padding-right: 9px; }
 @media (max-width: 1240px) {
   .desk > .bar { gap: 8px; }
   .desk > .bar .button { padding-left: 8px; padding-right: 8px; }
@@ -366,6 +367,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 
 /* Items */
 .item-panel { grid-area: bench; display: flex; flex-direction: column; gap: 24px; margin: 4px; padding: 26px 28px; overflow-y: auto; scrollbar-width: thin; user-select: text; }
+.item-head .button { flex: none; align-self: end; margin-bottom: 5px; }
 .item-head { display: flex; align-items: center; gap: 26px; }
 .item-head label { flex: 1; min-width: 0; }
 .item-picture { flex: none; display: grid; place-items: center; width: 134px; height: 134px; background: var(--empty); box-shadow: 0 0 0 3px var(--ink); text-align: center; }
@@ -377,6 +379,21 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 :is(.grants, .pace) .check span { min-width: 0; overflow-wrap: anywhere; }
 :is(.grants, .pace) .check input:checked::before { width: 20px; height: 16px; clip-path: polygon(0 50%, 20% 50%, 20% 62%, 40% 62%, 40% 50%, 60% 50%, 60% 25%, 80% 25%, 80% 0, 100% 0, 100% 37%, 80% 37%, 80% 62%, 60% 62%, 60% 87%, 40% 87%, 40% 100%, 20% 100%, 20% 87%, 0 87%); }
 .grants .muted { margin-top: 14px; }
+
+/* Sounds and music */
+.sound-editor { grid-template: "tilesets bench" minmax(0, 1fr) "tilesets strip" 160px / 226px minmax(0, 1fr); }
+.sound-editor.with-song { grid-template: "tilesets bench" minmax(0, 1fr) / 226px minmax(0, 1fr); }
+.sound-picture { flex: none; width: 100%; height: 150px; box-shadow: 0 0 0 3px var(--ink); background: var(--ink); }
+.with-song .sound-picture { height: 300px; }
+.sound-settings { display: grid; gap: 24px; padding: 3px; }
+.sound-settings label { display: grid; grid-template-columns: 110px minmax(0, 1fr) 150px; align-items: center; gap: 20px; }
+.sound-settings .slider { --at: 50%; background: linear-gradient(90deg, var(--line) var(--at), var(--panel-deep) var(--at)); }
+.presets { grid-area: strip; margin: 4px; padding: 16px 20px; overflow-y: auto; scrollbar-width: thin; }
+.presets .row { justify-content: space-between; }
+.presets .preset-row { display: flex; flex-wrap: wrap; gap: 10px 4px; margin-top: 10px; }
+.world-song .slot { margin: 10px 3px; }
+.world-song .icon { width: 20px; height: 20px; }
+.sound-button { min-width: 46px; }
 
 /* Objects and their logic */
 .thing-editor { grid-template: "tilesets bench side" minmax(0, 1fr) "tilesets strip side" 164px / 226px minmax(0, 1fr) 290px; }
@@ -402,6 +419,7 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .block.is-move, .block.is-admit { --color: #b8503c; }
 .block.is-wait { --color: #5d6480; }
 .block.is-goto { --color: #1c7f86; }
+.block.is-sound, .block.is-music { --color: #0f7f9c; }
 .block:focus { outline: 0; }
 .block:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; z-index: 1; }
 .block-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-height: 36px; }

@@ -10,18 +10,19 @@ export function downloadText(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000); // some browsers read it late
 }
 
-/** @returns {Promise<string|null>} content of the chosen file, null when cancelled */
-export function pickText() {
-  return new Promise((resolve, reject) => {
+/** A game file. @returns {Promise<string|null>} its content, null when cancelled */
+export const pickText = async () => (await pickFile('.json,application/json'))?.text() ?? null;
+
+/** @param {string} accept as for an input @returns {Promise<File|null>} null when cancelled */
+export function pickFile(accept) {
+  return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json,application/json';
+    input.accept = accept;
     input.hidden = true;
     input.onchange = () => {
       input.remove();
-      const file = input.files?.[0];
-      if (file) file.text().then(resolve, reject);
-      else resolve(null);
+      resolve(input.files?.[0] ?? null);
     };
     input.oncancel = () => {
       input.remove();

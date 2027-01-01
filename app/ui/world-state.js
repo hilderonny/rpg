@@ -8,6 +8,7 @@ import { canStartAt, setStart, startFacing, turnStart } from '../domain/start.js
 import {
   countPlacedUses, dropRules, editPlacedRules, movePlaced, placeTemplate, placedAt, removePlaced, renamePlaced, setValue, templateById,
 } from '../domain/template.js';
+import { setWorldSong } from '../domain/sound.js';
 import {
   addLayer, addWorld, countWorldGoals, createWorld, duplicateWorld, editLayer, moveLayer, paintBlocked, paintCells, removeLayer,
   removeWorld, renameWorld, resizeWorld,
@@ -303,6 +304,8 @@ export function createWorldEditor(workspace) {
     renameWorld: (id, name) => change((now) => renameWorld(now, id, name)),
     resizeWorld: (id, sides) => change((now) => resizeWorld(now, id, sides)),
     deleteWorld: (id) => change((now) => removeWorld(now, id)),
+    songs: computed(() => game.value?.songs ?? []),
+    setSong: (songId) => change((now) => setWorldSong(now, world.value.id, songId)),
     goalsInWorld: (id) => countWorldGoals(game.value, id),
     newLayer,
     editLayer: (id, fields) => change((now) => editLayer(now, world.value.id, id, fields)),

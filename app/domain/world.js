@@ -38,7 +38,7 @@ export function createWorld({ name, width, height, cellWidth, cellHeight }, newI
   const layers = ['Boden', 'Objekte', 'Wipfel'].map((layer) => createLayer(layer, width * height, newId));
   return {
     id, name: cleanName(name), width, height, cellWidth, cellHeight, layers, characterLayerId: layers[1].id,
-    blocked: new Uint8Array(width * height), placed: [], origin: { x: 0, y: 0 },
+    blocked: new Uint8Array(width * height), placed: [], origin: { x: 0, y: 0 }, songId: null,
   };
 }
 

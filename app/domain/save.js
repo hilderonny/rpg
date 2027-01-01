@@ -2,7 +2,7 @@
 // that it survives changes in the editor. Mechanisms: docs/architecture/game-view.md
 import { DIRECTIONS, isActor } from './game.js';
 import { beginItems } from './item.js';
-import { cellOfGoal, isSpeech, itemOf, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
+import { NO_SONG, cellOfGoal, isSpeech, itemOf, mapBlocks, typeFor, withoutGoal, withoutProperty } from './logic.js';
 import { cellsOf, headingOf } from './movement.js';
 import { contains } from './paint.js';
 import { beginLook, beginPlay, beginValues, beginWorlds, finishPassage, finishStep, isFigure, isFreeCell, isHere, isRestingRun } from './play.js';
@@ -65,7 +65,7 @@ const isSamePlace = (a, b) => a.x === b.x && a.y === b.y;
  * @returns {Save}
  */
 export function toSave(game, play, { id, savedAt }) {
-  const { worldId, mover, look, worlds, runs, values, items } = finishStep(game, finishPassage(game, play));
+  const { worldId, mover, look, worlds, runs, values, items, song } = finishStep(game, finishPassage(game, play));
   const beginning = beginWorlds(game);
   const member = { actorId: game.playerId, values: changedOf(values, beginValues(game)), items: changedOf(items, beginItems(game)), ...(look !== null && look !== beginLook(game) && { look }) };
   const isAtPlayer = (/** @type {string} */ key, /** @type {ThingState} */ state) =>
@@ -83,6 +83,7 @@ export function toSave(game, play, { id, savedAt }) {
     worldId, x, y, facing: mover.facing, motion,
     worlds: filled(/** @type {[string, Record<string, SavedThing>|null][]} */ (changes)) ?? {},
     runs: withOpenFirst(runs),
+    song,
   };
 }
 
@@ -143,7 +144,7 @@ export function resumePlay(game, save, seed = 0) {
     const around = { ...play, worldId: world.id, worlds: { ...play.worlds, [world.id]: Object.fromEntries(others) } };
     // A goal counts even if it was blocked later: the player arrives there all the same (decision 0064)
     const isGoal = contains(world, { x, y }) && countGoals(game, world.id, (place) => isSamePlace(place, save)) > 0;
-    if (isGoal || isFreeCell(game, around, { x, y })) play = { ...play, worldId: world.id, mover: { ...play.mover, x, y, facing, motion } };
+    if (isGoal || isFreeCell(game, around, { x, y })) play = { ...play, worldId: world.id, song: isSong(game, save.song) ? save.song : null, mover: { ...play.mover, x, y, facing, motion } };
   }
   play.runs = save.runs.flatMap((run) => {
     const world = game.worlds.find(({ id }) => id === run.worldId);
@@ -156,6 +157,9 @@ export function resumePlay(game, save, seed = 0) {
   });
   return withOpenText(game, withPairedMotions(game, play));
 }
+
+/** @param {Game} game @param {string|null} id */
+const isSong = ({ songs }, id) => id === NO_SONG || songs.some((song) => song.id === id);
 
 /** Saved values count for properties and items that are still there with the same type. @template {Record<string, any>} T @param {T} values @param {Record<string, any>} saved @returns {T} */
 const withKnown = (values, saved) =>
@@ -205,6 +209,8 @@ function usable(game, owner, block) {
   }
   const hasItem = (/** @type {string} */ id) => game.items.some((item) => item.id === id);
   if (block.kind === 'give') return block.itemId === null || hasItem(block.itemId) ? block : { ...block, itemId: null };
+  if (block.kind === 'sound') return game.sounds.some(({ id }) => id === block.soundId) ? block : { ...block, soundId: null };
+  if (block.kind === 'music') return isSong(game, block.songId) ? block : { ...block, songId: null };
   if (!('property' in block)) return block;
   const itemId = itemOf(block.property);
   if (itemId !== null && (block.kind !== 'if' || !hasItem(itemId))) return withoutProperty(block);

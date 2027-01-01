@@ -29,6 +29,7 @@ export const GROUPS = [
       { file: 'figuren.html', title: 'Figuren' },
       { file: 'logik.html', title: 'Alle Logikblöcke' },
       { file: 'gegenstaende.html', title: 'Gegenstände' },
+      { file: 'klaenge.html', title: 'Klänge' },
       { file: 'design.html', title: 'Design' },
       { file: 'testen-und-sichern.html', title: 'Testen, spielen, sichern' },
     ],

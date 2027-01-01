@@ -10,9 +10,10 @@ import { BagWindow } from './bag.js';
 import { RpgButton } from './base.js';
 import { darken, drawScene, shownOf } from './game-scene.js';
 import { PixelIcon } from './icons.js';
+import { createGameSound } from './game-sound.js';
 import { newSeed } from './store.js';
 import { SpeechBox } from './speech-box.js';
-import { BagButton, TouchCross, TouchSpeak } from './touch-buttons.js';
+import { BagButton, SoundButton, TouchCross, TouchSpeak } from './touch-buttons.js';
 import { drawBlocked } from './world-canvas.js';
 
 /** Longest time a frame may count, in seconds: after a hitch the game goes on instead of jumping. */
@@ -35,7 +36,7 @@ const CROSS = 'cross';
 
 /** Emits: leave, progress(play). It keeps the game, start and resumed play it began with. */
 export const GameView = {
-  components: { BagButton, BagWindow, PixelIcon, RpgButton, SpeechBox, TouchCross, TouchSpeak },
+  components: { BagButton, BagWindow, PixelIcon, RpgButton, SoundButton, SpeechBox, TouchCross, TouchSpeak },
   props: {
     game: { type: Object, required: true }, start: { type: Object, required: true }, resumed: { type: Object, default: null }, isTest: Boolean,
   },
@@ -56,10 +57,14 @@ export const GameView = {
     const speech = shallowRef(speechOf(play));
     /** The text box; it turns the parts of a long text. */
     const box = ref(null);
+    const sound = createGameSound(game);
     function set(next) {
       if (next.worldId !== play.worldId) shownWorld.value = worldOf(next);
       // An open text stands still: the play stays the same
-      if (next !== play) speech.value = speechOf(next);
+      if (next !== play) {
+        speech.value = speechOf(next);
+        sound.follow(next);
+      }
       play = next;
       emit('progress', play);
     }
@@ -247,9 +252,11 @@ export const GameView = {
       addEventListener('keyup', onKeyUp);
       addEventListener('blur', letGo);
       document.addEventListener('visibilitychange', onVisibility);
+      sound.follow(play);
       frame = requestAnimationFrame(run);
     });
     onBeforeUnmount(() => {
+      sound.stop();
       cancelAnimationFrame(frame);
       removeEventListener('keydown', onKey);
       removeEventListener('keyup', onKeyUp);
@@ -259,7 +266,8 @@ export const GameView = {
 
     return {
       canvas, head, world: shownWorld, showsBlocked, usesTouch, steered, onPointer, onPadDown, onPadMove, onPadEnd, onClick,
-      shown, box, onDone, speak, bag, bagWindow, chosen, toggleBag, BAG_HINT,
+      shown, box, onDone, speak, bag, bagWindow, chosen, toggleBag, BAG_HINT, isSoundOn: sound.isOn, toggleSound: sound.toggle,
+      hasSound: sound.hasSound,
       hasBag: game.items.length > 0,
       restart() {
         bag.value = null;
@@ -277,12 +285,14 @@ export const GameView = {
         <span class="space"></span>
         <span class="muted keys">Pfeiltasten oder WASD: laufen &nbsp; Leertaste: ansprechen<template v-if="hasBag"> &nbsp; I: Tasche</template> &nbsp; Esc: zurück</span>
         <RpgButton v-if="hasBag" :gold="Boolean(bag)" :aria-pressed="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"><PixelIcon name="bag"/>Tasche</RpgButton>
+        <SoundButton v-if="hasSound" :is-on="isSoundOn" @click="toggleSound"/>
         <RpgButton :gold="showsBlocked" :aria-pressed="showsBlocked" @click="showsBlocked = !showsBlocked">Begehbarkeit zeigen</RpgButton>
         <RpgButton title="Zurück zum Startpunkt" @click="restart">Von vorn</RpgButton>
       </header>
       <div v-else class="game-buttons">
         <RpgButton @click="$emit('leave')">‹ Spiele</RpgButton>
         <BagButton v-if="hasBag" :game="game" :is-open="Boolean(bag)" :title="BAG_HINT" :disabled="Boolean(shown && !bag)" @click="toggleBag"/>
+        <SoundButton v-if="hasSound" :is-on="isSoundOn" @click="toggleSound"/>
       </div>
       <TouchCross v-if="usesTouch" :game="game" :steered="steered" :class="{ away: shown }" @pointerdown="onPadDown" @pointermove="onPadMove" @pointerup="onPadEnd"
         @pointercancel="onPadEnd" @lostpointercapture="onPadEnd"/>

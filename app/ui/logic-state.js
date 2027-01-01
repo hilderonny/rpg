@@ -52,6 +52,8 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   /** Of a template. @param {import('../domain/game.js').Template|null|undefined} template */
   const signFor = (template) => signOfTemplate(template, game.value.tilesets, SIGN);
   const items = computed(() => game.value?.items ?? []);
+  const sounds = computed(() => game.value?.sounds ?? []);
+  const songs = computed(() => game.value?.songs ?? []);
   /** @param {string|null} id of an item */
   const signOfItem = (id) => signOf(items.value.find((item) => item.id === id)?.picture);
   /** What the owner is called in its own logic. */
@@ -296,7 +298,7 @@ export function createLogic({ game, owner, edit, openWorldId, aim }) {
   const blockOf = (/** @type {string} */ id) => (id ? findBlock(rules.value, id)?.block : undefined);
 
   return reactive({
-    owner, rules, isFull, root, drag, meantBy, selfName, signOf, items, signOfItem, describe, groups, aim, focus,
+    owner, rules, isFull, root, drag, meantBy, selfName, signOf, items, signOfItem, sounds, songs, describe, groups, aim, focus,
     palette: computed(() => game.value.palette),
     tilesets: computed(() => game.value.tilesets),
     change, setTarget, setProperty, append, remove, onKey, onPress, cancel,

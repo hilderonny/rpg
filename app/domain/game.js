@@ -8,7 +8,7 @@ import { DEFAULT_PALETTE } from './palette.js';
 /** @typedef {{ id: string, name: string, usage: TilesetUsage, tileWidth: number, tileHeight: number, tiles: Tile[] }} Tileset */
 /** @typedef {{ tilesetId: string, tileId: string, count: number, duration: number }} Cell  count 1..16, duration 50..5000 ms */
 /** @typedef {{ id: string, name: string, opacity: number, driftX: number, driftY: number, cells: (Cell|null)[] }} Layer  opacity 0..100, drift -200..200 pixels per second, cells row by row */
-/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[], origin: { x: number, y: number } }} World  origin: the cell that was the upper left one when the world was created, maybe outside now; layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
+/** @typedef {{ id: string, name: string, width: number, height: number, cellWidth: number, cellHeight: number, layers: Layer[], characterLayerId: string, blocked: Uint8Array, placed: Placed[], origin: { x: number, y: number }, songId: string|null }} World  songId: music, null = none; origin: the cell that was the upper left one when the world was created, maybe outside now; layers bottom first; blocked: 1 = blocked, 0 = walkable; placed: at most one per cell */
 /** facing: where the player looks at the beginning. @typedef {{ worldId: string, x: number, y: number, facing: Direction }} Start */
 /** @typedef {'up'|'right'|'down'|'left'} Direction */
 /** stepTime: milliseconds per cell when the player steers, 50 to 2000. movesStanding: the animation also runs while the character stands. directions: tiles of character tilesets. @typedef {{ id: string, name: string, stepTime: number, movesStanding: boolean, directions: Record<Direction, Cell|null> }} Look  decisions 0052, 0081 */
@@ -37,23 +37,32 @@ import { DEFAULT_PALETTE } from './palette.js';
  * @typedef {{ id: string, kind: 'goto', worldId: string|null, x: number, y: number, direction: Direction }} GotoBlock
  */
 /** Puts items into the bag of the player or takes them away. itemId: null = not chosen yet. @typedef {{ id: string, kind: 'give', mode: 'give'|'take', itemId: string|null, count: number }} GiveBlock  count: 1 to 99 */
-/** @typedef {IfBlock|SetBlock|GiveBlock|SayBlock|AskBlock|MoveBlock|AdmitBlock|WaitBlock|GotoBlock} Block */
+/** Nothing waits for its end. soundId: null = not chosen yet. @typedef {{ id: string, kind: 'sound', soundId: string|null }} SoundBlock */
+/** Counts until the player leaves the world. songId: also NO_SONG in logic.js, null = not chosen yet. @typedef {{ id: string, kind: 'music', songId: string|null }} MusicBlock */
+/** @typedef {IfBlock|SetBlock|GiveBlock|SayBlock|AskBlock|MoveBlock|AdmitBlock|WaitBlock|GotoBlock|SoundBlock|MusicBlock} Block */
 /** @typedef {{ id: string, name: string, picture: Cell|null, isWalkable: boolean, properties: Property[], rules: Rule[] }} Thing  an object, as a template (decision 0020) */
 /** @typedef {Thing|Actor} Template  their ids are unique together */
 /** Of a property; a look is its id. @typedef {boolean|number|string} Value */
 /** @typedef {{ id: string, thingId: string, name: string, x: number, y: number, values: Record<string, Value>, rules: Rule[]|null }} Placed  an object or a character in a world, thingId: its template; values: only the overridden ones; rules: null = those of the template */
 /** picture: tile of a world tileset. text: as in SayBlock. initial: number at the beginning. grants: ids of yes/no properties of the player character. @typedef {{ id: string, name: string, picture: Cell|null, text: string, initial: number, grants: string[] }} Item */
+/**
+ * A recipe, limits in sound.js. pitch: as in MIDI, 69 = 440 Hz. length: milliseconds. slide: semitones up or down within each step. noise, volume: percent. steps: semitones above the
+ * pitch, one after the other, the first 0. duty: 25 or 50, how sharp the tone is.
+ * @typedef {{ id: string, name: string, pitch: number, length: number, slide: number, noise: number, volume: number, steps: number[], duty: number }} Sound
+ */
+/** midi: the file as it was imported. volume: percent. @typedef {{ id: string, name: string, volume: number, midi: Uint8Array }} Song */
 /** Of a world tileset with tiles of 16 x 16. @typedef {{ tilesetId: string, tileId: string }} FrameTile */
 /** Directions of the cross, button A, button of the bag. @typedef {Direction|'a'|'bag'} ButtonName */
 /** Of the dialogues and the buttons on the screen. frame: nine fields, row by row, all null = standard frame. Colours: slot of the palette, null = standard. buttons: null = standard look. @typedef {{ frame: (FrameTile|null)[], textSlot: number|null, markSlot: number|null, font: 'round'|'pixel', buttons: Record<ButtonName, FrameTile|null> }} Design */
-/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[], items: Item[], design: Design }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
+/** @typedef {{ id: string, name: string, palette: string[], tilesets: Tileset[], worlds: World[], start: Start|null, actors: Actor[], playerId: string|null, things: Thing[], items: Item[], sounds: Sound[], songs: Song[], design: Design }} Game  palette: 64 x '#rrggbbaa'; playerId: null exactly without actors */
 /** What differs from the beginning; x and y only together, motion only with them. @typedef {Partial<Omit<import('./play.js').ThingState, 'walked'>>} SavedThing */
 /**
  * party: one member; without actors it has no actorId, or is missing if the bag is as at the beginning. values: those of its properties that differ from the template; look: id, only if it is not the first one; items: numbers that differ from the beginning. x, y, facing, motion: of the player. All places count from World.origin, so that a world
  * can grow to the left. worlds: changed objects by world and placed id.
+ * song: as Play.song.
  * runs: rules at work, never waiting for a text; one whose text was open comes first and begins with it.
  * @typedef {{ id: string, gameId: string, savedAt: number, party: { actorId: string|null, values: Record<string, boolean|number>, items: Record<string, number>, look?: string }[], worldId: string, x: number, y: number, facing: Direction,
- *   motion: import('./movement.js').Motion|null, worlds: Record<string, Record<string, SavedThing>>, runs: import('./play.js').Run[] }} Save
+ *   motion: import('./movement.js').Motion|null, worlds: Record<string, Record<string, SavedThing>>, runs: import('./play.js').Run[], song: string|null }} Save
  */
 /** @typedef {{ game: Game, saves: Save[] }} GameWithSaves  what a file contains */
 /** @typedef {() => string} NewId */
@@ -93,7 +102,7 @@ export const MAX_NAME_LENGTH = 60;
 export function createGame(name, newId) {
   return {
     id: newId(), name: cleanName(name), palette: [...DEFAULT_PALETTE], tilesets: [], worlds: [], start: null, actors: [],
-    playerId: null, things: [], items: [], design: createDesign(),
+    playerId: null, things: [], items: [], sounds: [], songs: [], design: createDesign(),
   };
 }
 

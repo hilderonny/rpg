@@ -24,8 +24,9 @@ _Read at every session start, updated at the end (`/close-session`)._
 | M18 | Copy selections as images (0094) | – | done |
 | M16a | Online user manual: frame, tutorials (0095) | plans/M16a-manual-tutorials.md | done |
 | M16b | Online user manual: reference, examples, README | plans/M16b-manual-reference.md | done |
+| M19 | Sounds and music (0099) | plans/M19-sounds-music.md | done |
 
-Only work list (0005). Dropped: 0083, 0088, 0089. States: idea · planned · in progress · done.
+Only work list (0005). Dropped: 0083, 0088, 0089.
 
 ## Now
-https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M16, M17, M18. All confirmed by the owner except M16b (assumptions 0098), which waits for their look. Nothing else is planned. After changing the interface: `docs/architecture/manual.md`. After changing `app/`: `npm run precache`.
+https://hilderonny.github.io/rpg/ has M1a–M7b, M11, M14, M16–M19. All confirmed by the owner except M16b (assumptions 0098) and M19 (0100), which wait for their look and ear. Nothing else is planned. Interface changed: `docs/architecture/manual.md`. `app/` changed: `npm run precache`.

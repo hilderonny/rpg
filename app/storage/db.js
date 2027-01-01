@@ -1,6 +1,6 @@
 // Local storage in IndexedDB. The origin is shared with other projects, so names start with "hilderonny-rpg".
 import {
-  addActorLogic, addActors, addButtons, addDesign, addFollows, addItems, addLooks, addManner, addOrigins, addPartyItems, addPartyValues, addRepeats, addStanding, addStartFacing, addThings, addWorlds,
+  addActorLogic, addActors, addButtons, addDesign, addFollows, addItems, addLooks, addManner, addOrigins, addPartyItems, addPartyValues, addRepeats, addSavedSong, addSounds, addStanding, addStartFacing, addThings, addWorlds,
 } from '../domain/file.js';
 
 /** @typedef {import('../domain/game.js').Game} Game */
@@ -8,7 +8,7 @@ import {
 /** @typedef {{ id: string, game: Game, modifiedAt: number, exportedAt: number|null }} GameRecord  local only */
 
 const NAME = 'hilderonny-rpg';
-const VERSION = 14;
+const VERSION = 15;
 
 /** @param {IDBRequest} request @returns {Promise<any>} */
 const result = (request) =>
@@ -45,11 +45,11 @@ export async function openDatabase(createFirst) {
     else saves.openCursor().onsuccess = ({ target }) => {
       const cursor = target.result;
       if (!cursor) return;
-      cursor.update(applied([addFollows, addRepeats, addPartyValues, (now) => now, (now) => now, addPartyItems, addManner].slice(oldVersion - 5), cursor.value));
+      cursor.update(applied([addFollows, addRepeats, addPartyValues, (now) => now, (now) => now, addPartyItems, addManner, (now) => now, (now) => now, addSavedSong].slice(oldVersion - 5), cursor.value));
       cursor.continue();
     };
     // Versions 6 and 8 changed nothing in games
-    const upgrade = (game) => applied([addWorlds, addActors, addThings, addOrigins, (now) => now, addActorLogic, (now) => now, addStartFacing, addDesign, addItems, addLooks, addStanding, addButtons].slice(oldVersion - 1), game);
+    const upgrade = (game) => applied([addWorlds, addActors, addThings, addOrigins, (now) => now, addActorLogic, (now) => now, addStartFacing, addDesign, addItems, addLooks, addStanding, addButtons, addSounds].slice(oldVersion - 1), game);
     const example = createFirst();
     const games = /** @type {IDBTransaction} */ (request.transaction).objectStore('games');
     games.openCursor().onsuccess = ({ target }) => {

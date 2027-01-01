@@ -4,13 +4,15 @@ import {
   DIRECTIONS, MAX_COUNT, MAX_DISTANCE, MAX_DRIFT, MAX_DURATION, MAX_STEP_TIME, MAX_TILE_SIZE, MAX_WORLD_SIZE, MIN_DURATION, MIN_STEP_TIME, MIN_TILE_SIZE, USAGES, isActor,
 } from './game.js';
 import {
-  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, allBlocks, cellOfGoal,
+  FIXED_IDS, MAX_ANSWER, MAX_ANSWERS, MAX_BLOCKS, MAX_DEPTH, MAX_ITEM_COUNT, MAX_MOVE, MAX_MOVE_TIME, MAX_NUMBER, MAX_WAIT, MIN_MOVE_TIME, MIN_WAIT, NO_SONG, allBlocks, cellOfGoal,
   countBlocks, isText, itemOf, mapBlocks, templateOf, typeFor, typeOfProperty,
 } from './logic.js';
+import { readMidi } from './midi.js';
 import { ticksOf } from './movement.js';
 import { grantable } from './item.js';
 import { contains } from './paint.js';
 import { PALETTE_SIZE, isColor } from './palette.js';
+import { DUTIES, LIMITS, MAX_SONG_SIZE, MAX_STEPS } from './sound.js';
 import { startFacing } from './start.js';
 import { fixedProperties, templateById, templateOfTarget } from './template.js';
 
@@ -19,7 +21,7 @@ import { fixedProperties, templateById, templateOfTarget } from './template.js';
 /** @typedef {{ format: 'rpg-game', version: number, game: object, saves: object[] }} GameFile  bytes as base64 */
 
 export const FORMAT = 'rpg-game';
-export const VERSION = 15;
+export const VERSION = 16;
 
 /**
  * MIGRATIONS[n] turns a file of version n into version n + 1.
@@ -40,6 +42,7 @@ export const MIGRATIONS = {
   12: (file) => ({ ...file, game: addLooks(file.game), saves: file.saves.map(addManner) }),
   13: (file) => ({ ...file, game: addStanding(file.game) }),
   14: (file) => ({ ...file, game: addButtons(file.game) }),
+  15: (file) => ({ ...file, game: addSounds(file.game), saves: file.saves.map(addSavedSong) }),
 };
 
 /** Version 1 to 2, also for stored games: worlds are new, stamps are gone. @returns {any} */
@@ -121,6 +124,12 @@ export function addManner(save) {
 /** Version 14 to 15, also for stored games: buttons can have tiles, at first none. @returns {any} */
 export const addButtons = (game) => ({ ...game, design: { ...game.design, buttons: createButtons() } });
 
+/** Version 15 to 16, also for stored games: sounds and music are new. @returns {any} */
+export const addSounds = (game) => ({ ...game, sounds: [], songs: [], worlds: game.worlds.map((world) => ({ ...world, songId: null })) });
+
+/** Version 15 to 16, also for stored saves: a block can have changed the music. @returns {any} */
+export const addSavedSong = (save) => ({ ...save, song: null });
+
 export const MESSAGES = Object.freeze({
   notAGame: 'Das ist keine Spieldatei.',
   damaged: 'Die Spieldatei ist beschädigt und lässt sich nicht öffnen.',
@@ -144,8 +153,9 @@ export function encodeGame({ game, saves }) {
     layers: world.layers.map((layer) => ({ ...layer, ...encodeCells(layer.cells) })),
     blocked: toBase64(world.blocked),
   }));
+  const songs = game.songs.map((song) => ({ ...song, midi: toBase64(song.midi) }));
   // The format comes first, so that a cut-off file is still recognised as ours.
-  return JSON.stringify({ format: FORMAT, version: VERSION, game: { ...game, tilesets, worlds }, saves });
+  return JSON.stringify({ format: FORMAT, version: VERSION, game: { ...game, tilesets, worlds, songs }, saves });
 }
 
 /**
@@ -251,9 +261,13 @@ function readContent(file) {
 function readGame(game) {
   check(Array.isArray(game.palette) && game.palette.length === PALETTE_SIZE && game.palette.every(isColor));
   const tilesets = readList(game.tilesets, readTileset);
+  const sounds = readList(game.sounds, readSound);
+  const songs = readList(game.songs, readSong);
+  check(!songs.some(({ id }) => sounds.some((sound) => sound.id === id))); // the editor looks for both together
   const templates = readTemplates(game, tilesets);
   const { things, actors, items } = templates;
-  const worlds = readList(game.worlds, (world) => readWorld(world, tilesets, templates, game.worlds));
+  const worlds = readList(game.worlds, (world) => readWorld(world, tilesets, templates, game));
+  check(worlds.every(({ songId }) => songId === null || songs.some(({ id }) => id === songId)));
   check(actors.length ? actors.some((actor) => actor.id === game.playerId) : game.playerId === null);
   return {
     id: readId(game.id),
@@ -266,8 +280,28 @@ function readGame(game) {
     playerId: game.playerId,
     things,
     items,
+    sounds,
+    songs,
     design: readDesign(game.design, tilesets),
   };
+}
+
+/** @returns {import('./game.js').Sound} */
+function readSound({ id, name, steps, duty, ...fields }) {
+  const read = (key) => readInt(fields[key], LIMITS[key].min, LIMITS[key].max);
+  check(Array.isArray(steps) && steps.length >= 1 && steps.length <= MAX_STEPS && DUTIES.includes(duty));
+  return {
+    id: readId(id), name: readText(name), pitch: read('pitch'), length: read('length'), slide: read('slide'), noise: read('noise'), volume: read('volume'),
+    steps: steps.map((step) => readInt(step, LIMITS.slide.min, LIMITS.slide.max)), duty,
+  };
+}
+
+/** @returns {import('./game.js').Song} */
+function readSong({ id, name, volume, midi: text }) {
+  const midi = fromBase64(readText(text));
+  check(id !== NO_SONG && midi.length <= MAX_SONG_SIZE);
+  readMidi(midi); // throws if nothing can be played
+  return { id: readId(id), name: readText(name), volume: readInt(volume, LIMITS.volume.min, LIMITS.volume.max), midi };
 }
 
 /** @returns {import('./game.js').Design} */
@@ -340,7 +374,7 @@ function readTemplates(game, tilesets) {
   check(!things.some(({ id }) => actors.some((actor) => actor.id === id)));
   // Rules can mean any template
   const withRules = (list, source) =>
-    list.map((template, index) => ({ ...template, rules: readRules(source[index].rules, { templates, template, world: null, worlds: game.worlds, tiles }) }));
+    list.map((template, index) => ({ ...template, rules: readRules(source[index].rules, { templates, template, world: null, worlds: game.worlds, source: game, tiles }) }));
   return { ...templates, things: withRules(things, game.things), actors: withRules(actors, game.actors) };
 }
 
@@ -417,7 +451,7 @@ function readOwnValue(template, value, type) {
 }
 
 /** @returns {import('./game.js').Placed[]} */
-function readPlaced(list, { width, height }, templates, tiles, worlds) {
+function readPlaced(list, { width, height }, templates, tiles, source) {
   const placed = readList(list, ({ id, thingId, name, x, y, values }) => {
     const template = templateById(templates, thingId);
     const isOverridable = (/** @type {string} */ key) => [...fixedProperties(template), ...template.properties].some((entry) => entry.id === key);
@@ -438,11 +472,11 @@ function readPlaced(list, { width, height }, templates, tiles, worlds) {
   return placed.map((entry, index) => {
     const { rules } = list[index];
     const template = templateById(templates, entry.thingId);
-    return rules === null ? entry : { ...entry, rules: readRules(rules, { templates, template, world: { placed }, worlds, tiles }) };
+    return rules === null ? entry : { ...entry, rules: readRules(rules, { templates, template, world: { placed }, worlds: source.worlds, source, tiles }) };
   });
 }
 
-/** @typedef {{ templates: import('./template.js').Templates, template: any, world: { placed: any[] }|null, worlds: any[], tiles: Map<string, Set<string>> }} RuleContext  template: of the rules; worlds: as in the file, checked elsewhere */
+/** @typedef {{ templates: import('./template.js').Templates, template: any, world: { placed: any[] }|null, worlds: any[], source: { sounds: any[], songs: any[] }, tiles: Map<string, Set<string>> }} RuleContext  template: of the rules; worlds, source: as in the file, checked elsewhere */
 /** A block of a save may mean something that no longer exists. @typedef {RuleContext|null} BlockContext  null: in a save */
 
 /** @param {any} list @param {RuleContext} context @returns {import('./game.js').Rule[]} */
@@ -521,7 +555,15 @@ const BLOCKS = {
     }
     return { worldId: worldId === null ? null : readId(worldId), ...readPoint({ x, y }), direction: readDirection(direction) };
   },
+  sound: ({ soundId }, context) => ({ soundId: readEntry(soundId, context?.source.sounds) }),
+  music: ({ songId }, context) => ({ songId: songId === NO_SONG ? songId : readEntry(songId, context?.source.songs) }),
 };
+
+/** Null or the id of an entry. @param {any} id @param {{ id: string }[]} [list] undefined: in a save @returns {string|null} */
+function readEntry(id, list) {
+  check(id === null || !list || list.some((entry) => entry.id === id));
+  return id === null ? null : readId(id);
+}
 
 /** @param {RuleContext} context @param {string} id */
 const hasItem = ({ templates }, id) => templates.items.some((item) => item.id === id);
@@ -552,7 +594,7 @@ function readChoice(block, context, word, words) {
 }
 
 /** @returns {import('./game.js').World} */
-function readWorld(world, tilesets, templates, worlds) {
+function readWorld(world, tilesets, templates, source) {
   const width = readInt(world.width, 1, MAX_WORLD_SIZE);
   const height = readInt(world.height, 1, MAX_WORLD_SIZE);
   const cellWidth = readInt(world.cellWidth, MIN_TILE_SIZE, MAX_TILE_SIZE);
@@ -567,8 +609,8 @@ function readWorld(world, tilesets, templates, worlds) {
   check(blocked.length === width * height && blocked.every((value) => value < 2));
   return {
     id: readId(world.id), name: readText(world.name), width, height, cellWidth, cellHeight, layers,
-    characterLayerId: carrier.id, blocked, placed: readPlaced(world.placed, { width, height }, templates, pictureTiles(tilesets), worlds),
-    origin: readPoint(world.origin),
+    characterLayerId: carrier.id, blocked, placed: readPlaced(world.placed, { width, height }, templates, pictureTiles(tilesets), source),
+    origin: readPoint(world.origin), songId: world.songId === null ? null : readId(world.songId),
   };
 }
 
@@ -676,7 +718,7 @@ function readRun({ worldId, placedId, ruleId, follows, repeats, waitsFor, mover,
 const MAX_TIME = 8.64e15;
 
 /** @returns {import('./game.js').Save} */
-function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, worlds, runs }) {
+function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, worlds, runs, song }) {
   return {
     id: readId(id),
     gameId: readId(gameId),
@@ -691,6 +733,7 @@ function readSave({ id, gameId, savedAt, party, worldId, x, y, facing, motion, w
     motion: motion === null ? null : readMotion(motion),
     worlds: readRecord(worlds, (things) => readRecord(things, readSavedThing)),
     runs: readList(runs, readRun, (run) => [run.worldId, run.placedId, run.ruleId].join()),
+    song: song === null ? null : readId(song),
   };
 }
 

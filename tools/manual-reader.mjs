@@ -80,7 +80,7 @@ export function createReader(page, { address, pathOf }) {
     await page.locator('.map-overlay').waitFor();
     await settle(500);
   }
-  /** @param {'Welten'|'Objekte'|'Figuren'|'Gegenstände'|'Tilesets'|'Design'} name */
+  /** @param {'Welten'|'Objekte'|'Figuren'|'Gegenstände'|'Klänge'|'Tilesets'|'Design'} name */
   async function openArea(name) {
     await button(name, page.locator('.tabs')).click();
     await settle();
