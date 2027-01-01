@@ -20,7 +20,7 @@ Group "Nachschlagen":
 | File | Title | Content |
 |---|---|---|
 | `tilesets.html` | Tilesets malen | tools and keys, palette, pasting and copying images, sorting, preview, tile sizes, worlds or characters |
-| `welten.html` | Welten | size (up to 1000 x 1000), layers, footprints, animation, walkability, flag, moving and zooming the view |
+| `welten.html` | Welten | size (up to 2000 x 2000), layers, footprints, animation, walkability, flag, moving and zooming the view |
 | `objekte.html` | Objekte | template and placed object, picture, properties, own logic, back to the template |
 | `figuren.html` | Figuren | directions, animation, looks, pace, star, large characters |
 | `logik.html` | Alle Logikblöcke | every trigger and every block with picture, meaning and fields; dragging, deleting, keys |

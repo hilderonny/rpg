@@ -1,6 +1,6 @@
 # 0093 – Worlds have up to 1000 x 1000 cells
 
-- **Status:** accepted
+- **Status:** superseded by 0096
 - **Date:** 2027-01-01
 
 ## Context

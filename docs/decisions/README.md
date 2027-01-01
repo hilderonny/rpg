@@ -114,6 +114,7 @@ One file per decision: `NNNN-short-title.md` (four digits, no gaps, never renumb
 | [0090](0090-looks-animated-while-standing.md) | Looks start at the first tile and can move while standing | accepted |
 | [0091](0091-buttons-from-tiles.md) | Each game has its own touch buttons, made of tiles | accepted |
 | [0092](0092-m17-assumptions.md) | Details found while building the touch buttons | accepted |
-| [0093](0093-worlds-up-to-1000.md) | Worlds have up to 1000 x 1000 cells | accepted |
+| [0093](0093-worlds-up-to-1000.md) | Worlds have up to 1000 x 1000 cells | superseded by 0096 |
 | [0094](0094-copy-as-image.md) | Selections are copied as images | accepted |
 | [0095](0095-manual-as-static-pages.md) | The user manual is a set of static pages beside the app | accepted |
+| [0096](0096-worlds-up-to-2000.md) | Worlds have up to 2000 x 2000 cells | accepted |
